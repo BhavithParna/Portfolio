@@ -1,9 +1,29 @@
+# One Netlify site for both apps: the 3D room at / and the portfolio (Next.js, ./site) at /home.
+# This is the only netlify.toml; the repository root must be this folder (the one holding
+# package.json, src/, public/, scripts/ and site/).
+
 [build]
-  command = "npm run build"
+  # The Next.js app is the host. Netlify installs site/'s dependencies itself (npm ci here).
+  base = "site"
+  # Builds the room with Vite (base /room-app/, VITE_PORTFOLIO_URL=/home), copies it into
+  # site/public/, then runs `next build`. It installs the room's own dependencies first.
+  command = "bash ../scripts/build-site.sh"
+  # Relative to base.
+  publish = ".next"
 
 [build.environment]
-  NODE_VERSION = "20"
+  # Vite 8 needs Node 20.19+ / 22.12+; Next 16 needs 20.9+. Built and checked locally on 22.
+  NODE_VERSION = "22"
 
 # Official Netlify adapter for Next.js (App Router / SSR support)
 [[plugins]]
   package = "@netlify/plugin-nextjs"
+
+# "/" is the room. site/next.config.ts already rewrites it (beforeFiles); this repeats the
+# rule at Netlify's edge, where the room's static files are served from, so the landing page
+# does not depend on how the Next adapter treats a rewrite to a file in public/.
+[[redirects]]
+  from = "/"
+  to = "/room-app/index.html"
+  status = 200
+  force = true

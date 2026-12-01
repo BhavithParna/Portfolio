@@ -1,0 +1,952 @@
+/* Web fonts are loaded from <head> in app/layout.tsx — an @import here is
+   dropped by the CSS bundler, which left the site without its typefaces. */
+@import "tailwindcss";
+
+/* ─── Tokens ─────────────────────────────────────────────────── */
+:root {
+  --bg:           #0D0A08;
+  --bg-tint:      #110E0B;
+  --paper:        #171210;
+  --paper-raised: #1F1814;
+  --rule:         #28201A;
+  --rule-light:   #362A22;
+  --ink:          #EDE8DF;
+  --ink-mid:      #B0A89C;
+  --ink-light:    #746A60;
+  --ink-faint:    #463C32;
+  --accent:       #C86D53;
+  --accent-dim:   rgba(200,109,83,0.14);
+  --slate:        #6A8FAF;
+}
+
+/* ─── Reset ──────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 16px; }
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
+/* no double-tap-zoom wait on controls (tap highlight is already off via preflight) */
+a, button, [role="button"], input, textarea, label { touch-action: manipulation; }
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Inter', system-ui, sans-serif;
+  font-weight: 300;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection { background: var(--accent); color: #fff; }
+
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--rule-light); }
+
+/* ─── Typography ─────────────────────────────────────────────── */
+
+.t-display {
+  font-family: 'EB Garamond', Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(3.25rem, 8vw, 6.5rem);
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.t-headline {
+  font-family: 'EB Garamond', Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(2.25rem, 4.5vw, 3.75rem);
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+
+.t-title {
+  font-family: 'EB Garamond', Georgia, serif;
+  font-weight: 400;
+  font-size: 1.55rem;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.t-italic {
+  font-family: 'EB Garamond', Georgia, serif;
+  font-style: italic;
+  font-size: 1.25rem;
+  line-height: 1.6;
+  color: var(--ink-mid);
+}
+
+.t-label {
+  font-family: 'Inter', sans-serif;
+  font-size: 0.65rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-light);
+}
+
+.t-body {
+  font-family: 'Inter', sans-serif;
+  font-size: 1rem;
+  font-weight: 300;
+  line-height: 1.8;
+  color: var(--ink-mid);
+}
+
+.t-small {
+  font-family: 'Inter', sans-serif;
+  font-size: 0.875rem;
+  font-weight: 300;
+  line-height: 1.75;
+  color: var(--ink-mid);
+}
+
+/* ─── Layout ─────────────────────────────────────────────────── */
+
+.wrap {
+  max-width: 1120px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 3rem;
+  padding-right: 3rem;
+}
+
+.section {
+  padding-top: 7rem;
+  padding-bottom: 7rem;
+}
+
+.section-alt {
+  background: var(--bg-tint);
+}
+
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2rem;
+  padding-bottom: 2.25rem;
+  border-bottom: 1px solid var(--rule);
+  margin-bottom: 4rem;
+  flex-wrap: wrap;
+}
+
+/* ─── Buttons & Links ────────────────────────────────────────── */
+
+.btn {
+  display: inline-block;
+  font-family: 'Inter', sans-serif;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+  transition: all 0.2s;
+  border: 1px solid transparent;
+  padding: 0.7rem 1.85rem;
+}
+
+.btn-filled {
+  background: var(--ink);
+  color: var(--bg);
+  border-color: var(--ink);
+}
+.btn-filled:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+.btn-outlined {
+  background: transparent;
+  color: var(--ink);
+  border-color: var(--rule-light);
+}
+.btn-outlined:hover { border-color: var(--accent); color: var(--accent); }
+
+.link-text {
+  font-family: 'Inter', sans-serif;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-mid);
+  text-decoration: none;
+  border-bottom: 1px solid var(--rule-light);
+  padding-bottom: 1px;
+  transition: color 0.2s, border-color 0.2s;
+}
+.link-text:hover { color: var(--accent); border-color: var(--accent); }
+
+/* 44px tall tap target; the negative margins keep it where the 18px line sat */
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  margin: -13px 0 calc(3.5rem - 13px);
+  padding-right: 0.75rem;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-light);
+  text-decoration: none;
+  transition: color 0.2s;
+}
+.back-link:active { color: var(--accent); }
+@media (hover: hover) {
+  .back-link:hover { color: var(--accent); }
+}
+
+/* ─── Book Spine Cards ───────────────────────────────────────── */
+
+.spine-card {
+  display: grid;
+  grid-template-columns: clamp(140px, 26%, 300px) 1fr;
+  min-height: 200px;
+  text-decoration: none;
+  color: inherit;
+  border: 1px solid var(--rule);
+  margin-bottom: -1px;
+  overflow: hidden;
+  transition: filter 0.25s, transform 0.25s ease;
+  cursor: pointer;
+}
+.spine-card:hover { filter: brightness(1.18); transform: translateY(-4px); }
+.spine-card:last-child { margin-bottom: 0; }
+
+.spine-cover {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+  padding: 1.5rem;
+}
+
+.spine-cover-num {
+  font-family: 'EB Garamond', Georgia, serif;
+  font-size: clamp(4.5rem, 9vw, 8rem);
+  font-weight: 400;
+  font-style: italic;
+  line-height: 1;
+  opacity: 0.18;
+  user-select: none;
+  position: absolute;
+  bottom: 1rem;
+  right: 1.25rem;
+}
+
+.spine-info {
+  padding: 2.25rem 2.75rem;
+  background: var(--paper);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  border-left: 1px solid var(--rule);
+}
+
+/* ─── Award Badge ────────────────────────────────────────────── */
+
+.award-badge {
+  font-family: 'Inter', sans-serif;
+  font-size: 0.58rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  padding: 0.15rem 0.55rem;
+  display: inline-block;
+}
+
+/* ─── Skill Tags ─────────────────────────────────────────────── */
+
+.skill-tag {
+  display: inline-block;
+  font-family: 'Inter', sans-serif;
+  font-size: 0.7rem;
+  font-weight: 400;
+  color: var(--ink-light);
+  background: transparent;
+  border: 1px solid var(--rule);
+  padding: 0.2rem 0.7rem;
+  transition: border-color 0.2s, color 0.2s;
+}
+.skill-tag:hover { border-color: var(--accent); color: var(--accent); }
+
+/* ─── Skills Table ───────────────────────────────────────────── */
+
+.skill-row {
+  display: grid;
+  grid-template-columns: 185px 1fr;
+  gap: 2rem;
+  padding: 1.5rem 0;
+  border-bottom: 1px solid var(--rule);
+  align-items: start;
+}
+.skill-row:first-of-type { border-top: 1px solid var(--rule); }
+
+/* ─── Info Table ─────────────────────────────────────────────── */
+
+.info-table { border: 1px solid var(--rule); }
+.info-row {
+  display: grid;
+  grid-template-columns: 130px 1fr;
+  border-bottom: 1px solid var(--rule);
+}
+.info-row:last-child { border-bottom: none; }
+
+.info-label {
+  font-family: 'Inter', sans-serif;
+  font-size: 0.62rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  padding: 0.9rem 1.25rem;
+  border-right: 1px solid var(--rule);
+  background: var(--bg-tint);
+}
+
+.info-value {
+  font-family: 'Inter', sans-serif;
+  font-size: 0.875rem;
+  font-weight: 300;
+  color: var(--ink);
+  padding: 0.9rem 1.25rem;
+  line-height: 1.5;
+}
+.info-value a { color: inherit; text-decoration: none; transition: color 0.2s; }
+.info-value a:hover { color: var(--accent); }
+
+/* ─── Stats Strip (Hero) ─────────────────────────────────────── */
+
+.stats-row {
+  display: flex;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+}
+
+.stat-block {
+  flex: 1;
+  min-width: 130px;
+  padding: 1.5rem 0;
+  border-right: 1px solid var(--rule);
+}
+.stat-block:last-child { border-right: none; }
+
+.stat-number {
+  font-family: 'EB Garamond', serif;
+  font-size: 2.25rem;
+  font-weight: 400;
+  color: var(--ink);
+  line-height: 1;
+  margin-bottom: 0.3rem;
+}
+
+/* ─── Life Cards ─────────────────────────────────────────────── */
+
+.life-card {
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  padding: 2.25rem 2rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 240px;
+  text-decoration: none;
+  color: inherit;
+  transition: border-color 0.2s, background 0.2s;
+}
+.life-card:hover { border-color: var(--rule-light); background: var(--paper-raised); }
+.life-card:hover .life-card-arrow { color: var(--accent); }
+
+.life-card-arrow {
+  font-family: 'Inter', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: var(--ink-faint);
+  margin-top: 1.5rem;
+  transition: color 0.2s;
+}
+
+/* ─── Hero (photo) ───────────────────────────────────────────── */
+
+.hs-hero {
+  position: relative;
+  min-height: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  text-align: center;
+  padding: 10vh 5vw 6vh;
+  /* the photo's own average under the overlay, so the frame before the photo
+     decodes is dusk, not black (the room hands off to this page mid-sky) */
+  background: #483f3e;
+}
+
+.hs-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  /* an <img>: same crop as the old CSS background (cover, centre 42%) */
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 42%;
+}
+
+.hs-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(15,13,10,0.55) 0%, rgba(15,13,10,0.15) 32%, rgba(15,13,10,0.25) 60%, rgba(15,13,10,0.8) 100%);
+}
+
+.hs-content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  /* offset the removed eyebrow so the wordmark keeps its position */
+  margin-top: calc(2.2vh + 13px);
+}
+
+.hs-name {
+  position: relative;
+  text-align: center;
+  line-height: 0.86;
+}
+
+.hs-name-row {
+  position: relative;
+  display: inline-block;
+}
+.hs-name-row + .hs-name-row { margin-top: 0.02em; }
+
+.hs-name-echo,
+.hs-name-main {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(56px, 13vw, 190px);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.hs-name-echo {
+  position: absolute;
+  top: 0.05em;
+  left: 0.05em;
+  color: transparent;
+  opacity: 0.55;
+}
+
+.hs-name-main { position: relative; }
+
+/* role label — sits where the old tagline was, under the wordmark */
+.hs-role {
+  margin-top: 3vh;
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.32em;
+  text-indent: 0.32em; /* balance the tracking so it reads centered */
+  text-transform: uppercase;
+  text-align: center;
+  color: #e9dfc9;
+  opacity: 0.85;
+  /* a little night behind it where it crosses the top of the clouds */
+  text-shadow: 0 1px 14px rgba(8, 18, 32, 0.6);
+}
+
+.hs-credit {
+  position: absolute;
+  z-index: 2;
+  bottom: 1.25rem;
+  right: 1.5rem;
+  font-family: 'Inter', sans-serif;
+  font-size: 0.68rem;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  color: rgba(233,223,201,0.75);
+  text-shadow: 0 1px 4px rgba(0,0,0,0.65);
+}
+.hs-credit a { color: inherit; text-decoration: underline; text-underline-offset: 2px; transition: color 0.2s; padding-block: 14px; }
+@media (hover: hover) {
+  .hs-credit a:hover { color: #e8763f; }
+}
+
+/* Portrait screens (the photo is cropped to the screen's height): the moon in
+   the photo lands at 17.4% of the height, radius 3% of it, dead centre, which
+   is exactly where the V of BHAVITH sits. Drop the wordmark until its cap
+   line clears the moon by a few pixels, so the moon hangs over the V the way
+   it does on a desktop instead of glowing through the letters.
+   cap top = padding + .hs-content margin (2.2vh + 13px) + 0.1375 × font size */
+@media (max-aspect-ratio: 3/2) {
+  .hs-hero {
+    padding-top: calc(18.2vh - 9px - 0.1375 * clamp(56px, 13vw, 190px));
+    padding-top: calc(18.2svh - 9px - 0.1375 * clamp(56px, 13vw, 190px));
+  }
+  .hs-content { margin-top: calc(2.2svh + 13px); }
+}
+
+/* ─── Page Header (sub-pages) ────────────────────────────────── */
+
+.page-header {
+  padding-top: 6.5rem;
+  padding-bottom: 3.5rem;
+  border-bottom: 1px solid var(--rule);
+  margin-bottom: 4.5rem;
+}
+
+/* ─── Filter Pills ───────────────────────────────────────────── */
+
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding-bottom: 2.5rem;
+  border-bottom: 1px solid var(--rule);
+  margin-bottom: 3rem;
+}
+
+.filter-btn {
+  font-family: 'Inter', sans-serif;
+  font-size: 0.68rem;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-light);
+  background: transparent;
+  border: 1px solid var(--rule);
+  padding: 0.3rem 1rem;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.filter-btn:hover { border-color: var(--rule-light); color: var(--ink-mid); }
+.filter-btn.active { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+/* ─── Hero entrance stagger ──────────────────────────────────── */
+
+@keyframes hero-enter {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.hero-item { animation: hero-enter 0.9s ease-out both; }
+@keyframes hero-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .hero-item { animation-name: hero-fade; animation-duration: 0.4s; }
+}
+
+
+/* ─── Scroll reveal ──────────────────────────────────────────── */
+
+.reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.5s ease-out, transform 0.5s ease-out;
+}
+
+/* ─── CTA idle pulse ─────────────────────────────────────────── */
+
+@keyframes cta-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(200,109,83,0); }
+  50%       { box-shadow: 0 0 14px 4px rgba(200,109,83,0.16); }
+}
+.btn-pulse { animation: cta-glow 3s ease-in-out 2.5s infinite; }
+
+/* ─── Responsive ─────────────────────────────────────────────── */
+
+@media (max-width: 768px) {
+  .wrap { padding-left: 1.5rem; padding-right: 1.5rem; }
+  .hs-hero { padding-left: 6vw; padding-right: 6vw; }
+  .hs-credit { right: max(1rem, env(safe-area-inset-right, 0px)); bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); font-size: 0.62rem; }
+  .section { padding-top: 4.5rem; padding-bottom: 4.5rem; }
+  .skill-row { grid-template-columns: 1fr; gap: 0.75rem; }
+  .info-row { grid-template-columns: 1fr; }
+  .info-label { border-right: none; border-bottom: 1px solid var(--rule); }
+  .spine-card { grid-template-columns: 1fr; }
+  .spine-cover { min-height: 130px; }
+  .spine-info { border-left: none; border-top: 1px solid var(--rule); }
+}
+
+
+/* ═══ Scrapbook sections (warm paper "pages" on the dark desk) ═══ */
+
+.sb-page {
+  --paper:    #ECE3CF;
+  --paper-lt: #F6EFDD;
+  --paper-dk: #E0D3B6;
+  --sb-ink:   #33271C;
+  --sb-ink-soft: #6E5C49;
+  --sb-terra: #BC5A3C;
+  --sb-teal:  #2F6E66;
+  --sb-mustard: #C28A33;
+  position: relative;
+  background: var(--paper);
+  color: var(--sb-ink);
+  padding: 6.5rem 0 6rem;
+  isolation: isolate;
+  overflow: hidden;
+}
+/* paper grain + soft uneven shading so it reads as a real sheet */
+.sb-page::before {
+  content: "";
+  position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E"),
+    radial-gradient(120% 80% at 15% 0%, rgba(255,255,255,0.5), transparent 55%),
+    radial-gradient(120% 90% at 100% 100%, rgba(150,120,80,0.16), transparent 55%);
+}
+/* torn-edge shadows where the page meets the dark desk */
+.sb-page::after {
+  content: "";
+  position: absolute; left: 0; right: 0; top: 0; height: 14px; z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(to bottom, rgba(0,0,0,0.28), transparent);
+}
+
+.sb-wrap {
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: 0 clamp(1.5rem, 5vw, 5.5rem);
+  position: relative;
+}
+
+/* Rubber stamp */
+.sb-stamp {
+  display: inline-block;
+  margin-top: 1.1rem;
+  font-family: 'Inter', sans-serif;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--sb-terra);
+  border: 2px solid var(--sb-terra);
+  border-radius: 4px;
+  padding: 0.35rem 0.7rem;
+  transform: rotate(-7deg);
+  opacity: 0.82;
+  box-shadow: inset 0 0 0 1px rgba(188,90,60,0.25);
+}
+
+@media (max-width: 860px) {
+  .sb-wrap { padding: 0 1.5rem; }
+}
+
+/* ═══ Scrapbook — extra props (pushed further) ═══════════════════ */
+
+/* Torn paper edges where the page meets the dark desk */
+.sb-page > .sb-deckle {
+  position: absolute; left: 0; right: 0; height: 16px; z-index: 3;
+  pointer-events: none;
+  background: var(--bg);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='16' preserveAspectRatio='none'%3E%3Cpath d='M0 0 H120 V7 L114 9 108 6 102 10 96 7 90 11 84 7 78 10 72 6 66 9 60 6 54 10 48 7 42 11 36 7 30 10 24 6 18 9 12 6 6 10 0 7 Z' fill='%23000'/%3E%3C/svg%3E") repeat-x bottom/120px 16px;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='16' preserveAspectRatio='none'%3E%3Cpath d='M0 0 H120 V7 L114 9 108 6 102 10 96 7 90 11 84 7 78 10 72 6 66 9 60 6 54 10 48 7 42 11 36 7 30 10 24 6 18 9 12 6 6 10 0 7 Z' fill='%23000'/%3E%3C/svg%3E") repeat-x bottom/120px 16px;
+}
+.sb-deckle-top { top: 0; }
+.sb-deckle-bottom { bottom: 0; transform: scaleY(-1); }
+
+/* ═══ Projects page (The Workshop) on cream ═════════════════════ */
+
+.sb-page .back-link { color: var(--sb-ink-soft); }
+.sb-page .back-link:active { color: var(--sb-terra); }
+@media (hover: hover) {
+  .sb-page .back-link:hover { color: var(--sb-terra); }
+}
+
+/* The Workshop index: one screen, no page scroll. The WebGL stack under it
+   takes the wheel and touch drags itself (see ProjectPosters). dvh so the
+   bottom caption isn't hidden behind a phone's browser toolbar. */
+.wk-page { padding: 0; height: 100vh; height: 100dvh; overflow: hidden; }
+
+/* heading in the Hero's language: Playfair with an offset outline echo,
+   "The" in italic like "Parna" */
+.wk-h {
+  position: relative;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-weight: 700;
+  font-size: clamp(2.5rem, 5vw, 4.25rem);
+  line-height: 0.95;
+  letter-spacing: -0.01em;
+  color: var(--sb-ink);
+  text-wrap: balance;
+}
+.wk-h em { font-style: italic; font-weight: 600; color: var(--sb-terra); }
+.wk-h-main { position: relative; }
+.wk-h-echo {
+  position: absolute; inset: 0;
+  translate: 0.05em 0.05em;
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--sb-terra);
+  opacity: 0.45;
+  pointer-events: none;
+}
+.wk-h-echo em { color: transparent; -webkit-text-stroke-color: var(--sb-teal); }
+
+.wk-mast {
+  position: absolute; z-index: 5;
+  top: calc(54px + env(safe-area-inset-top, 0px) + clamp(1.2rem, 3vh, 2.6rem));
+  left: max(clamp(1.25rem, 5vw, 5.5rem), env(safe-area-inset-left, 0px));
+  pointer-events: none;
+}
+.wk-mast .back-link { pointer-events: auto; margin-bottom: calc(1.5rem - 13px); }
+.wk-hint {
+  margin-top: 0.6rem;
+  font-family: 'EB Garamond', Georgia, serif; font-style: italic;
+  font-size: 1.05rem; color: var(--sb-ink-soft);
+}
+.wk-hint-touch { display: none; }
+@media (hover: none) and (pointer: coarse) {
+  .wk-hint-fine { display: none; }
+  .wk-hint-touch { display: inline; }
+}
+
+.wk-caption-wrap {
+  position: absolute; z-index: 5;
+  right: max(clamp(1.5rem, 5vw, 5.5rem), env(safe-area-inset-right, 0px));
+  bottom: clamp(5.5rem, 12vh, 7.5rem);
+  max-width: 300px; text-align: right; pointer-events: none;
+}
+.wk-cap-num { font-family: 'EB Garamond', Georgia, serif; font-style: italic; font-size: 2rem; line-height: 1; color: var(--sb-terra); }
+.wk-cap-num span { font-size: 1rem; color: var(--sb-ink-soft); }
+.wk-cap-vol { margin-top: 0.3rem; font-family: 'Inter', sans-serif; font-size: 0.58rem; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: var(--sb-teal); }
+.wk-cap-title { margin: 0.4rem 0 0.3rem; font-family: 'EB Garamond', Georgia, serif; font-size: 1.35rem; line-height: 1.2; color: var(--sb-ink); }
+.wk-cap-meta { font-family: 'Inter', sans-serif; font-size: 0.6rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--sb-ink-soft); }
+
+/* Short or narrow screens: a tighter masthead, and the caption is just the
+   counter (the poster prints its own title, context and dates), so it no
+   longer pinches the poster column. */
+@media (max-width: 600px), (max-height: 520px) {
+  .wk-mast { top: calc(54px + env(safe-area-inset-top, 0px) + 0.9rem); }
+  .wk-mast .back-link { margin-bottom: calc(0.6rem - 13px); }
+  .wk-hint { margin-top: 0.4rem; font-size: 1rem; }
+  .wk-caption-wrap { bottom: calc(0.9rem + env(safe-area-inset-bottom, 0px)); }
+  .wk-cap-title, .wk-cap-meta { display: none; }
+}
+/* Phones: heading, then the poster, with the next one peeking in below; the
+   counter moves up to the back link's row (top right), clear of the stack. */
+@media (max-width: 600px) {
+  .wk-caption-wrap {
+    top: calc(54px + env(safe-area-inset-top, 0px) + 0.9rem - 9px); /* the italic numerals sit high; line them up with HOME */
+    bottom: auto;
+    right: max(1.25rem, env(safe-area-inset-right, 0px));
+    min-height: 44px;
+    display: flex; flex-direction: column; justify-content: center;
+  }
+  .wk-cap-num { font-size: 1.5rem; }
+  .wk-cap-vol { margin-top: 0.1rem; }
+}
+
+/* Project detail — a short page, centred in whatever height the phone shows */
+.pj-page {
+  min-height: 100vh; min-height: 100svh;
+  display: flex; align-items: center;
+  padding: max(6rem, calc(54px + env(safe-area-inset-top, 0px) + 2.5rem)) 0 max(6rem, calc(3rem + env(safe-area-inset-bottom, 0px)));
+}
+.pj-h { font-size: clamp(2.3rem, 6vw, 4.5rem); line-height: 1.02; margin: 0 auto 1.1rem; max-width: 16ch; }
+.pj-meta {
+  margin-bottom: 2.4rem;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.7rem; font-weight: 500; letter-spacing: 0.14em; line-height: 1.8;
+  text-transform: uppercase; color: var(--sb-ink-soft);
+}
+.pj-meta span { white-space: nowrap; }
+.pj-meta .pj-sep { white-space: pre-wrap; }
+/* phones: a run like "No. 05 · Smart India Hackathon (SIH) 2023 · Dec 2023"
+   can't fit one line and would break after a dot; stack the three parts
+   as short catalogue lines instead */
+@media (max-width: 600px) {
+  .pj-meta { display: flex; flex-direction: column; align-items: center; line-height: 1.9; }
+  .pj-meta .pj-sep { display: none; }
+}
+
+/* ═══ Stage: fly-between scenes (no scroll between sections) ═════ */
+
+.stage { position: fixed; inset: 0; overflow: hidden; background: var(--bg); }
+
+.scene {
+  position: absolute; inset: 0;
+  overflow-y: auto; overflow-x: hidden;
+}
+.scene > section { min-height: 100%; }
+
+/* Character layer sits above the scene */
+.stage-chars { position: absolute; inset: 0; pointer-events: none; z-index: 30; }
+
+/* Project detail — settles out of the Workshop's cream wash on arrival */
+@keyframes pj-enter {
+  from { opacity: 0; transform: translateY(18px) scale(0.985); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+.pj-enter { animation: pj-enter 0.6s cubic-bezier(0.2, 0.8, 0.25, 1) 0.05s both; }
+@media (prefers-reduced-motion: reduce) {
+  .pj-enter { animation: none; }
+}
+
+/* ─── Site navigation: a ruled top bar (.nav-*) ──────────────────
+   Wordmark · five links · one call cell, on a hairline with registration
+   crosses. `data-tone` (set by DockNav from whatever is underneath) swaps
+   cream-on-night and ink-on-paper. */
+
+.nav-wrap {
+  --nav-fg: #f4ecd8;
+  --nav-dim: rgba(244, 236, 216, 0.62);
+  --nav-rule: rgba(244, 236, 216, 0.22);
+  --nav-bg: rgba(10, 24, 42, 0.74);
+  --nav-accent: #e8763f;
+  --nav-h: 54px;
+  /* gutters clear the notch / rounded corners in landscape (0 elsewhere) */
+  --nav-pad: clamp(1rem, 2.6vw, 2.5rem);
+  --nav-pad-l: max(var(--nav-pad), env(safe-area-inset-left, 0px));
+  --nav-pad-r: max(var(--nav-pad), env(safe-area-inset-right, 0px));
+
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 40;
+  height: calc(var(--nav-h) + env(safe-area-inset-top, 0px));
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: stretch;
+  padding: env(safe-area-inset-top, 0px) var(--nav-pad-r) 0 var(--nav-pad-l);
+  color: var(--nav-fg);
+  background: var(--nav-bg);
+  backdrop-filter: blur(14px) saturate(1.3);
+  -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  border-bottom: 1px solid var(--nav-rule);
+  transition: background 0.45s ease, color 0.45s ease, border-color 0.45s ease;
+}
+.nav-wrap[data-tone="light"] {
+  --nav-fg: #1d2433;
+  --nav-dim: rgba(29, 36, 51, 0.76);
+  --nav-rule: rgba(29, 36, 51, 0.2);
+  --nav-bg: rgba(243, 236, 221, 0.93);
+  --nav-accent: #b9471d;
+}
+
+/* registration crosses where the rule meets the gutters */
+.nav-cross {
+  position: absolute;
+  bottom: -6px;
+  width: 11px;
+  height: 11px;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--nav-fg), var(--nav-fg)) center / 100% 1px no-repeat,
+    linear-gradient(var(--nav-fg), var(--nav-fg)) center / 1px 100% no-repeat;
+  opacity: 0.8;
+}
+.nav-cross[data-side="l"] { left: calc(var(--nav-pad-l) - 5px); }
+.nav-cross[data-side="r"] { right: calc(var(--nav-pad-r) - 5px); }
+
+.nav-brand, .nav-link, .nav-cta {
+  background: none;
+  border: none;
+  margin: 0;
+  padding: 0;
+  color: inherit;
+  cursor: pointer;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.nav-brand {
+  justify-self: start;
+  align-self: stretch; /* full bar height to tap; the line box keeps the word centred */
+  font-family: 'Playfair Display', serif;
+  font-weight: 700;
+  font-size: 1.22rem;
+  letter-spacing: 0.01em;
+  line-height: var(--nav-h);
+  white-space: nowrap;
+}
+.nav-brand em { font-style: italic; font-weight: 600; color: var(--nav-accent); }
+
+.nav-links { display: flex; align-items: stretch; gap: clamp(1.1rem, 2.4vw, 2.4rem); }
+.nav-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--nav-dim);
+  transition: color 0.25s ease;
+  touch-action: manipulation;
+  /* reach into the gaps so the whole bar is tappable (the look is unchanged) */
+  padding: 0 0.6rem;
+  margin: 0 -0.6rem;
+}
+/* the word, full bar height, so the marker can sit on the rule under it */
+.nav-label { position: relative; align-self: stretch; display: inline-flex; align-items: center; }
+.nav-link[data-active="true"], .nav-link:active { color: var(--nav-fg); }
+@media (hover: hover) {
+  .nav-link:hover { color: var(--nav-fg); }
+}
+.nav-link:focus-visible, .nav-brand:focus-visible, .nav-cta:focus-visible { outline: 1px solid var(--nav-fg); outline-offset: 4px; }
+.nav-link:focus-visible { outline-offset: -6px; }
+/* the marker: an ember bar that rides the rule under the current page */
+.nav-mark {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: var(--nav-accent);
+}
+
+.nav-cta {
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2.5rem;
+  min-width: clamp(11rem, 17vw, 16rem);
+  padding: 0 0 0 1.4rem;
+  border-left: 1px solid var(--nav-rule);
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  transition: color 0.25s ease;
+}
+.nav-cta span { display: inline-block; font-family: 'Inter', system-ui, sans-serif; font-size: 1rem; letter-spacing: 0; transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.25, 1); }
+@media (hover: hover) {
+  .nav-cta:hover { color: var(--nav-accent); }
+  .nav-cta:hover span { transform: translateX(6px); }
+}
+
+/* Phones and narrow tablets: no wordmark or call cell; the five links split
+   the bar between them, so every link is a full-height target (≥44px wide
+   even at 320px) instead of a word floating in dead space. The bar is a
+   touch more opaque because long scenes scroll their big type under it. */
+@media (max-width: 820px) {
+  .nav-wrap {
+    --nav-pad: 0.5rem;
+    --nav-bg: rgba(10, 24, 42, 0.9);
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .nav-wrap[data-tone="light"] { --nav-bg: rgba(243, 236, 221, 0.96); }
+  .nav-brand, .nav-cta { display: none; }
+  .nav-room-the { display: none; } /* six links on a phone: "Room" */
+  .nav-links { justify-content: stretch; gap: 0; }
+  .nav-link { flex: 1 1 auto; min-width: 44px; justify-content: center; padding: 0; margin: 0; font-size: 0.7rem; letter-spacing: 0.08em; }
+  .nav-cross[data-side="l"] { left: calc(var(--nav-pad-l) - 5px + 0.5rem); }
+  .nav-cross[data-side="r"] { right: calc(var(--nav-pad-r) - 5px + 0.5rem); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-wrap { transition: none; }
+}

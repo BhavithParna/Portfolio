@@ -1,0 +1,190 @@
+import { Vector2 } from 'three';
+import { OutputShader } from 'three/addons/shaders/OutputShader.js';
+
+/**
+ * Grade and grain (direction 2): the last step of the picture, folded into the output pass that
+ * already tone-maps and encodes, so it adds no pass and no render target. Only the canvas is
+ * affected; the chrome is DOM and stays sharp.
+ *
+ * ===== TUNE HERE =====
+ * Every strength is one number. 0 switches that part off. `?grade=0` in the URL switches the whole
+ * grade off to compare (the plain tone-mapped picture with the old one-code dither).
+ */
+export const GRADE = {
+  /**
+   * Film grain, in display units (0.02 = +-1 % of full scale): barely there, seen only when looked
+   * for in the shadows. Owner feedback 2026-11-18: 0.085 was far too much. Keep under about 0.03.
+   */
+  grain: 0.018,
+  /** Grain size in DEVICE pixels (1 = one value per rendered pixel, the finest; 2 = coarse). */
+  grainSize: 1,
+  /** New grain pattern this many times a second (film runs 24; lower reads as older stock). */
+  grainFps: 14,
+  /** How much less grain the highlights carry (0 = even, 1 = none in pure white). */
+  grainHighlightFalloff: 1,
+  /** Corner darkening: 0.3 = corners lose about 30 %. */
+  vignette: 0.16,
+  /** Where the vignette starts, as a fraction of the half diagonal. */
+  vignetteStart: 0.5,
+  /** Warm highlights (adds amber to bright areas). */
+  warmHighlights: 0.045,
+  /** Green-brown shadows (instead of the blue the dusk bake leaves). */
+  shadowTint: 0.028,
+  /** Overall warmth: red up, blue down, as a white-balance shift. */
+  warmth: 0.035,
+  /** Lifted blacks: the darkest value on screen (0.03 = code 8 of 255), tinted warm brown. */
+  blackLift: 0.014,
+  /** Crushed blacks: how hard the toe pulls shadow detail together before the lift (0..1). */
+  blackCrush: 0.16,
+  /** Slight desaturation, like faded print (0..1). */
+  fade: 0.04,
+  /**
+   * Halation: how red-orange the wide part of the lamp's bloom is (0 = the plain white bloom,
+   * 1 = fully warm). It tints the bloom pass that is already there; no extra samples. The window
+   * does not bleed: the sky is under the bloom threshold (renderer.ts DEFAULT_BLOOM).
+   */
+  halation: 0.6,
+  /** Colour fringe at the frame edges, in CSS pixels at the corners. */
+  fringe: 0.6,
+  /** Softness at the frame edges (0..1): how much of the fringe taps' blur is mixed in. */
+  edgeSoftness: 0.22,
+  /** The red event: how far the whole picture is pulled to red on top of the red light maps (0..1). */
+  redPull: 0.7,
+} as const;
+
+/** On the Smooth tier and on Auto below pixel ratio 1: grain scaled by this. */
+export const GRADE_LOW = { grain: 0.5 } as const;
+
+/** Bloom tint per mip, narrow to wide, at halation 1 (linear RGB). */
+export const HALATION_TINTS: ReadonlyArray<readonly [number, number, number]> = [
+  [1, 1, 1],
+  [1, 0.86, 0.72],
+  [1, 0.66, 0.42],
+  [1, 0.5, 0.26],
+  [1, 0.4, 0.18],
+];
+
+const f = (n: number): string => (Number.isInteger(n) ? n.toFixed(1) : String(n));
+
+/** One-code dither of the ungraded picture (what the output pass did before the grade). */
+const DITHER_GLSL = `
+	gl_FragColor.rgb += ( fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) - 0.5 ) / 255.0;
+`;
+
+const PARS = `
+uniform float uGrade;
+uniform float uGrainAmt;
+uniform float uGradeSeed;
+uniform float uGradeRed;
+uniform vec2 uGradePx; // one CSS pixel in uv
+uniform float uGradeScale; // device pixels per CSS pixel
+float gradeHash( vec2 p ) {
+	vec3 p3 = fract( vec3( p.xyx ) * 0.1031 );
+	p3 += dot( p3, p3.yzx + 33.33 );
+	return fract( ( p3.x + p3.y ) * p3.z );
+}
+`;
+
+/** Replaces the single scene sample: fringe and soft edges, in linear light. */
+const SAMPLE = `
+	vec2 gUv = vUv - 0.5;
+	float gR = length( gUv ) * 1.41421356;
+	float gEdge = smoothstep( 0.45, 1.0, gR );
+	if ( uGrade > 0.5 ) {
+		vec2 gOff = gUv * gEdge * uGradePx * ${f(GRADE.fringe)} * 2.0;
+		vec4 gC = texture2D( tDiffuse, vUv );
+		vec3 gA = texture2D( tDiffuse, vUv + gOff ).rgb;
+		vec3 gB = texture2D( tDiffuse, vUv - gOff ).rgb;
+		vec3 gFr = vec3( gB.r, gC.g, gA.b );
+		vec3 gSoft = ( gA + gB + gC.rgb ) / 3.0;
+		gl_FragColor = vec4( mix( gFr, vec3( gSoft.r * 0.5 + gFr.r * 0.5, gSoft.g, gSoft.b * 0.5 + gFr.b * 0.5 ), gEdge * ${f(GRADE.edgeSoftness)} ), gC.a );
+	} else {
+		gl_FragColor = texture2D( tDiffuse, vUv );
+	}
+`;
+
+/** After tone mapping and sRGB encoding (display-referred, 0..1). */
+const FINISH = `
+	if ( uGrade > 0.5 ) {
+		vec3 c = clamp( gl_FragColor.rgb, 0.0, 1.0 );
+		float l = dot( c, vec3( 0.299, 0.587, 0.114 ) );
+		// the red event: everything not lit by the light maps (sky, screens, glow) follows the room
+		if ( uGradeRed > 0.0 ) {
+			vec3 red = vec3( l * 1.12 + 0.012, l * 0.11, l * 0.07 );
+			c = mix( c, red, uGradeRed * ${f(GRADE.redPull)} );
+			l = dot( c, vec3( 0.299, 0.587, 0.114 ) );
+		}
+		// faded print, overall warmth
+		c = mix( c, vec3( l ), ${f(GRADE.fade)} );
+		c *= vec3( 1.0 + ${f(GRADE.warmth)}, 1.0, 1.0 - ${f(GRADE.warmth)} * 1.4 );
+		// split tone: green-brown shadows, amber highlights
+		float sh = ( 1.0 - smoothstep( 0.0, 0.45, l ) );
+		float hi = smoothstep( 0.45, 1.0, l );
+		vec3 shadowTint = mix( vec3( 0.55, 0.62, -0.9 ), vec3( 1.0, -0.2, -0.4 ), uGradeRed );
+		c += shadowTint * ${f(GRADE.shadowTint)} * sh * ( 0.25 + l );
+		c += vec3( 1.0, 0.42, -0.75 ) * ${f(GRADE.warmHighlights)} * hi;
+		// crushed toe, then lifted blacks
+		vec3 toe = c * c * ( 3.0 - 2.0 * c );
+		c = mix( c, toe, ${f(GRADE.blackCrush)} * ( 1.0 - smoothstep( 0.0, 0.5, l ) ) );
+		vec3 lift = mix( vec3( 1.0, 0.82, 0.62 ), vec3( 1.0, 0.25, 0.2 ), uGradeRed ) * ${f(GRADE.blackLift)};
+		c = lift + c * ( 1.0 - lift );
+		// vignette
+		float vg = smoothstep( ${f(GRADE.vignetteStart)}, 1.05, gR );
+		c *= 1.0 - ${f(GRADE.vignette)} * vg * ( 1.0 + 0.5 * uGradeRed );
+		// grain: one value per device pixel, in the shadows and mids only
+		vec2 gp = floor( gl_FragCoord.xy / ${f(GRADE.grainSize)} );
+		float n = gradeHash( gp + uGradeSeed * 61.0 ) - 0.5;
+		float gl = dot( c, vec3( 0.299, 0.587, 0.114 ) );
+		float gw = ( 1.0 - ${f(GRADE.grainHighlightFalloff)} * smoothstep( 0.3, 0.95, gl ) ) * ( 0.45 + 0.55 * smoothstep( 0.0, 0.12, gl ) );
+		c += n * uGrainAmt * gw * vec3( 1.0, 0.97, 0.9 );
+		gl_FragColor.rgb = c;
+	}
+`;
+
+export interface GradeUniforms {
+  uGrade: { value: number };
+  uGrainAmt: { value: number };
+  uGradeSeed: { value: number };
+  uGradeRed: { value: number };
+  uGradePx: { value: Vector2 };
+  uGradeScale: { value: number };
+}
+
+export function gradeUniforms(): GradeUniforms {
+  return {
+    uGrade: { value: 1 },
+    uGrainAmt: { value: GRADE.grain },
+    uGradeSeed: { value: 0.37 },
+    uGradeRed: { value: 0 },
+    uGradePx: { value: new Vector2(1 / 1920, 1 / 1080) },
+    uGradeScale: { value: 1 },
+  };
+}
+
+/** three's output shader (tone mapping, sRGB) with the grade around it. */
+export function gradedOutputShader(): string {
+  let fs = OutputShader.fragmentShader;
+  const sample = 'gl_FragColor = texture2D( tDiffuse, vUv );';
+  if (!fs.includes(sample)) {
+    console.warn('[room] grade: output shader changed; the grade is off');
+    const end = fs.lastIndexOf('}');
+    return fs.slice(0, end) + DITHER_GLSL + fs.slice(end);
+  }
+  fs = fs.replace('void main() {', `${PARS}\nvoid main() {`);
+  fs = fs.replace(sample, SAMPLE);
+  const end = fs.lastIndexOf('}');
+  return fs.slice(0, end) + FINISH + DITHER_GLSL + fs.slice(end);
+}
+
+/** The grain seed for a moment in time: steps `fps` times a second; constant under reduced motion. */
+export function grainSeed(seconds: number, fps: number = GRADE.grainFps, still = false): number {
+  if (still) return 0.37;
+  const step = Math.floor(seconds * fps);
+  // a short irrational walk: neighbouring steps are unrelated patterns
+  return (step * 0.61803398875) % 1;
+}
+
+/** `?grade=0` switches the grade off (a comparison flag; anything else leaves it on). */
+export function gradeEnabledFromUrl(search: string): boolean {
+  return new URLSearchParams(search).get('grade') !== '0';
+}

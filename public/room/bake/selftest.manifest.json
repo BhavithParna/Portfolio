@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "value": "L: outgoing radiance per unit albedo (Cycles DIFFUSE direct+indirect, no colour). A surface shows albedo * L. three.js irradiance E = PI * L (lightMapIntensity = PI).",
+  "encodings": {
+    "log2-rgb8": {
+      "decode": "L = exp2(lo + v * (hi - lo)), v = texel.rgb in [0,1]",
+      "texture": "8-bit RGB; sample as data (colorSpace NoColorSpace), flipY false, channel 1 (TEXCOORD_1)",
+      "params": [
+        "lo",
+        "hi"
+      ]
+    }
+  },
+  "atlases": [
+    {
+      "id": "selftest",
+      "size": 1024,
+      "uv": 1,
+      "encoding": "log2-rgb8",
+      "files": {
+        "on": {
+          "url": "selftest.on.avif",
+          "bytes": 61411,
+          "params": {
+            "lo": -10.0,
+            "hi": 6.0
+          }
+        }
+      }
+    }
+  ]
+}

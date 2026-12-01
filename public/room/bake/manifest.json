@@ -1,0 +1,102 @@
+{
+  "version": 1,
+  "value": "L: outgoing radiance per unit albedo (Cycles DIFFUSE direct+indirect, no colour). A surface shows albedo * L. three.js irradiance E = PI * L (lightMapIntensity = PI).",
+  "encodings": {
+    "log2-rgb8": {
+      "decode": "L = exp2(lo + v * (hi - lo)), v = texel.rgb in [0,1]",
+      "texture": "8-bit RGB; sample as data (colorSpace NoColorSpace), flipY false, channel 1 (TEXCOORD_1)",
+      "params": [
+        "lo",
+        "hi"
+      ]
+    }
+  },
+  "atlases": [
+    {
+      "id": "furniture",
+      "size": 2048,
+      "uv": 1,
+      "encoding": "log2-rgb8",
+      "files": {
+        "on": {
+          "url": "furniture.on.avif",
+          "bytes": 391389,
+          "params": {
+            "lo": -10.0,
+            "hi": 6.0
+          }
+        },
+        "off": {
+          "url": "furniture.off.avif",
+          "bytes": 362150,
+          "params": {
+            "lo": -15.2905,
+            "hi": 0.7095
+          }
+        }
+      }
+    },
+    {
+      "id": "props",
+      "size": 2048,
+      "uv": 1,
+      "encoding": "log2-rgb8",
+      "files": {
+        "on": {
+          "url": "props.on.avif",
+          "bytes": 658593,
+          "params": {
+            "lo": -10.0,
+            "hi": 6.0
+          }
+        },
+        "off": {
+          "url": "props.off.avif",
+          "bytes": 587823,
+          "params": {
+            "lo": -13.6273,
+            "hi": 2.3727
+          }
+        }
+      }
+    },
+    {
+      "id": "shell",
+      "size": 2048,
+      "uv": 1,
+      "encoding": "log2-rgb8",
+      "files": {
+        "on": {
+          "url": "shell.on.avif",
+          "bytes": 211456,
+          "params": {
+            "lo": -12.5156,
+            "hi": 3.4844
+          }
+        },
+        "off": {
+          "url": "shell.off.avif",
+          "bytes": 175610,
+          "params": {
+            "lo": -12.1406,
+            "hi": 3.8594
+          }
+        }
+      }
+    }
+  ],
+  "env": {
+    "on": {
+      "url": "../tex/env.on.jpg",
+      "encoding": "srgb-linear-clamp1"
+    },
+    "off": {
+      "url": "../tex/env.off.jpg",
+      "encoding": "srgb-linear-clamp1"
+    }
+  },
+  "sky": {
+    "url": "../tex/sky.jpg",
+    "strength": 1.05
+  }
+}
