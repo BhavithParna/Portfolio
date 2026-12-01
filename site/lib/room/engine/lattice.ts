@@ -2,6 +2,7 @@ import {
   AdditiveBlending,
   Box3,
   BoxGeometry,
+  Color,
   GLSL3,
   InstancedBufferAttribute,
   InstancedBufferGeometry,
@@ -20,28 +21,38 @@ import {
 import { addShaderPatch, injectAfter, injectBefore } from './shaderPatch';
 
 /**
- * The lattice: an endless, slowly shifting structure of streaked blocks around and above the room
- * (owner, 2026-12: "behind these walls and above I want an infinite labyrinth ... that's shifting").
- * The room is an open-topped box standing inside it: the ceiling is taken away at runtime and the
- * walls break up, above the furniture, into vertical slats that carry on upward as the lattice's
- * own lines. Nothing in the model changes; nothing here lights the room.
+ * The lattice: an endless, ordered structure of striped shafts and corridors around and above the
+ * room (owner, 2026-12: "behind these walls and above I want an infinite labyrinth ... that's
+ * shifting"; then, against a still of the tesseract: "more like this, it's too disorganized").
+ * The room is one cell of it: an open-topped box standing at the foot of a shaft. The ceiling is
+ * taken away at runtime and the walls break up, above the furniture, into bands that carry on
+ * upward as the shaft's own striped walls. Nothing in the model changes; nothing here lights it.
  *
- * How it is drawn (two draw calls, all motion on the GPU):
- *   - BLOCKS: one instanced box mesh, opaque, drawn after the room so the walls reject it early.
- *     Thousands of axis-aligned bars, planks and pillars, placed once (seeded) on a grid that
- *     coarsens with distance, so the structure looks the same at every scale and has no end before
- *     the fog takes it. Each block slides along its own axis and breathes in length (vertex
- *     shader); its faces carry long parallel lines along that axis, box-filtered per pixel so they
- *     average to a flat tone instead of shimmering once they are finer than a pixel. Thin blocks
- *     are held at a minimum width on screen (and dimmed to match), which keeps far ones from
- *     sparkling.
- *   - THREADS: one instanced additive mesh of thin glowing quads: the walls' slats continued up
- *     into the dark, and loose bundles of light hanging in the lattice. Light pulses travel along
- *     a few of them.
- * Brightness is authored for the HDR chain: bodies and most lines far below the bloom threshold
- * (renderer.ts, 4.0), a few lines and the pulses above it.
+ * Structure (placed once, seeded; `buildLattice`):
+ *   - A 3D grid of cells the size of the room plus a margin all round (one bay = 5.1 x 3 x 4.8 m
+ *     for the 3.9 x 2.7 x 3.6 m room), the room being cell (0, 0, 0). Every cell starts solid.
+ *   - Voids are carved into it: the shaft rising from the room, a few corridors crossing that
+ *     shaft (what the views up at 45 degrees look down), then long random shafts along x, y and z,
+ *     and a few halls. Everything stays on the grid, so every edge lines up with every other.
+ *   - Each wall between a void and a solid cell is a slab, or two or three ledges stepped at
+ *     different depths, like shelving; at most bay boundaries along a shaft a rib frames the void.
+ *     Looking down any shaft, the ribs are frames within frames running to its vanishing point.
  *
- * Frame pacing: the blocks are drawn inside an occlusion query, so the engine knows whether any
+ * Drawing (two draw calls, all motion on the GPU):
+ *   - SLABS: one instanced box mesh, opaque, drawn after the room so the walls reject it early.
+ *     Every face is a barcode: bands of the room's colours (cream paper, khaki, tan, walnut,
+ *     charcoal, now and then dusk blue) of varied widths running along the face, with fine dark
+ *     lines between them, box-filtered per pixel so they average to a tone instead of shimmering
+ *     once finer than a pixel. Stripes run along the shaft; ribs and some bays turn them a
+ *     quarter, so neighbouring faces alternate. Light is faked: a warm spill from the room, a tone
+ *     per bay, side faces darker than floors, slow pulses travelling up the shafts, fog to black.
+ *   - GLOW: one instanced additive mesh: translucent striped sheets hanging in a few shafts (the
+ *     ghosting where layers overlap) and a few lit edges along ribs.
+ * Motion is ordered: some bays' ledges slide slowly along their stripes, together; bands drift
+ * along their length; pulses run up the shafts. Brightness is authored for the HDR chain: bodies
+ * far below the bloom threshold (renderer.ts, 4.0), the few lit bands near the room above it.
+ *
+ * Frame pacing: the slabs are drawn inside an occlusion query, so the engine knows whether any
  * lattice pixel reached the screen last frame. Only then does the frame loop run at full rate.
  *
  * ===== TUNE HERE =====
@@ -54,12 +65,42 @@ export const LATTICE = {
   /** Walls stay whole up to this height (metres above the floor); they break up above it. */
   dissolveStart: 2.25,
   /**
-   * How far each wall opens, 0 (solid to the top) .. 1 (only a few slats reach the top).
+   * How far each wall opens, 0 (solid to the top) .. 1 (only a few bands reach the top).
    * Window wall (z = 0), door wall (z = -3.6), left (x = 0), right (x = 3.9).
    */
   walls: { window: 1, door: 1, left: 1, right: 1 },
-  /** Blocks: 1 = the full count (QUALITY scales it further down on lower tiers). */
+  /** The bay: the room's footprint plus this margin (m) on every side, and the storey height (m). */
+  cell: { margin: 0.6, height: 3 },
+  /** How many bays the structure reaches out (sideways, down, up) before the fog. */
+  reach: { side: 9, down: 5, up: 15 },
+  /** 1 = the full reach (QUALITY trims the far part further on lower tiers). */
   density: 1,
+  /** How much is carved out: 0 a solid block round the room's shaft .. 1 a dense warren. */
+  shafts: 0.55,
+  /** Share of bay boundaries along a shaft that carry a rib (the frames within frames). */
+  ribs: 0.8,
+  /**
+   * Lines per metre across a face (the medium octave). Broad tonal bands are ~0.15x that, the
+   * hairlines ~4.3x, the finest dark gaps ~13x; each fades to its mean once finer than a pixel.
+   */
+  stripes: 11,
+  /** Band colours (sRGB) and their shares: cream, khaki, grey-green, charcoal, walnut, cool white. */
+  palette: ['#e4dcc4', '#aea886', '#7c826c', '#25261f', '#76573a', '#d2deef'],
+  paletteShare: [0.22, 0.24, 0.22, 0.18, 0.09, 0.05],
+  /** How much the light pools (0 even .. 1 a few bright pockets in a lot of dark). */
+  contrast: 1,
+  /** In-scattered haze along the view (0 none). */
+  hazeGlow: 1,
+  /** Share of bays with shelves: blocks stacked out from a wall, stepping into the void. */
+  shelves: 0.35,
+  /** Share of bays lit as if from within. */
+  litBays: 0.1,
+  /** Share of bays whose ledges slide along their stripes. */
+  moving: 0.3,
+  /** Share of ribs with a translucent ghost beside them (doubled edges). */
+  ghosts: 0.3,
+  /** Translucent sheets hanging in the shafts: 0 none .. 1 the authored count. */
+  haze: 1,
   /** Motion: 1 = the authored drift; 0 = still. */
   speed: 1,
   /**
@@ -68,25 +109,24 @@ export const LATTICE = {
    * it is on screen; with none on screen, the room's idle cadence (14).
    */
   homeFps: 30,
-  /** Overall brightness of the lattice (lines and bodies). */
+  /** Overall brightness of the lattice. */
   brightness: 1,
-  /** Distance (metres) over which the lattice fades to black: lower is a closer, thicker dark. */
-  fog: 11,
+  /** Fog distance (m): where the structure has dimmed to about a third. */
+  fog: 22,
   /** The seed of the layout: another number is another lattice. */
   seed: 7,
-} as const;
+};
 
-/** Per quality level (0 = lowest): share of blocks drawn, pulses, fine-line octave. */
+/** Per quality level (0 = lowest): reach (m), sheets kept, pulses, fine-line octave. */
 const LEVELS = [
-  { keep: 0.5, threads: 0.5, pulses: 0, fine: 0 },
-  { keep: 0.75, threads: 0.8, pulses: 1, fine: 1 },
-  { keep: 1, threads: 1, pulses: 1, fine: 1 },
+  { far: 30, haze: 0, pulses: 0, fine: 0 },
+  { far: 44, haze: 0.5, pulses: 1, fine: 1 },
+  { far: 58, haze: 1, pulses: 1, fine: 1 },
 ] as const;
 export type LatticeLevel = 0 | 1 | 2;
 
-const BLOCK_COUNT = 5200;
-const THREAD_COUNT = 900;
-const FAR = 56;
+/** How far a slab reaches back into its solid cell (m): steps never show a gap behind them. */
+const BACK = 0.3;
 
 // ---------------------------------------------------------------------------------------------
 // Shared GLSL
@@ -113,6 +153,13 @@ float latStripe( float x, float duty, float fw ) {
 	float fb = floor( b ) * duty + min( fract( b ), duty );
 	return ( fb - fa ) / ( 2.0 * h );
 }
+vec3 latAxis( float a ) {
+	return a < 0.5 ? vec3( 1.0, 0.0, 0.0 ) : ( a < 1.5 ? vec3( 0.0, 1.0, 0.0 ) : vec3( 0.0, 0.0, 1.0 ) );
+}
+// band widths vary (a monotonic warp of the band coordinate: 0.3x .. 1.7x)
+float latWarp( float x, float seed ) {
+	return x + 0.35 * sin( 0.83 * x + seed ) + 0.2 * sin( 2.1 * x + 2.0 * seed );
+}
 `;
 
 // the window: nothing of the lattice may show through the glass or stand in front of the sky photo
@@ -130,233 +177,335 @@ bool latBehindWindow( vec3 w ) {
 }
 `;
 
-const PALETTE_GLSL = /* glsl */ `
-// the room's colours: amber lamp light, cream paper, olive, walnut; now and then dusk blue
-vec3 latLineColour( float h ) {
-	if ( h < 0.40 ) return vec3( 1.0, 0.56, 0.22 );
-	if ( h < 0.68 ) return vec3( 1.0, 0.86, 0.62 );
-	if ( h < 0.84 ) return vec3( 0.62, 0.58, 0.26 );
-	if ( h < 0.94 ) return vec3( 0.75, 0.38, 0.16 );
-	return vec3( 0.55, 0.72, 1.0 );
+const paletteGlsl = (share: readonly number[]) => {
+  const cum: number[] = [];
+  const total = share.reduce((a, b) => a + b, 0) || 1;
+  share.reduce((acc, s) => (cum.push((acc + s) / total), acc + s), 0);
+  const f = (v: number) => v.toFixed(4);
+  return /* glsl */ `
+uniform vec3 uPal[ 6 ];
+uniform vec3 uPalMean;
+uniform float uHotK;
+vec3 latPal( float h ) {
+	if ( h < ${f(cum[0]!)} ) return uPal[ 0 ];
+	if ( h < ${f(cum[1]!)} ) return uPal[ 1 ];
+	if ( h < ${f(cum[2]!)} ) return uPal[ 2 ];
+	if ( h < ${f(cum[3]!)} ) return uPal[ 3 ];
+	if ( h < ${f(cum[4]!)} ) return uPal[ 4 ];
+	return uPal[ 5 ];
+}
+// a value per line id (its hash), box-filtered across the pixel, its mean once finer than a pixel
+float latIdLum( float x, float fw, float seed ) {
+	float xa = x - 0.5 * fw;
+	float xb = x + 0.5 * fw;
+	float ia = floor( xa );
+	float ib = floor( xb );
+	float v = latHash( ia * 1.37 + seed );
+	if ( ib > ia ) v = mix( v, latHash( ib * 1.37 + seed ), clamp( ( xb - ib ) / max( fw, 1e-4 ), 0.0, 1.0 ) );
+	return mix( v, 0.5, smoothstep( 0.4, 1.0, fw ) );
+}
+// the share of the pixel on lines whose hash is over thr (a few lit lines), gone once sub-pixel
+float latIdHot( float x, float fw, float seed, float thr ) {
+	float xa = x - 0.5 * fw;
+	float xb = x + 0.5 * fw;
+	float ia = floor( xa );
+	float ib = floor( xb );
+	float v = step( thr, latHash( ia * 3.91 + seed ) );
+	if ( ib > ia ) v = mix( v, step( thr, latHash( ib * 3.91 + seed ) ), clamp( ( xb - ib ) / max( fw, 1e-4 ), 0.0, 1.0 ) );
+	return v * ( 1.0 - smoothstep( 0.5, 1.0, fw ) );
+}
+// a broad band: one colour at one tone; mostly mid to dark, now and then a bright or a black bar
+vec3 latBroad( float id, float seed ) {
+	float h = latHash( id * 1.731 + seed );
+	float h2 = latHash( id * 0.613 + seed * 3.7 + 11.0 );
+	float tone = h2 < 0.12 ? 0.07 : ( h2 > 0.9 ? 1.7 : 0.3 + 0.8 * h2 );
+	return latPal( h ) * tone;
+}
+/*
+ * The stripes of a face, across coordinate v and along u (metres): broad tonal bands, medium lines
+ * that streak along their length with soft ends (drifting slowly), hairlines, the finest dark gaps.
+ * 'hot': the few lines that glow (to be lit apart from the body). fine < 0.5: the two fine octaves
+ * as their means (the lowest tier).
+ */
+vec3 latStripes( float v, float u, float seed, float dens, float t, float fine, out vec3 hot ) {
+	float x0 = latWarp( v * dens * 0.15, seed );
+	float f0 = fwidth( x0 );
+	float a0 = x0 - 0.5 * f0;
+	float b0 = x0 + 0.5 * f0;
+	float i0 = floor( a0 );
+	float j0 = floor( b0 );
+	vec3 c = latBroad( i0, seed );
+	if ( j0 > i0 ) c = mix( c, latBroad( j0, seed ), clamp( ( b0 - j0 ) / max( f0, 1e-4 ), 0.0, 1.0 ) );
+	c = mix( c, uPalMean, smoothstep( 0.45, 1.0, f0 ) );
+
+	float x1 = latWarp( v * dens, seed * 1.9 + 3.0 );
+	float f1 = fwidth( x1 );
+	float id1 = floor( x1 );
+	float h1 = latHash( id1 * 2.17 + seed );
+	float sm = latNoise( u * ( 0.12 + 0.3 * h1 ) + id1 * 7.13 - t * ( 0.06 + 0.14 * h1 ) );
+	float seg = smoothstep( 0.2, 0.85, sm );
+	float far1 = smoothstep( 0.4, 1.0, f1 );
+	float m1 = latIdLum( x1, f1, seed + 5.0 );
+	float lum1 = ( 0.45 + 0.9 * m1 ) * mix( 0.35 + 0.9 * seg, 0.8, far1 );
+	float hk = latIdHot( x1, f1, seed + 2.0, 0.972 ) * mix( 0.25 + 0.75 * seg, 0.0, far1 );
+	hot = ( latHash( id1 * 5.3 + seed ) > 0.7 ? vec3( 0.78, 0.88, 1.0 ) : vec3( 1.0, 0.92, 0.76 ) ) * hk * uHotK;
+
+	float lum2 = 1.0;
+	float lum3 = 1.0 - 0.7 * 0.35;
+	if ( fine > 0.5 ) {
+		float x2 = v * dens * 4.3;
+		// linear in the filtered value, so its mean does not drift as it fades with distance
+		lum2 = 0.15 + 1.7 * latIdLum( x2, fwidth( x2 ), seed + 9.0 );
+		float x3 = v * dens * 13.0;
+		// (faded to its mean before it nears a pixel: a box filter leaves a faint ripple there)
+		float f3 = fwidth( x3 );
+		lum3 = 1.0 - 0.7 * mix( latStripe( x3, 0.35, f3 ), 0.35, smoothstep( 0.25, 0.7, f3 ) );
+	}
+	return c * lum1 * lum2 * lum3;
+}
+`;
+};
+
+const FOG_GLSL = /* glsl */ `
+uniform float uFogK;
+uniform float uFar;
+float latFog( float d ) {
+	return exp( -pow( d * uFogK, 1.5 ) ) * ( 1.0 - smoothstep( uFar * 0.72, uFar, d ) );
 }
 `;
 
 // ---------------------------------------------------------------------------------------------
-// Blocks
+// Slabs
 
-const BLOCK_VS = /* glsl */ `
-in vec3 aCenter;
-in vec3 aSize;
-in vec4 aAnim; // axis (0 x, 1 y, 2 z), phase 0..1, slide amplitude (m), rank 0..1
-in vec4 aLook; // seed, tone 0..1, line scale, hot 0..1
-uniform float uTime;
-uniform float uKeep;
-uniform float uPx;
-out vec3 vWorld;
-out vec3 vN;
-out vec2 vUV;
-out vec4 vLook;
-out float vThin;
-out float vCap;
-
-void main() {
-	if ( aAnim.w > uKeep ) {
-		gl_Position = vec4( 2.0, 2.0, 2.0, 1.0 );
-		return;
-	}
-	int ax = int( aAnim.x + 0.5 );
-	vec3 A = ax == 0 ? vec3( 1.0, 0.0, 0.0 ) : ( ax == 1 ? vec3( 0.0, 1.0, 0.0 ) : vec3( 0.0, 0.0, 1.0 ) );
-	float ph = aAnim.y * 6.2831853;
-	float w = 0.045 + 0.035 * fract( aAnim.y * 7.31 );
-	float slide = aAnim.z * sin( uTime * w + ph );
-	float grow = 0.8 + 0.2 * sin( uTime * w * 1.63 + ph * 2.7 );
-	vec3 size = mix( aSize, aSize * grow, A );
-	vec3 c = aCenter + A * slide;
-	vec3 p = position;
-	vec3 wp = c + p * size;
-	// hold thin parts at a minimum width on screen (and dim them to match)
-	float minW = uPx * distance( wp, cameraPosition ) * 1.4;
-	vec3 wide = max( size, vec3( minW ) );
-	wide = mix( wide, size, A );
-	vec3 k = size / wide;
-	vThin = min( min( mix( k.x, 1.0, A.x ), mix( k.y, 1.0, A.y ) ), mix( k.z, 1.0, A.z ) );
-	wp = c + p * wide;
-	vec3 n = normal;
-	vCap = abs( dot( n, A ) );
-	vec3 B = ( abs( n.x ) + A.x ) < 0.5 ? vec3( 1.0, 0.0, 0.0 ) : ( ( abs( n.y ) + A.y ) < 0.5 ? vec3( 0.0, 1.0, 0.0 ) : vec3( 0.0, 0.0, 1.0 ) );
-	// u: along the block, riding with it; v: across the face, in true (unwidened) metres
-	vUV = vec2( dot( wp - A * slide, A ) + aLook.x * 31.0, dot( aCenter + p * aSize, B ) + aLook.x * 17.0 );
-	vN = n;
-	vWorld = wp;
-	vLook = aLook;
-	gl_Position = projectionMatrix * viewMatrix * vec4( wp, 1.0 );
+const FIELD_GLSL = /* glsl */ `
+// the light in the structure: a smooth field over a couple of bays, pooled (a few bright pockets)
+float latField( vec3 w ) {
+	vec3 g = ( w - uOrigin ) / uPitch * 0.55 + uField.x;
+	vec3 i = floor( g );
+	vec3 f = fract( g );
+	f = f * f * ( 3.0 - 2.0 * f );
+	float n = dot( i, vec3( 1.0, 57.0, 113.0 ) );
+	float a = mix( mix( latHash( n ), latHash( n + 1.0 ), f.x ), mix( latHash( n + 57.0 ), latHash( n + 58.0 ), f.x ), f.y );
+	float b = mix( mix( latHash( n + 113.0 ), latHash( n + 114.0 ), f.x ), mix( latHash( n + 170.0 ), latHash( n + 171.0 ), f.x ), f.y );
+	float v = mix( a, b, f.z );
+	return mix( 0.6, pow( v, 3.0 ) * 4.0, uField.y );
 }
 `;
 
-const BLOCK_FS = /* glsl */ `
+const SLAB_VS = /* glsl */ `
+in vec3 aCenter;
+in vec3 aSize;
+in vec4 aAxes; // stripe axis (0 x, 1 y, 2 z), shaft axis (3: none), slide amplitude (m), bay phase
+in vec4 aLook; // seed, bay tone, band density scale, shaft phase
+uniform float uTime;
+uniform float uFar;
+uniform vec3 uRoomC;
+uniform vec3 uOrigin;
+uniform vec3 uPitch;
+uniform vec3 uField; // field seed offset, contrast, haze
+out vec3 vWorld;
+out vec3 vRide;
+out vec3 vLocal;
+out float vField;
+out vec3 vHaze;
+flat out vec3 vN;
+flat out vec3 vSize;
+flat out vec4 vAxes;
+flat out vec4 vLook;
+${HASH_GLSL}
+${FIELD_GLSL}
+
+void main() {
+	if ( distance( aCenter, uRoomC ) - 0.5 * length( aSize ) > uFar ) {
+		gl_Position = vec4( 2.0, 2.0, 2.0, 1.0 );
+		return;
+	}
+	vec3 S = latAxis( aAxes.x );
+	// a bay's ledges slide along their stripes together: a slow ease, about a minute a cycle
+	float slide = aAxes.z * sin( uTime * 0.105 + aAxes.w * 6.2831853 );
+	vec3 local = position * aSize;
+	vRide = aCenter + local;
+	vWorld = vRide + S * slide;
+	vLocal = local;
+	vN = normal;
+	vSize = aSize;
+	vAxes = aAxes;
+	vLook = aLook;
+	vField = latField( vWorld );
+	// haze: light scattered along the view, as lit as the structure halfway there
+	float d = distance( vWorld, cameraPosition );
+	float hz = latField( mix( cameraPosition, vWorld, 0.5 ) );
+	float dR = distance( mix( cameraPosition, vWorld, 0.5 ), uRoomC );
+	vec3 hc = mix( vec3( 0.5, 0.5, 0.44 ), vec3( 0.75, 0.55, 0.36 ), 1.0 / ( 1.0 + dR * dR * 0.03 ) );
+	vHaze = hc * ( 0.012 + 0.035 * hz ) * ( 1.0 - exp( -d / 14.0 ) ) * uField.z;
+	gl_Position = projectionMatrix * viewMatrix * vec4( vWorld, 1.0 );
+}
+`;
+
+const slabFs = (share: readonly number[]) => /* glsl */ `
 precision highp float;
 in vec3 vWorld;
-in vec3 vN;
-in vec2 vUV;
-in vec4 vLook;
-in float vThin;
-in float vCap;
+in vec3 vRide;
+in vec3 vLocal;
+in float vField;
+in vec3 vHaze;
+flat in vec3 vN;
+flat in vec3 vSize;
+flat in vec4 vAxes;
+flat in vec4 vLook;
 uniform float uTime;
 uniform float uBright;
 uniform float uWarm;
-uniform float uFogK;
 uniform float uPulse;
 uniform float uFine;
+uniform float uDens;
+uniform vec2 uLight; // base, near-room spill
+uniform vec3 uRoomC;
+uniform vec3 uOrigin;
+uniform vec3 uPitch;
+out vec4 outColour;
+${WINDOW_GLSL}
+${HASH_GLSL}
+${paletteGlsl(share)}
+${FOG_GLSL}
+
+void main() {
+	if ( latBehindWindow( vWorld ) ) discard;
+	vec3 an = abs( vN );
+	vec3 inPlane = vec3( 1.0 ) - an;
+	// stripes run along the slab's stripe axis; on the faces it ends in, along their longer side
+	vec3 A = latAxis( vAxes.x ) * inPlane;
+	if ( dot( A, A ) < 0.5 ) {
+		vec3 s = vSize * inPlane;
+		A = s.x >= max( s.y, s.z ) ? vec3( 1.0, 0.0, 0.0 ) : ( s.y >= s.z ? vec3( 0.0, 1.0, 0.0 ) : vec3( 0.0, 0.0, 1.0 ) );
+	}
+	vec3 B = inPlane - A;
+	float u = dot( vRide, A );
+	float seed = vLook.x * 97.0;
+	vec3 hot;
+	vec3 col = latStripes( dot( vRide, B ), u, seed, uDens * vLook.z, uTime, uFine, hot );
+	// the edges of every slab: a soft dark seam, so the masses read
+	vec3 hs = vSize * 0.5 - abs( vLocal ) + an * 1e3;
+	float e = min( hs.x, min( hs.y, hs.z ) );
+	float fe = fwidth( e );
+	col *= mix( 0.4, 1.0, smoothstep( 0.0, max( 0.07, fe * 2.0 ), e ) );
+
+	float d = distance( vWorld, cameraPosition );
+	float fog = latFog( d );
+	if ( fog < 0.002 ) {
+		outColour = vec4( vHaze, 1.0 );
+		return;
+	}
+	// the corners of every bay fall into shadow: the light pools in the middle of its walls
+	vec3 g = ( vWorld - uOrigin ) / uPitch;
+	vec3 fr = min( fract( g ), 1.0 - fract( g ) ) * uPitch + an * 1e3;
+	float ao = mix( 0.18, 1.0, smoothstep( 0.0, 1.5, min( fr.x, min( fr.y, fr.z ) ) ) );
+
+	// light: the field, the room's spill, a tone per bay; floors brightest, undersides darkest
+	float faceK = an.y > 0.5 ? ( vN.y > 0.0 ? 1.15 : 0.7 ) : ( an.x > 0.5 ? 0.95 : 0.82 );
+	float dR = distance( vWorld, uRoomC );
+	float spill = 1.0 / ( 1.0 + dR * dR * 0.012 );
+	vec3 warm = mix( vec3( 1.0 ), vec3( 1.0, 0.76, 0.5 ), 0.6 * spill );
+	float lamp = mix( 1.0, uWarm, spill );
+	float L = uBright * ( uLight.x * vField + uLight.y * spill * lamp ) * vLook.y * ao;
+	// now and then a slow swell of light travels up (or along) the shaft
+	if ( uPulse > 0.5 && vAxes.y < 2.5 ) {
+		float w = dot( vWorld, latAxis( vAxes.y ) );
+		float q = ( fract( ( w - uTime * 1.1 ) / 41.0 + vLook.w ) - 0.5 ) * 41.0;
+		L *= 1.0 + 0.9 * exp( -q * q * 0.1 );
+	}
+	// the lit lines glow where there is light to catch (over the bloom threshold in bright pockets)
+	vec3 lit = ( col * faceK * L + hot * uBright * ( 0.15 + 0.85 * min( vField, 2.5 ) ) * vLook.y * ao ) * warm;
+	// never glare right behind the room's walls
+	float cap = mix( 7.0, 2.5, smoothstep( 6.0, 3.0, dR ) );
+	lit *= min( 1.0, cap / max( max( lit.r, lit.g ), 1e-3 ) );
+	outColour = vec4( lit * fog + vHaze, 1.0 );
+}
+`;
+
+// ---------------------------------------------------------------------------------------------
+// Glow (additive): translucent sheets and lit edges
+
+const GLOW_VS = /* glsl */ `
+in vec3 aCenter;
+in vec3 aSize;
+in vec4 aAxes; // normal axis, stripe axis, slide amplitude (m), phase
+in vec4 aLook; // seed, intensity, kind (0 sheet, 1 edge), rank
+uniform float uTime;
+uniform float uFar;
+uniform float uKeep;
+uniform float uPx;
+uniform vec3 uRoomC;
+out vec3 vWorld;
+out vec2 vUV; // along (m from the centre), across (-0.5 .. 0.5)
+flat out vec4 vLook;
+flat out vec3 vLen; // length, the thin edges' dimming, width
+${HASH_GLSL}
+
+void main() {
+	if ( aLook.w > uKeep || distance( aCenter, uRoomC ) - 0.5 * length( aSize ) > uFar ) {
+		gl_Position = vec4( 2.0, 2.0, 2.0, 1.0 );
+		return;
+	}
+	vec3 N = latAxis( aAxes.x );
+	vec3 S = latAxis( aAxes.y );
+	vec3 O = vec3( 1.0 ) - N - S;
+	float len = dot( aSize, S );
+	float wid = dot( aSize, O );
+	float slide = aAxes.z * sin( uTime * 0.09 + aAxes.w * 6.2831853 );
+	// lit edges keep at least a pixel and a half (and dim to match): no sparkle far away
+	float dim = 1.0;
+	if ( aLook.z > 0.5 ) {
+		float w = max( wid, uPx * distance( aCenter, cameraPosition ) * 1.5 );
+		dim = wid / w;
+		wid = w;
+	}
+	vWorld = aCenter + S * ( position.x * len + slide ) + O * position.y * wid;
+	vUV = vec2( position.x * len, position.y );
+	vLook = aLook;
+	vLen = vec3( len, dim, wid );
+	gl_Position = projectionMatrix * viewMatrix * vec4( vWorld, 1.0 );
+}
+`;
+
+const glowFs = (share: readonly number[]) => /* glsl */ `
+precision highp float;
+in vec3 vWorld;
+in vec2 vUV;
+flat in vec4 vLook;
+flat in vec3 vLen;
+uniform float uTime;
+uniform float uBright;
+uniform float uWarm;
+uniform float uDens;
 uniform vec3 uRoomC;
 out vec4 outColour;
 ${WINDOW_GLSL}
 ${HASH_GLSL}
-${PALETTE_GLSL}
-
-// one octave of streaks: lines along u, spaced across v
-vec3 latLines( vec2 uv, float freq, float duty, float seed, float gain, float hotK ) {
-	float x = uv.y * freq;
-	float fw = fwidth( x );
-	float id = floor( x );
-	float h = latHash( id * 1.731 + seed );
-	float b = h * h * h;
-	// each line is a smear: it comes and goes along its length
-	float s = latNoise( uv.x * ( 0.18 + 0.5 * latHash( id + seed * 3.1 ) ) + id * 7.13 );
-	float seg = smoothstep( 0.3, 0.8, s );
-	float cov = latStripe( x, duty, fw );
-	vec3 col = latLineColour( latHash( id * 0.37 + seed * 1.9 ) );
-	float hot = step( 0.985, h ) * hotK;
-	vec3 sharp = col * b * seg * cov * ( 1.0 + hot * 7.0 );
-	// once a line is finer than a pixel the octave is its average: a calm tone, no moire
-	vec3 avg = vec3( 1.0, 0.74, 0.45 ) * 0.25 * 0.5 * duty;
-	return mix( sharp, avg, smoothstep( 0.3, 0.9, fw ) ) * gain;
-}
+${paletteGlsl(share)}
+${FOG_GLSL}
 
 void main() {
 	if ( latBehindWindow( vWorld ) ) discard;
-	float d = distance( vWorld, cameraPosition );
-	float fog = exp( -d * uFogK ) * ( 1.0 - smoothstep( ${(FAR * 0.72).toFixed(1)}, ${(FAR - 1).toFixed(1)}, d ) );
-	if ( fog < 0.002 ) {
-		outColour = vec4( 0.0, 0.0, 0.0, 1.0 );
-		return;
-	}
-	vec3 toRoom = uRoomC - vWorld;
-	float dRoom = length( toRoom );
-	float facing = 0.3 + 0.7 * max( dot( vN, toRoom / dRoom ), 0.0 );
-	// the room's light spilling out of the open box: warm near it, gone a few rooms away
-	float spill = 1.0 / ( 1.0 + dRoom * dRoom * 0.06 );
-	vec3 walnut = mix( vec3( 0.10, 0.052, 0.026 ), vec3( 0.16, 0.12, 0.07 ), vLook.y );
-	vec3 light = vec3( 1.0, 0.6, 0.28 ) * ( 0.008 + 0.22 * spill * uWarm ) * facing + vec3( 0.16, 0.2, 0.32 ) * 0.025 * ( 0.6 + 0.4 * vN.y );
-	vec3 col = walnut * light;
-
-	vec2 uv = vUV;
-	float lineGain = ( 0.035 + 0.4 * spill * ( 0.4 + 0.6 * uWarm ) ) * vThin;
-	vec3 lines = vec3( 0.0 );
-	if ( vCap < 0.5 ) {
-		float ls = vLook.z;
-		lines += latLines( uv, 3.1 * ls, 0.06, vLook.x * 13.0, 2.4, vLook.w );
-		lines += latLines( uv, 13.0 * ls, 0.12, vLook.x * 29.0 + 4.0, 0.9, 0.0 );
-		if ( uFine > 0.5 ) lines += latLines( uv, 47.0 * ls, 0.2, vLook.x * 53.0 + 9.0, 0.3, 0.0 );
-		// pulses: a bright bead running along a few of the coarse lines
-		if ( uPulse > 0.5 && vLook.w > 0.55 ) {
-			float x = uv.y * 3.1 * ls;
-			float id = floor( x );
-			if ( latHash( id * 3.17 + vLook.x * 5.0 ) > 0.8 ) {
-				float period = 24.0 + 20.0 * latHash( id + 1.3 );
-				float run = uv.x - uTime * ( 0.6 + 0.9 * latHash( id + 7.7 ) ) + latHash( id ) * period;
-				float q = ( fract( run / period ) - 0.5 ) * period;
-				float bead = exp( -q * q * 2.5 );
-				float cov = latStripe( x, 0.06, fwidth( x ) );
-				lines += vec3( 1.0, 0.7, 0.4 ) * bead * cov * 9.0;
-			}
-		}
+	float seed = vLook.x * 97.0;
+	vec3 hot;
+	vec3 bars = latStripes( vUV.y * vLen.z, vUV.x, seed, uDens, uTime, 1.0, hot );
+	float fog = latFog( distance( vWorld, cameraPosition ) );
+	float hl = 0.5 * vLen.x;
+	float ends = smoothstep( 0.0, vLook.z > 0.5 ? min( 1.5, hl ) : hl * 0.8, hl - abs( vUV.x ) );
+	vec3 c;
+	if ( vLook.z > 0.5 ) {
+		// a lit edge: a line of light with a slow streak running along it
+		float s = latNoise( vUV.x * 0.35 - uTime * 0.3 + seed );
+		c = vec3( 1.0, 0.8, 0.56 ) * ( 0.35 + 0.65 * s ) * ( 1.0 - smoothstep( 0.15, 0.5, abs( vUV.y ) ) ) * vLen.y;
 	} else {
-		// the end of a bar: the cut through its lines, a few dim points
-		col *= 0.45;
+		// a sheet: the barcode across its length, ghosted, fading at every border
+		float across = 1.0 - smoothstep( 0.0, 0.5, abs( vUV.y ) );
+		c = ( bars * 1.6 + hot * 0.3 ) * across * across;
 	}
-	col += lines * lineGain * 6.0;
-	outColour = vec4( col * fog * uBright, 1.0 );
-}
-`;
-
-// ---------------------------------------------------------------------------------------------
-// Threads (additive)
-
-const THREAD_VS = /* glsl */ `
-in vec3 aStart; // bottom / start of the thread
-in vec4 aDir; // axis (0 x, 1 y, 2 z), length, width, phase
-in vec4 aLook; // seed, speed (m/s along the axis), fade in, rank
-uniform float uTime;
-uniform float uKeep;
-uniform float uPx;
-out vec2 vUV; // along (0..len m), across (-1..1)
-out vec4 vLook;
-out float vLen;
-out float vThin;
-out vec3 vWorld;
-
-void main() {
-	if ( aLook.w > uKeep ) {
-		gl_Position = vec4( 2.0, 2.0, 2.0, 1.0 );
-		return;
-	}
-	int ax = int( aDir.x + 0.5 );
-	vec3 A = ax == 0 ? vec3( 1.0, 0.0, 0.0 ) : ( ax == 1 ? vec3( 0.0, 1.0, 0.0 ) : vec3( 0.0, 0.0, 1.0 ) );
-	float along = ( position.y + 0.5 ) * aDir.y;
-	vec3 base = aStart + A * along;
-	// a camera-facing ribbon around the axis
-	vec3 toCam = cameraPosition - base;
-	vec3 side = normalize( cross( A, toCam ) );
-	float d = length( toCam );
-	float minW = uPx * d * 1.5;
-	float w = max( aDir.z, minW );
-	vThin = aDir.z / w;
-	vec3 wp = base + side * position.x * w;
-	vUV = vec2( along, position.x * 2.0 );
-	vLook = aLook;
-	vLen = aDir.y;
-	vWorld = wp;
-	gl_Position = projectionMatrix * viewMatrix * vec4( wp, 1.0 );
-}
-`;
-
-const THREAD_FS = /* glsl */ `
-precision highp float;
-in vec2 vUV;
-in vec4 vLook;
-in float vLen;
-in float vThin;
-in vec3 vWorld;
-uniform float uTime;
-uniform float uBright;
-uniform float uWarm;
-uniform float uFogK;
-uniform float uPulse;
-out vec4 outColour;
-${WINDOW_GLSL}
-${HASH_GLSL}
-${PALETTE_GLSL}
-
-void main() {
-	if ( latBehindWindow( vWorld ) ) discard;
-	float d = distance( vWorld, cameraPosition );
-	float fog = exp( -d * uFogK ) * ( 1.0 - smoothstep( ${(FAR * 0.72).toFixed(1)}, ${(FAR - 1).toFixed(1)}, d ) );
-	float across = 1.0 - smoothstep( 0.2, 1.0, abs( vUV.y ) );
-	// fades in from its start (vLook.z metres), out toward its far end
-	float ends = smoothstep( 0.0, max( vLook.z, 0.01 ), vUV.x ) * ( 1.0 - smoothstep( vLen * 0.45, vLen, vUV.x ) );
-	// the streak flows along the thread
-	float run = vUV.x - uTime * vLook.y;
-	float s = latNoise( run * 0.6 + vLook.x * 41.0 );
-	float seg = 0.35 + 0.65 * smoothstep( 0.25, 0.85, s );
-	vec3 col = latLineColour( fract( vLook.x * 3.7 ) );
-	float k = across * ends * seg * vThin;
-	vec3 c = col * k * ( 0.08 + 0.14 * uWarm );
-	if ( uPulse > 0.5 && fract( vLook.x * 11.3 ) > 0.72 ) {
-		float period = 14.0 + 12.0 * fract( vLook.x * 5.1 );
-		float q = ( fract( ( vUV.x - uTime * ( 0.5 + 0.8 * fract( vLook.x * 2.3 ) ) ) / period ) - 0.5 ) * period;
-		c += vec3( 1.0, 0.72, 0.42 ) * exp( -q * q * 3.0 ) * across * ends * vThin * 6.0;
-	}
-	outColour = vec4( c * fog * uBright, 1.0 );
+	float dR = distance( vWorld, uRoomC );
+	float lamp = mix( 1.0, uWarm, 1.0 / ( 1.0 + dR * dR * 0.012 ) );
+	outColour = vec4( c * vLook.y * ends * lamp * fog * uBright, 1.0 );
 }
 `;
 
@@ -373,6 +522,13 @@ function rng(seed: number): () => number {
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+}
+
+/** A stable 0..1 hash of integers (the same shaft gets the same pulse phase in every bay). */
+function ihash(...v: number[]): number {
+  let h = 2166136261;
+  for (const x of v) h = Math.imul(h ^ (x | 0), 16777619) ^ (h >>> 13);
+  return ((Math.imul(h ^ (h >>> 16), 2246822507) >>> 0) % 100003) / 100003;
 }
 
 /** The room's shell in world space. */
@@ -395,176 +551,368 @@ export interface Aabb {
 const hits = (a: Aabb, b: Aabb) =>
   a.min[0] < b.max[0] && a.max[0] > b.min[0] && a.min[1] < b.max[1] && a.max[1] > b.min[1] && a.min[2] < b.max[2] && a.max[2] > b.min[2];
 
-/** Where nothing may stand: the room with a margin, and the way out through the window. */
+/** Where nothing may stand: the room (and a hair round it), and the way out through the window. */
 export function keepOut(s: RoomShell): Aabb[] {
   return [
-    { min: [s.x0 - 1.1, s.y0 - 1.6, s.z0 - 1.1], max: [s.x1 + 1.1, s.top + 1.3, s.z1 + 1.1] },
+    { min: [s.x0 - 0.06, s.y0 - 0.5, s.z0 - 0.06], max: [s.x1 + 0.06, s.top + 0.02, s.z1 + 0.06] },
     // the camera's first steps out through the window (outside.ts); beyond, latBehindWindow()
-    { min: [s.x0 - 0.5, s.y0 - 0.5, s.z1], max: [s.x1 + 0.5, s.top + 1.0, s.z1 + 2.5] },
+    { min: [s.x0 - 0.3, s.y0 - 0.3, s.z1], max: [s.x1 + 0.3, s.top, s.z1 + 2.5] },
   ];
 }
 
-export interface BlockData {
+/** Instances: centre, size, axes, look (see the vertex shaders for what each lane holds). */
+export interface InstanceData {
   center: Float32Array;
   size: Float32Array;
-  anim: Float32Array;
+  axes: Float32Array;
   look: Float32Array;
   count: number;
 }
 
-export function placeBlocks(shell: RoomShell, seed: number, count: number): BlockData {
-  const r = rng(seed * 7919 + 17);
-  const cx = (shell.x0 + shell.x1) / 2;
-  const cz = (shell.z0 + shell.z1) / 2;
-  const cy = shell.top * 0.5;
-  const forbidden = keepOut(shell);
-  type B = { c: [number, number, number]; s: [number, number, number]; axis: number; phase: number; amp: number; look: [number, number, number, number]; d: number };
-  const out: B[] = [];
-  const box: Aabb = { min: [0, 0, 0], max: [0, 0, 0] };
-  let guard = 0;
-  while (out.length < count && guard++ < count * 40) {
-    // direction: half of everything over the room (the view up), the rest all round
-    let dx: number;
-    let dy: number;
-    let dz: number;
-    if (r() < 0.5) {
-      dy = 0.3 + 0.7 * r();
-      const a = r() * Math.PI * 2;
-      const h = Math.sqrt(1 - dy * dy);
-      dx = Math.cos(a) * h;
-      dz = Math.sin(a) * h;
-    } else {
-      dy = r() * 2 - 1;
-      const a = r() * Math.PI * 2;
-      const h = Math.sqrt(1 - dy * dy);
-      dx = Math.cos(a) * h;
-      dz = Math.sin(a) * h;
-    }
-    // log-uniform distance: as much structure per octave of distance, so no scale looks emptier
-    const dist = 3.5 * Math.pow(48 / 3.5, r());
-    const scale = Math.min(6, Math.max(0.4, dist / 8));
-    const grid = 0.45 * scale;
-    const snap = (v: number) => Math.round(v / grid) * grid;
-    const px = snap(cx + dx * dist);
-    const py = snap(cy + dy * dist);
-    const pz = snap(cz + dz * dist);
-    const overRoom = py > shell.top + 1 && Math.abs(px - cx) < 7 && Math.abs(pz - cz) < 7;
-    const ra = r();
-    const axis = overRoom ? (ra < 0.2 ? 1 : ra < 0.6 ? 0 : 2) : ra < 0.42 ? 1 : ra < 0.71 ? 0 : 2;
-    // a stack: parallel copies, like shelves (horizontal bars stacked up) or slats (pillars in a row)
-    const copies = 1 + Math.floor(Math.pow(r(), 1.6) * 6);
-    const len = scale * 1.2 * Math.pow(14, r());
-    const thin = (u: number) => scale * (0.025 + 0.42 * Math.pow(u, 2.6));
-    const wa = thin(r());
-    const wb = thin(r());
-    const stackAxis = axis === 1 ? (r() < 0.5 ? 0 : 2) : 1;
-    const gap = (axis === 1 ? wa : wb) + scale * (0.06 + 0.3 * r());
-    const amp = scale * (0.15 + 1.1 * r());
-    const phase = r();
-    const tone = r();
-    const lineScale = (0.7 + 0.6 * r()) / Math.sqrt(scale);
-    const hot = r();
-    for (let k = 0; k < copies && out.length < count; k++) {
-      const c: [number, number, number] = [px, py, pz];
-      c[stackAxis] += (k - (copies - 1) / 2) * gap;
-      const s: [number, number, number] = [0, 0, 0];
-      const l = len * (0.75 + 0.5 * r());
-      const other = [0, 1, 2].filter((i) => i !== axis);
-      s[axis] = l;
-      s[other[0]!] = wa * (0.9 + 0.2 * r());
-      s[other[1]!] = wb * (0.9 + 0.2 * r());
-      // its whole travel must stay clear of the room
-      for (let i = 0; i < 3; i++) {
-        const reach = i === axis ? s[i] / 2 + amp : s[i] / 2 + 0.02;
-        box.min[i] = c[i] - reach;
-        box.max[i] = c[i] + reach;
-      }
-      if (forbidden.some((f) => hits(box, f))) continue;
-      const d = Math.hypot(c[0] - cx, c[1] - cy, c[2] - cz);
-      out.push({ c, s, axis, phase: (phase + k * 0.013) % 1, amp, look: [r(), tone, lineScale, hot], d });
-    }
-  }
+export interface LatticeData {
+  slabs: InstanceData;
+  glow: InstanceData;
+  /** The bay (m) and the room cell's min corner. */
+  pitch: [number, number, number];
+  origin: [number, number, number];
+  cells: number;
+  voids: number;
+}
+
+type Vec3 = [number, number, number];
+interface Inst {
+  min: Vec3;
+  max: Vec3;
+  axes: [number, number, number, number];
+  look: [number, number, number, number];
+}
+
+function pack(list: Inst[], centre: Vec3): InstanceData {
+  const d = (b: Inst) => Math.hypot((b.min[0] + b.max[0]) / 2 - centre[0], (b.min[1] + b.max[1]) / 2 - centre[1], (b.min[2] + b.max[2]) / 2 - centre[2]);
   // near first: the depth test rejects what the near ones hide
-  out.sort((a, b) => a.d - b.d);
-  const n = out.length;
-  const data: BlockData = { center: new Float32Array(n * 3), size: new Float32Array(n * 3), anim: new Float32Array(n * 4), look: new Float32Array(n * 4), count: n };
-  // a rank per block for the quality levels (uKeep): random, so a lower level thins evenly
-  const rr = rng(seed * 31 + 5);
-  out.forEach((b, i) => {
-    data.center.set(b.c, i * 3);
-    data.size.set(b.s, i * 3);
-    data.anim.set([b.axis, b.phase, b.amp, rr()], i * 4);
-    data.look.set(b.look, i * 4);
-  });
-  return data;
-}
-
-export interface ThreadData {
-  start: Float32Array;
-  dir: Float32Array;
-  look: Float32Array;
-  count: number;
-}
-
-export function placeThreads(shell: RoomShell, seed: number, count: number): ThreadData {
-  const r = rng(seed * 104729 + 3);
-  const start: number[] = [];
-  const dir: number[] = [];
-  const look: number[] = [];
-  const forbidden = keepOut(shell);
-  // 1. the walls' slats carried on upward: thin vertical threads standing on the wall tops
-  const walls: Array<[number, number, number, number]> = [
-    [shell.x0, shell.z0, shell.x1, shell.z0],
-    [shell.x0, shell.z1, shell.x1, shell.z1],
-    [shell.x0, shell.z0, shell.x0, shell.z1],
-    [shell.x1, shell.z0, shell.x1, shell.z1],
-  ];
-  const onWalls = Math.floor(count * 0.42);
-  for (let i = 0; i < onWalls; i++) {
-    const w = walls[i % 4]!;
-    const t = r();
-    const x = w[0] + (w[2] - w[0]) * t;
-    const z = w[1] + (w[3] - w[1]) * t;
-    const y = shell.top - 0.35 + r() * 0.5;
-    const len = 2 + Math.pow(r(), 1.5) * 26;
-    start.push(x, y, z);
-    dir.push(1, len, 0.004 + 0.012 * Math.pow(r(), 2), r());
-    look.push(r(), 0.08 + 0.3 * r(), 0.35 + r() * 1.2, r());
-  }
-  // 2. loose bundles in the lattice, mostly vertical, some along x and z
-  const box: Aabb = { min: [0, 0, 0], max: [0, 0, 0] };
-  const cx = (shell.x0 + shell.x1) / 2;
-  const cz = (shell.z0 + shell.z1) / 2;
-  let guard = 0;
-  while (start.length / 3 < count && guard++ < count * 30) {
-    const dist = 3.5 * Math.pow(40 / 3.5, r());
-    const a = r() * Math.PI * 2;
-    const dy = r() < 0.55 ? 0.25 + 0.75 * r() : r() * 2 - 1;
-    const h = Math.sqrt(1 - dy * dy);
-    const x = cx + Math.cos(a) * h * dist;
-    const y = shell.top * 0.5 + dy * dist;
-    const z = cz + Math.sin(a) * h * dist;
-    const ra = r();
-    const axis = ra < 0.6 ? 1 : ra < 0.8 ? 0 : 2;
-    const scale = Math.max(1, dist / 7);
-    const len = scale * (3 + Math.pow(r(), 1.3) * 18);
-    const bundle = 1 + Math.floor(r() * 5);
-    const spread = scale * 0.05;
-    for (let k = 0; k < bundle && start.length / 3 < count; k++) {
-      const s: [number, number, number] = [x + (r() - 0.5) * spread * 4, y, z + (r() - 0.5) * spread * 4];
-      if (axis !== 1) s[1] += (r() - 0.5) * spread * 4;
-      for (let i = 0; i < 3; i++) {
-        box.min[i] = s[i] - 0.05;
-        box.max[i] = s[i] + (i === axis ? len : 0) + 0.05;
-      }
-      if (forbidden.some((f) => hits(box, f))) continue;
-      start.push(...s);
-      dir.push(axis, len * (0.7 + 0.6 * r()), scale * (0.004 + 0.014 * Math.pow(r(), 2)), r());
-      look.push(r(), (r() < 0.5 ? -1 : 1) * (0.1 + 0.5 * r()), 1 + r() * 4, r());
+  const sorted = list.map((b) => ({ b, d: d(b) })).sort((p, q) => p.d - q.d);
+  const n = sorted.length;
+  const out: InstanceData = { center: new Float32Array(n * 3), size: new Float32Array(n * 3), axes: new Float32Array(n * 4), look: new Float32Array(n * 4), count: n };
+  sorted.forEach(({ b }, i) => {
+    for (let k = 0; k < 3; k++) {
+      out.center[i * 3 + k] = (b.min[k] + b.max[k]) / 2;
+      out.size[i * 3 + k] = b.max[k] - b.min[k];
     }
+    out.axes.set(b.axes, i * 4);
+    out.look.set(b.look, i * 4);
+  });
+  return out;
+}
+
+/** The box a slab sweeps over its whole slide. */
+export function sweptBox(center: ArrayLike<number>, size: ArrayLike<number>, axes: ArrayLike<number>, i: number): Aabb {
+  const box: Aabb = { min: [0, 0, 0], max: [0, 0, 0] };
+  const s = Math.round(axes[i * 4]!);
+  const amp = Math.abs(axes[i * 4 + 2]!);
+  for (let k = 0; k < 3; k++) {
+    const reach = size[i * 3 + k]! / 2 + (k === s ? amp : 0);
+    box.min[k] = center[i * 3 + k]! - reach;
+    box.max[k] = center[i * 3 + k]! + reach;
   }
-  const n = start.length / 3;
-  return { start: new Float32Array(start), dir: new Float32Array(dir), look: new Float32Array(look), count: n };
+  return box;
+}
+
+type BuildConfig = Pick<LatticeConfig, 'seed' | 'cell' | 'reach' | 'density' | 'shafts' | 'ribs' | 'shelves' | 'litBays' | 'moving' | 'haze' | 'ghosts'>;
+
+export function buildLattice(shell: RoomShell, cfg: BuildConfig): LatticeData {
+  const r = rng(cfg.seed * 7919 + 17);
+  const m = Math.max(0.3, cfg.cell.margin);
+  const pitch: Vec3 = [shell.x1 - shell.x0 + 2 * m, Math.max(cfg.cell.height, shell.top - shell.y0 + 0.1), shell.z1 - shell.z0 + 2 * m];
+  const origin: Vec3 = [shell.x0 - m, shell.top - pitch[1], shell.z0 - m];
+  const k = Math.max(0.3, cfg.density);
+  const RX = Math.max(3, Math.round(cfg.reach.side * k));
+  const RD = Math.max(1, Math.round(cfg.reach.down * k));
+  const RU = Math.max(3, Math.round(cfg.reach.up * k));
+  const lo: Vec3 = [-RX, -RD, -RX];
+  const hi: Vec3 = [RX, RU, RX];
+  const n: Vec3 = [hi[0] - lo[0] + 1, hi[1] - lo[1] + 1, hi[2] - lo[2] + 1];
+  const grid = new Uint8Array(n[0] * n[1] * n[2]);
+  const inGrid = (c: Vec3) => c[0] >= lo[0] && c[0] <= hi[0] && c[1] >= lo[1] && c[1] <= hi[1] && c[2] >= lo[2] && c[2] <= hi[2];
+  const at = (c: Vec3) => ((c[0] - lo[0]) * n[1] + (c[1] - lo[1])) * n[2] + (c[2] - lo[2]);
+  const isVoid = (c: Vec3) => inGrid(c) && grid[at(c)]! > 0;
+  const carve = (c: Vec3) => {
+    if (inGrid(c) && grid[at(c)] === 0) grid[at(c)] = 1;
+  };
+  const line = (ax: number, c: Vec3, from: number, to: number) => {
+    for (let t = from; t <= to; t++) {
+      const p: Vec3 = [...c];
+      p[ax] = t;
+      carve(p);
+    }
+  };
+  const ROOM = 2;
+  grid[at([0, 0, 0])] = ROOM;
+  // the shaft rising from the room, and the way out of the window
+  line(1, [0, 0, 0], 1, hi[1]);
+  line(2, [0, 0, 0], 1, 2);
+  // from the second bay up it widens to one side and steps back again higher up: the view
+  // straight up is not a square tube on its centre line
+  line(1, [1, 0, 0], 2, hi[1]);
+  line(1, [1, 0, -1], 5, hi[1]);
+  // corridors crossing the room's shaft: what the views up at 45 degrees look down
+  line(0, [0, 1, 0], lo[0], hi[0]);
+  line(2, [0, 2, 0], lo[2], hi[2]);
+  line(0, [0, 4, 0], 0, hi[0]);
+  line(2, [0, 6, 0], lo[2], 0);
+  const cells = n[0] * n[1] * n[2];
+  // long shafts along x, y and z
+  const lines = Math.round((Math.max(0, cfg.shafts) * cells) / 120);
+  for (let i = 0; i < lines; i++) {
+    const ra = r();
+    const ax = ra < 0.36 ? 1 : ra < 0.68 ? 0 : 2;
+    const c: Vec3 = [lo[0] + Math.floor(r() * n[0]), lo[1] + Math.floor(r() * n[1]), lo[2] + Math.floor(r() * n[2])];
+    const len = 4 + Math.floor(Math.pow(r(), 0.8) * (n[ax] - 4));
+    const from = c[ax] - Math.floor(r() * len);
+    line(ax, c, from, from + len - 1);
+  }
+  // halls: open voids to look down into
+  const halls = Math.round((Math.max(0, cfg.shafts) * cells) / 900);
+  for (let i = 0; i < halls; i++) {
+    const c: Vec3 = [lo[0] + Math.floor(r() * n[0]), lo[1] + Math.floor(r() * n[1]), lo[2] + Math.floor(r() * n[2])];
+    const s: Vec3 = [2 + Math.floor(r() * 2), 1 + Math.floor(r() * 3), 2 + Math.floor(r() * 2)];
+    for (let a = 0; a < s[0]; a++) for (let b = 0; b < s[1]; b++) for (let d = 0; d < s[2]; d++) carve([c[0] + a, c[1] + b, c[2] + d]);
+  }
+
+  const forbidden = keepOut(shell);
+  const centre: Vec3 = [(shell.x0 + shell.x1) / 2, shell.top * 0.75, (shell.z0 + shell.z1) / 2];
+  const cellMin = (c: Vec3, a: number) => origin[a] + c[a] * pitch[a];
+  const runOf = (c: Vec3, ax: number) => {
+    let len = 1;
+    for (const dir of [-1, 1]) {
+      const p: Vec3 = [...c];
+      for (;;) {
+        p[ax] += dir;
+        if (!isVoid(p)) break;
+        len++;
+      }
+    }
+    return len;
+  };
+  const slabs: Inst[] = [];
+  const glow: Inst[] = [];
+  // a slab that would touch the room or the way out gives up its protrusion, then its slide, then itself
+  const place = (b: Inst, normalAx: number, side: number, depth: number) => {
+    for (let tries = 0; tries < 4; tries++) {
+      const d = tries < 3 ? depth * [1, 0.5, 0.2][tries]! : 0;
+      if (tries === 3) b.axes[2] = 0;
+      const box: Aabb = { min: [...b.min], max: [...b.max] };
+      const face = side > 0 ? b.max[normalAx] - BACK : b.min[normalAx] + BACK;
+      if (side > 0) box.min[normalAx] = face - d;
+      else box.max[normalAx] = face + d;
+      const sa = b.axes[0];
+      const amp = Math.abs(b.axes[2]);
+      const swept: Aabb = { min: [...box.min], max: [...box.max] };
+      swept.min[sa] -= amp;
+      swept.max[sa] += amp;
+      if (!forbidden.some((f) => hits(swept, f))) {
+        slabs.push({ ...b, min: box.min, max: box.max });
+        return;
+      }
+    }
+  };
+
+  let voids = 0;
+  for (let i = lo[0]; i <= hi[0]; i++)
+    for (let j = lo[1]; j <= hi[1]; j++)
+      for (let l = lo[2]; l <= hi[2]; l++) {
+        const c: Vec3 = [i, j, l];
+        if (!isVoid(c)) continue;
+        voids++;
+        const room = grid[at(c)] === ROOM;
+        // a tone per bay; now and then a bay lit as if from within
+        const tone = r() < cfg.litBays ? 1.6 + 0.6 * r() : 0.65 + 0.5 * r();
+        const bayPhase = r();
+        const moving = r() < cfg.moving;
+        const runs = [runOf(c, 0), runOf(c, 1), runOf(c, 2)];
+        // walls
+        for (let ax = 0; ax < 3; ax++)
+          for (const side of [-1, 1]) {
+            const nb: Vec3 = [...c];
+            nb[ax] += side;
+            if (isVoid(nb)) continue;
+            if (room && ax === 1 && side < 0) continue; // under the floor
+            const [a, b] = [0, 1, 2].filter((q) => q !== ax) as [number, number];
+            const q = runs[a]! >= runs[b]! ? a : b;
+            const shaft = runs[q]! >= 2 ? q : 3;
+            const other = q === a ? b : a;
+            const S = shaft < 3 ? (r() < 0.72 ? q : other) : (i + j + l + ax) % 2 ? a : b;
+            const T = S === a ? b : a;
+            const plane = cellMin(c, ax) + (side > 0 ? pitch[ax] : 0);
+            const strips = r() < 0.5 ? 1 : 2 + Math.floor(r() * 2);
+            const weights = Array.from({ length: strips }, () => 0.5 + r());
+            const wsum = weights.reduce((x, y) => x + y, 0);
+            let t0 = cellMin(c, T);
+            for (let s = 0; s < strips; s++) {
+              const t1 = s === strips - 1 ? cellMin(c, T) + pitch[T] : t0 + (pitch[T] * weights[s]!) / wsum;
+              const depth = strips === 1 ? [0, 0.08, 0.18][Math.floor(r() * 3)]! : [0, 0.12, 0.26, 0.42][Math.floor(r() * 4)]!;
+              const amp = moving && strips > 1 ? (s % 2 ? 1 : -1) * (0.25 + 0.35 * r()) : 0;
+              const min: Vec3 = [0, 0, 0];
+              const max: Vec3 = [0, 0, 0];
+              min[S] = cellMin(c, S);
+              max[S] = min[S] + pitch[S];
+              min[T] = t0;
+              max[T] = t1;
+              // where the next wall round the void is solid, run on into it: the ends are buried
+              // there instead of meeting it face to face (no z-fighting in the corners)
+              for (const e of [S, T])
+                for (const dir of [-1, 1]) {
+                  if (e === T && (dir < 0 ? s > 0 : s < strips - 1)) continue;
+                  const nb2: Vec3 = [...c];
+                  nb2[e] += dir;
+                  if (isVoid(nb2)) continue;
+                  if (dir < 0) min[e] -= BACK * 0.9;
+                  else max[e] += BACK * 0.9;
+                }
+              // the slab stands in the solid cell; place() sets how far it steps out into the void
+              if (side > 0) {
+                min[ax] = plane;
+                max[ax] = plane + BACK;
+              } else {
+                min[ax] = plane - BACK;
+                max[ax] = plane;
+              }
+              const shaftPhase = shaft < 3 ? ihash(cfg.seed, shaft, ...c.filter((_, z) => z !== shaft)) : 0;
+              place({ min, max, axes: [S, shaft, amp, bayPhase], look: [r(), tone, 0.8 + 0.45 * r(), shaftPhase] }, ax, side, depth);
+              t0 = t1;
+            }
+          }
+        // ribs: a frame round the void at its boundary with the next bay along a shaft
+        for (let ax = 0; ax < 3; ax++) {
+          const nb: Vec3 = [...c];
+          nb[ax] += 1;
+          // (none round the room itself: its walls are its frame)
+          if (!isVoid(nb) || room || r() > cfg.ribs) continue;
+          const boundary = cellMin(nb, ax);
+          const w = 0.28 + 0.3 * r();
+          const depth = 0.3 + 0.3 * r();
+          const shaftPhase = ihash(cfg.seed, ax, ...c.filter((_, z) => z !== ax));
+          const seed = r();
+          for (const b of [0, 1, 2].filter((z) => z !== ax))
+            for (const side of [-1, 1]) {
+              const o = 3 - ax - b;
+              // the two pairs differ a little in width: where they cross in the corners, one wins
+              const wb = b === Math.min(...[0, 1, 2].filter((z) => z !== ax)) ? w : w * 0.92;
+              const wall = cellMin(c, b) + (side > 0 ? pitch[b] : 0);
+              const min: Vec3 = [0, 0, 0];
+              const max: Vec3 = [0, 0, 0];
+              min[ax] = boundary - wb / 2;
+              max[ax] = boundary + wb / 2;
+              min[o] = cellMin(c, o);
+              max[o] = min[o] + pitch[o];
+              if (side > 0) {
+                min[b] = wall;
+                max[b] = wall + BACK;
+              } else {
+                min[b] = wall - BACK;
+                max[b] = wall;
+              }
+              const before = slabs.length;
+              place({ min, max, axes: [o, ax, 0, bayPhase], look: [seed, tone * 1.05, 1.1, shaftPhase] }, b, side, depth);
+              const placed = slabs[before];
+              // a ghost of the rib, offset along the shaft: the doubled edges where layers overlap
+              if (placed && r() < cfg.ghosts && Math.hypot(wall - centre[b], boundary - centre[ax]) < 32) {
+                const off = (r() < 0.5 ? -1 : 1) * (wb / 2 + 0.12 + 0.4 * r());
+                const gm: Vec3 = [...placed.min];
+                const gM: Vec3 = [...placed.max];
+                gm[ax] = gM[ax] = boundary + off;
+                // only the part standing out into the void, and a little beyond
+                const inner = side > 0 ? placed.min[b] : placed.max[b];
+                gm[b] = Math.min(inner, wall) - (side > 0 ? 0.1 : 0);
+                gM[b] = Math.max(inner, wall) + (side > 0 ? 0 : 0.1);
+                const gbox: Aabb = { min: [...gm], max: [...gM] };
+                gbox.min[o] -= 0.35;
+                gbox.max[o] += 0.35;
+                if (!forbidden.some((f) => hits(gbox, f))) glow.push({ min: gm, max: gM, axes: [ax, o, 0.15 + 0.2 * r(), r()], look: [r(), 0.16 + 0.14 * r(), 0, r()] });
+              }
+              // a few lit edges along the ribs near the room
+              if (placed && r() < 0.06 && Math.hypot(wall - centre[b], boundary - centre[ax]) < 26) {
+                const edge = side > 0 ? placed.min[b] : placed.max[b];
+                const gm: Vec3 = [...placed.min];
+                const gM: Vec3 = [...placed.max];
+                gm[ax] = gM[ax] = placed.min[ax] - 0.004;
+                gm[b] = edge - 0.0125;
+                gM[b] = edge + 0.0125;
+                glow.push({ min: gm, max: gM, axes: [ax, o, 0, 0], look: [r(), 1.6 + 1.6 * r(), 1, r()] });
+              }
+            }
+        }
+        // shelves: blocks stacked out from one wall, stepping into the void (above the room's level,
+        // and not in the bay right over it)
+        const shaftAx = runs.indexOf(Math.max(...runs));
+        const central = i === 0 && l === 0;
+        // the room's own shaft steps more often: the view straight up is never a bare tube
+        if (j >= 1 && (!central || j >= 2) && runs[shaftAx]! >= 2 && r() < (central ? Math.max(cfg.shelves, 0.7) : cfg.shelves)) {
+          const q = shaftAx;
+          const walls2 = [0, 1, 2].filter((z) => z !== q);
+          const b = walls2[Math.floor(r() * 2)]!;
+          const o = 3 - q - b;
+          const side = r() < 0.5 ? -1 : 1;
+          const nbw: Vec3 = [...c];
+          nbw[b] += side;
+          if (!isVoid(nbw)) {
+            const wall = cellMin(c, b) + (side > 0 ? pitch[b] : 0);
+            const S = r() < 0.6 ? o : q;
+            let at = cellMin(c, q) + r() * pitch[q] * 0.4;
+            const end = cellMin(c, q) + pitch[q];
+            const shelfSeed = r();
+            for (let k2 = 0; k2 < 3 && at < end - 0.3; k2++) {
+              const h = Math.min(end - at, 0.3 + 0.6 * r());
+              const depth = pitch[b] * (0.18 + 0.24 * r());
+              const min: Vec3 = [0, 0, 0];
+              const max: Vec3 = [0, 0, 0];
+              min[q] = at;
+              max[q] = at + h;
+              min[o] = cellMin(c, o);
+              max[o] = min[o] + pitch[o];
+              for (const dir of [-1, 1]) {
+                const nb2: Vec3 = [...c];
+                nb2[o] += dir;
+                if (isVoid(nb2)) continue;
+                if (dir < 0) min[o] -= BACK * 0.9;
+                else max[o] += BACK * 0.9;
+              }
+              if (side > 0) {
+                min[b] = wall;
+                max[b] = wall + BACK;
+              } else {
+                min[b] = wall - BACK;
+                max[b] = wall;
+              }
+              const amp = moving && S === o ? (k2 % 2 ? 1 : -1) * (0.3 + 0.3 * r()) : 0;
+              place({ min, max, axes: [S, q, amp, bayPhase], look: [shelfSeed + k2 * 0.137, tone, 0.9 + 0.3 * r(), ihash(cfg.seed, q, ...c.filter((_, z) => z !== q))] }, b, side, depth);
+              at += h + 0.25 + 0.5 * r();
+            }
+          }
+        }
+        // sheets hanging in long shafts: the ghosting where layers overlap
+        const longest = runs.indexOf(Math.max(...runs));
+        if (!room && (i !== 0 || l !== 0) && runs[longest]! >= 4 && r() < 0.1 * cfg.haze) {
+          const q = longest;
+          const [a, b] = [0, 1, 2].filter((z) => z !== q) as [number, number];
+          const nAx = r() < 0.5 ? a : b;
+          const o = nAx === a ? b : a;
+          const side = r() < 0.5 ? -1 : 1;
+          const at0 = cellMin(c, nAx) + (side > 0 ? pitch[nAx] - 0.8 - 0.9 * r() : 0.8 + 0.9 * r());
+          const span = pitch[q] * (1 + Math.floor(r() * 2));
+          const min: Vec3 = [0, 0, 0];
+          const max: Vec3 = [0, 0, 0];
+          min[nAx] = max[nAx] = at0;
+          min[q] = cellMin(c, q) + pitch[q] / 2 - span / 2;
+          max[q] = min[q] + span;
+          min[o] = cellMin(c, o) + 0.4;
+          max[o] = cellMin(c, o) + pitch[o] - 0.4;
+          const box: Aabb = { min: [...min], max: [...max] };
+          box.min[q] -= 1.2;
+          box.max[q] += 1.2;
+          if (!forbidden.some((f) => hits(box, f))) glow.push({ min, max, axes: [nAx, q, 0.6 + 0.6 * r(), r()], look: [r(), 0.08 + 0.08 * r(), 0, r()] });
+        }
+      }
+  return { slabs: pack(slabs, centre), glow: pack(glow, centre), pitch, origin, cells, voids };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -620,13 +968,20 @@ export function shellFrom(info: ShellInfo): RoomShell {
 }
 
 const DISSOLVE_VS = 'varying vec3 vDisW;\nvarying vec3 vDisN;\n';
-const DISSOLVE_FS_PARS = /* glsl */ `
+const dissolveFsPars = (share: readonly number[]) => {
+  const cum: number[] = [];
+  const total = share.reduce((a, b) => a + b, 0) || 1;
+  share.reduce((acc, s) => (cum.push((acc + s) / total), acc + s), 0);
+  return /* glsl */ `
 varying vec3 vDisW;
 varying vec3 vDisN;
 uniform vec4 uDisBox;
 uniform vec4 uDisOpen;
 uniform vec2 uDisBand;
 uniform float uDisCut;
+uniform float uDisDens;
+uniform vec3 uDisPal[ 6 ];
+uniform vec3 uDisLight;
 float disHash( float p ) {
 	p = fract( p * 0.1031 );
 	p *= p + 33.33;
@@ -641,18 +996,28 @@ float disStripe( float x, float duty, float fw ) {
 	float fb = floor( b ) * duty + min( fract( b ), duty );
 	return ( fb - fa ) / ( 2.0 * h );
 }
-// how high (0..1 of the band, can exceed 1) the slat at stripe id stands
+vec3 disPal( float h ) {
+	if ( h < ${cum[0]!.toFixed(4)} ) return uDisPal[ 0 ];
+	if ( h < ${cum[1]!.toFixed(4)} ) return uDisPal[ 1 ];
+	if ( h < ${cum[2]!.toFixed(4)} ) return uDisPal[ 2 ];
+	if ( h < ${cum[3]!.toFixed(4)} ) return uDisPal[ 3 ];
+	if ( h < ${cum[4]!.toFixed(4)} ) return uDisPal[ 4 ];
+	return uDisPal[ 5 ];
+}
+// how high (0..1 of the band, can exceed 1) the band at stripe id stands
 float disTop( float id, float open ) {
-	float g = disHash( floor( id / 9.0 ) * 3.7 + 1.0 );
+	float g = disHash( floor( id / 20.0 ) * 3.7 + 1.0 );
 	float f = disHash( id * 1.37 + 5.0 );
-	float t = 0.5 * g + 0.5 * f;
-	t = 0.25 + t * t * 1.4;
+	float t = 0.55 * g + 0.45 * f;
+	t = 0.3 + t * t * 1.5;
 	return mix( 3.0, t, open );
 }
 `;
+};
 const DISSOLVE_FS_MAIN = /* glsl */ `
 float disAlpha = 1.0;
-float disGlow = 0.0;
+float disMix = 0.0;
+vec3 disCol = vec3( 0.0 );
 {
 	// derivatives first, outside any branch
 	float bandH = max( uDisBand.y - uDisBand.x, 0.05 );
@@ -663,25 +1028,32 @@ float disGlow = 0.0;
 	vec2 rel = ( vDisW.xz - mid ) / max( vec2( uDisBox.y - uDisBox.x, uDisBox.w - uDisBox.z ), vec2( 0.01 ) );
 	bool sideX = an.x > an.z + 0.01 || ( an.y > max( an.x, an.z ) && abs( rel.x ) > abs( rel.y ) );
 	float open = sideX ? ( rel.x < 0.0 ? uDisOpen.z : uDisOpen.w ) : ( rel.y < 0.0 ? uDisOpen.y : uDisOpen.x );
-	// strands across the wall: each one narrows from full width to a line, then ends
-	float x = ( sideX ? vDisW.z : vDisW.x ) * 52.0;
+	// bands across the wall, of varied widths (the lattice's barcode, finer): each rises to its
+	// own height, keeps most of its width, and takes on the lattice's colours as it goes
+	float x0 = ( sideX ? vDisW.z : vDisW.x ) * uDisDens;
+	float x = x0 + 0.35 * sin( 0.83 * x0 ) + 0.2 * sin( 2.1 * x0 );
 	float fw = max( fwidth( x ), 1e-4 );
 	float ft = max( fwidth( t ), 1e-4 );
 	if ( t > 0.0 && open > 0.001 ) {
 		float id = floor( x );
 		float life = disTop( id, open );
 		float q = t / life;
-		float duty = mix( 1.0, 0.12 + 0.3 * disHash( id * 3.3 + 2.0 ), smoothstep( 0.0, 0.3, q ) );
+		// each band keeps its own width all the way up, cut straight across at its top
+		float duty = mix( 1.0, 0.55 + 0.4 * disHash( id * 3.3 + 2.0 ), smoothstep( 0.0, 0.2, t ) );
 		// box-filtered centred stripe of this width (the neighbours' widths are close enough)
 		float stripe = disStripe( x - 0.5 + duty * 0.5, duty, fw );
 		float alive = clamp( ( 1.0 - q ) * life / ft + 0.5, 0.0, 1.0 );
-		float cov = stripe * alive;
+		// each strand thins out toward its top: it fades into the structure instead of ending square
+		float cov = stripe * alive * ( 1.0 - 0.85 * smoothstep( 0.35, 1.0, q ) );
 		// far away: the average share still standing
-		float share = clamp( 1.0 - open * smoothstep( 0.0, 1.2, t ) * 0.85, 0.0, 1.0 );
+		float share = clamp( 1.0 - open * smoothstep( 0.0, 1.2, t ) * 0.7, 0.0, 1.0 );
 		float detail = 1.0 - smoothstep( 0.45, 1.0, fw );
 		disAlpha = mix( share, cov, detail );
-		// the thin end of a strand is a line of light (the lattice's lines start here)
-		disGlow = smoothstep( 0.2, 1.0, q ) * alive * detail * open * ( 0.3 + 0.7 * disHash( id * 7.7 ) );
+		float h2 = disHash( id * 0.613 + 11.0 );
+		disCol = disPal( disHash( id * 1.731 ) ) * ( 0.3 + 0.9 * h2 );
+		if ( disHash( id * 2.39 + 3.0 ) > 0.95 ) disCol = vec3( 1.0, 0.92, 0.78 ) * 2.5;
+		disCol = mix( disCol, uDisPal[ 0 ] * 0.6, 1.0 - detail );
+		disMix = smoothstep( 0.0, 0.75, q ) * open;
 		if ( disAlpha < uDisCut ) discard;
 	}
 }
@@ -689,10 +1061,10 @@ float disGlow = 0.0;
 
 /**
  * After prepareRoom: the wall material (found by its tag) gets the dissolve. World space, so the
- * slats are continuous round corners and across merged parts. MSAA tiers resolve the slat edges by
- * alpha to coverage; without MSAA the cut is a plain discard at half coverage.
+ * bands are continuous round corners and across merged parts. MSAA tiers resolve the band edges
+ * by alpha to coverage; without MSAA the cut is a plain discard at half coverage.
  */
-export function dissolveWalls(root: Object3D, shell: RoomShell, uniforms: DissolveUniforms): Material[] {
+export function dissolveWalls(root: Object3D, shell: RoomShell, uniforms: DissolveUniforms, share: readonly number[] = LATTICE.paletteShare): Material[] {
   const found = new Set<Material>();
   root.traverse((o) => {
     const mesh = o as Mesh;
@@ -700,6 +1072,7 @@ export function dissolveWalls(root: Object3D, shell: RoomShell, uniforms: Dissol
     for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) if (m.userData?.[SHELL_TAG] === 'walls') found.add(m);
   });
   uniforms.uDisBox.value.set(shell.x0, shell.x1, shell.z0, shell.z1);
+  const pars = dissolveFsPars(share);
   for (const m of found) {
     m.alphaToCoverage = true;
     addShaderPatch(m, {
@@ -709,10 +1082,11 @@ export function dissolveWalls(root: Object3D, shell: RoomShell, uniforms: Dissol
         let vs = injectAfter(shader.vertexShader, '#include <common>', DISSOLVE_VS, 'dissolve');
         vs = injectAfter(vs, '#include <project_vertex>', 'vDisW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;\nvDisN = normalize( mat3( modelMatrix ) * objectNormal );', 'dissolve');
         shader.vertexShader = vs;
-        let fs = injectAfter(shader.fragmentShader, '#include <common>', DISSOLVE_FS_PARS, 'dissolve');
+        let fs = injectAfter(shader.fragmentShader, '#include <common>', pars, 'dissolve');
         fs = injectAfter(fs, '#include <clipping_planes_fragment>', DISSOLVE_FS_MAIN, 'dissolve');
         fs = injectAfter(fs, '#include <alphatest_fragment>', 'diffuseColor.a *= disAlpha;', 'dissolve');
-        fs = injectBefore(fs, '#include <opaque_fragment>', 'outgoingLight = outgoingLight * ( 1.0 - 0.7 * disGlow ) + vec3( 1.0, 0.55, 0.24 ) * disGlow * 0.28;', 'dissolve');
+        // the bands' upper reaches are the lattice's own: its colours, in its light
+        fs = injectBefore(fs, '#include <opaque_fragment>', 'outgoingLight = mix( outgoingLight, disCol * uDisLight, disMix );', 'dissolve');
         shader.fragmentShader = fs;
       },
     });
@@ -725,6 +1099,9 @@ export interface DissolveUniforms {
   uDisOpen: { value: Vector4 };
   uDisBand: { value: Vector2 };
   uDisCut: { value: number };
+  uDisDens: { value: number };
+  uDisPal: { value: Vector3[] };
+  uDisLight: { value: Vector3 };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -770,7 +1147,21 @@ export interface LatticeConfig {
   ceilingOpen: boolean;
   dissolveStart: number;
   walls: { window: number; door: number; left: number; right: number };
+  cell: { margin: number; height: number };
+  reach: { side: number; down: number; up: number };
   density: number;
+  shafts: number;
+  ribs: number;
+  shelves: number;
+  litBays: number;
+  stripes: number;
+  palette: readonly string[];
+  paletteShare: readonly number[];
+  contrast: number;
+  hazeGlow: number;
+  moving: number;
+  haze: number;
+  ghosts: number;
   speed: number;
   homeFps: number;
   brightness: number;
@@ -778,55 +1169,85 @@ export interface LatticeConfig {
   seed: number;
 }
 
+const copyConfig = (c: LatticeConfig): LatticeConfig => ({ ...c, walls: { ...c.walls }, cell: { ...c.cell }, reach: { ...c.reach }, palette: [...c.palette], paletteShare: [...c.paletteShare] });
+
 /** `?lattice=0` turns it off (comparison flag); `?lattice=<seed>` picks another layout. */
 export function latticeConfigFromUrl(search: string, base: LatticeConfig = LATTICE): LatticeConfig {
   const v = new URLSearchParams(search).get('lattice');
-  if (v === null) return { ...base, walls: { ...base.walls } };
-  if (v === '0' || v === 'off') return { ...base, walls: { ...base.walls }, enabled: false, ceilingOpen: false };
+  const c = copyConfig(base);
+  if (v === null) return c;
+  if (v === '0' || v === 'off') return { ...c, enabled: false, ceilingOpen: false };
   const n = Number(v);
-  return { ...base, walls: { ...base.walls }, seed: Number.isFinite(n) && n > 0 ? n : base.seed };
+  return { ...c, seed: Number.isFinite(n) && n > 0 ? n : base.seed };
 }
 
-export class Lattice {
-  readonly config: LatticeConfig;
-  readonly dissolve: DissolveUniforms;
-  private readonly blocks: Mesh;
-  private readonly threads: Mesh;
-  private readonly uniforms = {
+/** Lit bands' strength (HDR): with the room's spill they reach the bloom threshold, far ones do not. */
+const HOT_K = 9;
+/** Light: everywhere, and the extra spill near the room. */
+const LIGHT = { base: 0.5, near: 0.34 };
+
+function latticeUniforms(cfg: LatticeConfig, s: RoomShell, pal: Vector3[], mean: Vector3, grid: { origin: number[]; pitch: number[] }) {
+  return {
     uTime: { value: 0 },
-    uKeep: { value: 1 },
     uPx: { value: 0.001 },
-    uBright: { value: 1 },
+    uBright: { value: cfg.brightness },
     uWarm: { value: 1 },
-    uFogK: { value: 1 / 17 },
+    uFogK: { value: 1 / Math.max(4, cfg.fog) },
+    uFar: { value: 58 },
     uPulse: { value: 1 },
     uFine: { value: 1 },
-    uRoomC: { value: new Vector3(1.95, 1.35, -1.8) },
+    uDens: { value: cfg.stripes },
+    uLight: { value: new Vector2(LIGHT.base, LIGHT.near) },
+    uPal: { value: pal },
+    uPalMean: { value: mean },
+    uHotK: { value: HOT_K },
+    uRoomC: { value: new Vector3((s.x0 + s.x1) / 2, s.top * 0.75, (s.z0 + s.z1) / 2) },
+    uOrigin: { value: new Vector3(...grid.origin) },
+    uPitch: { value: new Vector3(...grid.pitch) },
+    uField: { value: new Vector3((cfg.seed * 0.618) % 1 * 50, Math.max(0, Math.min(1, cfg.contrast)), Math.max(0, cfg.hazeGlow)) },
     uWin: { value: new Vector4(0, 0, 0, 0) },
     uWinZ: { value: 0 },
     uSkyMin: { value: new Vector3(1, 1, 1) },
     uSkyMax: { value: new Vector3(-1, -1, -1) },
   };
-  private readonly threadUniforms: typeof this.uniforms;
+}
+
+export class Lattice {
+  readonly config: LatticeConfig;
+  readonly dissolve: DissolveUniforms;
+  private readonly slabs: Mesh;
+  private readonly glow: Mesh;
+  private readonly uniforms: ReturnType<typeof latticeUniforms>;
+  private readonly glowKeep = { value: 1 };
   private time = 0;
   private level: LatticeLevel = 2;
   private readonly reducedMotion: boolean;
-  // visibility: an occlusion query around the blocks' draw
+  // visibility: an occlusion query around the slabs' draw
   private gl2: WebGL2RenderingContext | null = null;
   private query: WebGLQuery | null = null;
   private queryOpen = false;
   private queryPending = false;
   private seen = true;
-  private readonly bounds = new Box3();
 
   constructor(opts: { scene: Scene; shell: RoomShell; reducedMotion: boolean; config?: LatticeConfig }) {
-    this.config = opts.config ?? { ...LATTICE, walls: { ...LATTICE.walls } };
+    this.config = opts.config ?? copyConfig(LATTICE);
     this.reducedMotion = opts.reducedMotion;
     const cfg = this.config;
     const s = opts.shell;
-    this.uniforms.uRoomC.value.set((s.x0 + s.x1) / 2, s.top * 0.75, (s.z0 + s.z1) / 2);
-    this.uniforms.uFogK.value = 1 / Math.max(2, cfg.fog);
-    this.uniforms.uBright.value = cfg.brightness;
+
+    // the palette, linear, and its mean as the broad bands average it
+    const pal = cfg.palette.slice(0, 6).map((h) => {
+      const c = new Color(h);
+      return new Vector3(c.r, c.g, c.b);
+    });
+    while (pal.length < 6) pal.push(pal[pal.length - 1]?.clone() ?? new Vector3(0.5, 0.45, 0.35));
+    const share = [...cfg.paletteShare.slice(0, 6)];
+    while (share.length < 6) share.push(0);
+    const total = share.reduce((a, b) => a + b, 0) || 1;
+    const mean = new Vector3();
+    // the broad bands' mean tone: 0.12 x 0.07 + 0.1 x 1.7 + 0.78 x (0.3 + 0.8 x 0.51)
+    pal.forEach((p, i) => mean.addScaledVector(p, ((share[i] ?? 0) / total) * 0.73));
+
 
     const w = cfg.walls;
     this.dissolve = {
@@ -835,64 +1256,55 @@ export class Lattice {
       uDisOpen: { value: new Vector4(w.window, w.door, w.left, w.right) },
       uDisBand: { value: new Vector2(cfg.dissolveStart, s.top) },
       uDisCut: { value: 0.5 },
+      uDisDens: { value: cfg.stripes * 3 },
+      uDisPal: { value: pal },
+      uDisLight: { value: new Vector3() },
     };
 
-    // blocks
-    const bd = placeBlocks(s, cfg.seed, Math.round(BLOCK_COUNT * Math.max(0.1, cfg.density)));
-    const box = new BoxGeometry(1, 1, 1);
-    const g = new InstancedBufferGeometry();
-    g.index = box.index;
-    g.setAttribute('position', box.getAttribute('position'));
-    g.setAttribute('normal', box.getAttribute('normal'));
-    g.setAttribute('aCenter', new InstancedBufferAttribute(bd.center, 3));
-    g.setAttribute('aSize', new InstancedBufferAttribute(bd.size, 3));
-    g.setAttribute('aAnim', new InstancedBufferAttribute(bd.anim, 4));
-    g.setAttribute('aLook', new InstancedBufferAttribute(bd.look, 4));
-    g.instanceCount = bd.count;
-    const bm = new ShaderMaterial({ name: 'lattice_blocks', glslVersion: GLSL3, vertexShader: BLOCK_VS, fragmentShader: BLOCK_FS, uniforms: this.uniforms });
-    this.blocks = new Mesh(g, bm);
-    this.blocks.name = 'lattice:blocks';
-    this.blocks.frustumCulled = false;
-    // after the room's opaque meshes: the walls hide most of it before it is shaded
-    this.blocks.renderOrder = 10;
-    this.blocks.matrixAutoUpdate = false;
-    this.blocks.onBeforeRender = (renderer) => this.beginQuery(renderer);
-    this.blocks.onAfterRender = () => this.endQuery();
+    const data = buildLattice(s, cfg);
+    this.uniforms = latticeUniforms(cfg, s, pal, mean, data);
+    const mk = (geo: BoxGeometry | PlaneGeometry, d: InstanceData) => {
+      const g = new InstancedBufferGeometry();
+      g.index = geo.index;
+      g.setAttribute('position', geo.getAttribute('position'));
+      if (geo.getAttribute('normal')) g.setAttribute('normal', geo.getAttribute('normal'));
+      g.setAttribute('aCenter', new InstancedBufferAttribute(d.center, 3));
+      g.setAttribute('aSize', new InstancedBufferAttribute(d.size, 3));
+      g.setAttribute('aAxes', new InstancedBufferAttribute(d.axes, 4));
+      g.setAttribute('aLook', new InstancedBufferAttribute(d.look, 4));
+      g.instanceCount = d.count;
+      return g;
+    };
 
-    // threads
-    const td = placeThreads(s, cfg.seed, Math.round(THREAD_COUNT * Math.max(0.1, cfg.density)));
-    const quad = new PlaneGeometry(1, 1);
-    const tg = new InstancedBufferGeometry();
-    tg.index = quad.index;
-    tg.setAttribute('position', quad.getAttribute('position'));
-    tg.setAttribute('aStart', new InstancedBufferAttribute(td.start, 3));
-    tg.setAttribute('aDir', new InstancedBufferAttribute(td.dir, 4));
-    tg.setAttribute('aLook', new InstancedBufferAttribute(td.look, 4));
-    tg.instanceCount = td.count;
-    this.threadUniforms = { ...this.uniforms, uKeep: { value: 1 } };
-    const tm = new ShaderMaterial({
-      name: 'lattice_threads',
+    const sm = new ShaderMaterial({ name: 'lattice_slabs', glslVersion: GLSL3, vertexShader: SLAB_VS, fragmentShader: slabFs(share), uniforms: this.uniforms });
+    this.slabs = new Mesh(mk(new BoxGeometry(1, 1, 1), data.slabs), sm);
+    this.slabs.name = 'lattice:slabs';
+    this.slabs.frustumCulled = false;
+    // after the room's opaque meshes: the walls hide most of it before it is shaded
+    this.slabs.renderOrder = 10;
+    this.slabs.matrixAutoUpdate = false;
+    this.slabs.onBeforeRender = (renderer) => this.beginQuery(renderer);
+    this.slabs.onAfterRender = () => this.endQuery();
+
+    const gm = new ShaderMaterial({
+      name: 'lattice_glow',
       glslVersion: GLSL3,
-      vertexShader: THREAD_VS,
-      fragmentShader: THREAD_FS,
-      uniforms: this.threadUniforms,
+      vertexShader: GLOW_VS,
+      fragmentShader: glowFs(share),
+      uniforms: { ...this.uniforms, uKeep: this.glowKeep },
       transparent: true,
       depthWrite: false,
       blending: AdditiveBlending,
     });
-    this.threads = new Mesh(tg, tm);
-    this.threads.name = 'lattice:threads';
-    this.threads.frustumCulled = false;
-    this.threads.renderOrder = 10;
-    this.threads.matrixAutoUpdate = false;
+    this.glow = new Mesh(mk(new PlaneGeometry(1, 1), data.glow), gm);
+    this.glow.name = 'lattice:glow';
+    this.glow.frustumCulled = false;
+    this.glow.renderOrder = 11;
+    this.glow.matrixAutoUpdate = false;
 
-    for (let i = 0; i < bd.count; i++) {
-      const c = new Vector3().fromArray(bd.center, i * 3);
-      this.bounds.expandByPoint(c);
-    }
     if (cfg.enabled) {
-      opts.scene.add(this.blocks);
-      opts.scene.add(this.threads);
+      opts.scene.add(this.slabs);
+      opts.scene.add(this.glow);
     }
     this.applyLevel();
   }
@@ -930,13 +1342,12 @@ export class Lattice {
 
   /** Draw calls it adds. */
   get drawCalls(): number {
-    return this.config.enabled ? 2 : 0;
+    return this.config.enabled ? (this.glow.visible ? 2 : 1) : 0;
   }
 
-  get instances(): { blocks: number; threads: number } {
-    const b = (this.blocks.geometry as InstancedBufferGeometry).instanceCount;
-    const t = (this.threads.geometry as InstancedBufferGeometry).instanceCount;
-    return { blocks: Math.round(b * this.uniforms.uKeep.value), threads: Math.round(t * this.threadUniforms.uKeep.value) };
+  get instances(): { slabs: number; glow: number } {
+    const g = (this.glow.geometry as InstancedBufferGeometry).instanceCount;
+    return { slabs: (this.slabs.geometry as InstancedBufferGeometry).instanceCount, glow: this.glow.visible ? g : 0 };
   }
 
   setLevel(level: LatticeLevel): void {
@@ -947,13 +1358,14 @@ export class Lattice {
 
   private applyLevel(): void {
     const l = LEVELS[this.level];
-    this.uniforms.uKeep.value = l.keep;
-    this.threadUniforms.uKeep.value = l.threads;
+    this.uniforms.uFar.value = l.far;
     this.uniforms.uPulse.value = l.pulses;
     this.uniforms.uFine.value = l.fine;
+    this.glowKeep.value = l.haze * Math.min(1, this.config.haze);
+    this.glow.visible = l.haze > 0 && this.config.haze > 0;
   }
 
-  /** MSAA on the scene target: the wall slats resolve by alpha to coverage, else a hard cut. */
+  /** MSAA on the scene target: the wall bands resolve by alpha to coverage, else a hard cut. */
   setSamples(samples: number): void {
     this.dissolve.uDisCut.value = samples > 0 ? 0.02 : 0.5;
   }
@@ -964,9 +1376,14 @@ export class Lattice {
    */
   update(dt: number, camera: PerspectiveCamera, heightPx: number, lampOn: number): void {
     if (!this.reducedMotion) this.time += dt * this.config.speed;
-    this.uniforms.uTime.value = this.time;
-    this.uniforms.uPx.value = (2 * Math.tan((camera.fov * Math.PI) / 360)) / Math.max(1, heightPx);
-    this.uniforms.uWarm.value = 0.25 + 0.75 * lampOn;
+    const u = this.uniforms;
+    u.uTime.value = this.time;
+    u.uPx.value = (2 * Math.tan((camera.fov * Math.PI) / 360)) / Math.max(1, heightPx);
+    u.uWarm.value = 0.3 + 0.7 * lampOn;
+    // the wall bands' light: the lattice's own just above the walls (spill about 0.9 there)
+    const spill = 0.9;
+    const L = this.config.brightness * 0.9 * (LIGHT.base + LIGHT.near * spill * (1 - spill + spill * u.uWarm.value));
+    this.dissolve.uDisLight.value.set(1, 1 - 0.26 * 0.6 * spill, 1 - 0.52 * 0.6 * spill).multiplyScalar(L);
     this.pollQuery();
   }
 
@@ -1012,12 +1429,12 @@ export class Lattice {
   }
 
   dispose(): void {
-    this.blocks.removeFromParent();
-    this.threads.removeFromParent();
-    this.blocks.geometry.dispose();
-    this.threads.geometry.dispose();
-    (this.blocks.material as Material).dispose();
-    (this.threads.material as Material).dispose();
+    this.slabs.removeFromParent();
+    this.glow.removeFromParent();
+    this.slabs.geometry.dispose();
+    this.glow.geometry.dispose();
+    (this.slabs.material as Material).dispose();
+    (this.glow.material as Material).dispose();
     if (this.query && this.gl2 && !this.gl2.isContextLost()) this.gl2.deleteQuery(this.query);
     this.query = null;
   }

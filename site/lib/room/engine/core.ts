@@ -1211,7 +1211,7 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
     if (shellInfo) {
       const shell = shellFrom(shellInfo);
       lattice = new Lattice({ scene, shell, reducedMotion, config: latticeConfig });
-      dissolveWalls(room.root, shell, lattice.dissolve);
+      dissolveWalls(room.root, shell, lattice.dissolve, lattice.config.paletteShare);
       const sky = room.root.getObjectByName('sky_backdrop');
       lattice.setWindow(windowRect, sky ? new Box3().setFromObject(sky) : null);
       applySize();
