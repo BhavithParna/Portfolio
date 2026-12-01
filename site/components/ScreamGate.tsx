@@ -4,8 +4,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { Nosifer } from "next/font/google";
-import LiminalSpace, { type Room } from "@/components/LiminalSpace";
+import dynamic from "next/dynamic";
+import type { Room } from "@/components/LiminalSpace";
 import "./scream-gate.css";
+
+// three.js is only fetched when a liminal level is actually shown, so /home ships none of it
+const LiminalSpace = dynamic(() => import("@/components/LiminalSpace"), { ssr: false });
 
 const blood = Nosifer({ weight: "400", subsets: ["latin"], display: "swap" });
 

@@ -1,4 +1,5 @@
 "use client";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 
 const LINES = [
@@ -14,8 +15,11 @@ const LINES = [
 
 export default function AnimatedBackground() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  // "/" is the 3D room, which covers the whole window: no 2D loop behind it
+  const onRoom = usePathname() === "/";
 
   useEffect(() => {
+    if (onRoom) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
@@ -55,7 +59,7 @@ export default function AnimatedBackground() {
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", resize);
     };
-  }, []);
+  }, [onRoom]);
 
   return (
     <canvas
@@ -68,6 +72,7 @@ export default function AnimatedBackground() {
         height: "100vh",
         pointerEvents: "none",
         zIndex: 0,
+        display: onRoom ? "none" : undefined,
       }}
     />
   );

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import shutil
 import struct
 import subprocess
@@ -78,17 +79,19 @@ def _strip_props(ids, keep):
 
 
 def _meshopt_gltf_transform(src, dst):
+    """Raw glb -> web glb (look pass 9): tools/optimize_glb.cjs (gltf-transform): textures to WebP at
+    per-texture sizes, untextured UV0 dropped, quantisation, EXT_meshopt_compression.
+    Note: quantisation moves each leaf mesh node's origin to its bounding-box centre (the
+    dequantisation transform goes into the node). Parts the engine ROTATES must therefore be
+    empties (geo.empty) with the mesh as a child; translated parts are unaffected."""
     if not GLTF_TRANSFORM.exists():
         raise RuntimeError(f"gltf-transform not installed: cd {TOOLS} && npm install @gltf-transform/cli@4")
-    # Note: quantisation moves each leaf mesh node's origin to its bounding-box centre (the
-    # dequantisation transform goes into the node). Parts the engine ROTATES must therefore be
-    # empties (geo.empty) with the mesh as a child; translated parts are unaffected.
-    cmd = [str(GLTF_TRANSFORM), "meshopt", str(src), str(dst), "--level", "high",
-           "--quantize-position", "14", "--quantize-normal", "10", "--quantize-texcoord", "16",
-           "--quantize-color", "12"]
-    p = subprocess.run(cmd, capture_output=True, text=True)
+    script = Path(__file__).resolve().parents[1] / "tools" / "optimize_glb.cjs"
+    p = subprocess.run(["node", str(script), str(TOOLS), str(src), str(dst), "--report"], capture_output=True, text=True)
     if p.returncode != 0:
-        raise RuntimeError(f"gltf-transform meshopt failed:\n{p.stdout[-1500:]}\n{p.stderr[-1500:]}")
+        raise RuntimeError(f"optimize_glb failed:\n{p.stdout[-1500:]}\n{p.stderr[-1500:]}")
+    for line in p.stdout.splitlines():
+        C.log("glb " + line)
 
 
 # ----------------------------------------------------------------------------- export
@@ -137,6 +140,8 @@ def export_glb(path, objects=None, *, meshopt=True):
     if meshopt:
         _meshopt_gltf_transform(raw, path)
         raw_bytes = raw.stat().st_size
+        if os.environ.get("ROOM_KEEP_RAW"):
+            shutil.copy(raw, C.WORK / "build" / "room.raw.glb")
         raw.unlink()
     else:
         raw_bytes = path.stat().st_size
@@ -176,7 +181,8 @@ def inspect_glb(path, raw_bytes=None, expect=()):
                     break
         if mesh_idx is not None and o.type == "MESH":
             attrs = [set(p["attributes"]) for p in meshes[mesh_idx]["primitives"]]
-            want = {"TEXCOORD_0", "TEXCOORD_1"} if o.get("atlas") else {"TEXCOORD_0"}
+            # look pass 9: TEXCOORD_0 is dropped from primitives whose material has no texture
+            want = {"TEXCOORD_1"} if o.get("atlas") else set()
             if not all(want <= a for a in attrs):
                 problems.append(f"{o.name}: attributes {sorted(attrs[0])}, want {sorted(want)}")
     rep = {"path": str(path), "bytes": Path(path).stat().st_size, "raw_bytes": raw_bytes,

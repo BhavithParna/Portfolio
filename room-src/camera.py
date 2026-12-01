@@ -166,6 +166,64 @@ def _cast(origin, d, maxd=50.0):
     return None, None
 
 
+# ----------------------------------------------------------------------------- frame placement checks
+# look pass 9: a frame's camera must not stand inside a collision box (the walker's furniture
+# footprints, lib.walk) and the straight line to its target must not be blocked by anything
+# but the target's own prop (a bed under the lens, a chair back in front of the envelope).
+
+POS_MARGIN = 0.03            # metres a camera keeps clear of a collision box's sides
+TOP_MARGIN = 0.10            # and above its top (a chair back 6 cm under the lens fills the frame's bottom edge)
+SIGHT_SLACK = 0.06           # a hit this close to the target counts as the target itself
+_BOXES = None
+
+
+def collision_boxes(refresh=False):
+    global _BOXES
+    if _BOXES is None or refresh:
+        from lib import walk as WK
+        _BOXES = WK.blender_boxes()
+    return _BOXES
+
+
+def in_collision(pos, margin=POS_MARGIN, only=None):
+    """Id of the collision box (Blender axes) that contains `pos` grown by `margin` at the sides and
+    TOP_MARGIN above, or None."""
+    p = Vector(pos)
+    for bid, (x0, y0), (x1, y1), top in collision_boxes():
+        if only and not bid.startswith(only):
+            continue
+        if x0 - margin < p.x < x1 + margin and y0 - margin < p.y < y1 + margin and p.z < top + TOP_MARGIN:
+            return bid
+    return None
+
+
+def blocker(pos, tgt, own=()):
+    """Name of the first object between `pos` and `tgt` that is not one of `own` (objects, or prop
+    ids as strings) and does not sit within SIGHT_SLACK of the target; None when the line is clear."""
+    pos, tgt = Vector(pos), Vector(tgt)
+    d = tgt - pos
+    L = d.length
+    if L < 1e-6:
+        return None
+    ob, loc = _cast(pos, d / L, L + 0.02)
+    if ob is None or (loc - pos).length > L - SIGHT_SLACK:
+        return None
+    if ob in own or ob.get("prop") in own:
+        return None
+    return ob.name
+
+
+def frame_problems(frame, own=()):
+    out = []
+    b = in_collision(frame["position"])
+    if b:
+        out.append(f"camera at {tuple(round(float(v), 2) for v in frame['position'])} is inside collision box {b}")
+    o = blocker(frame["position"], frame["target"], own)
+    if o:
+        out.append(f"line of sight to the target is blocked by {o}")
+    return out
+
+
 def _basis(pos, tgt):
     f = (Vector(tgt) - Vector(pos)).normalized()
     r = f.cross(Vector((0, 0, 1))).normalized()
@@ -208,10 +266,19 @@ def validate(frame, limits, label, aspects=(16 / 9, 16 / 10), fast=False):
     for p in poses(frame, limits):
         # the right wall beyond the stub and the front wall are not built: the camera may stand
         # past them (nothing to clip), as long as every ray it casts lands on built surfaces
+        # look pass 8: the room is closed; a camera must stand inside it. A centimetre is enough:
+        # the near plane only matters for what is in front of the camera, and every ray is checked
+        # below (home's orbit with the cursor lean comes within 2 cm of the front wall, looking away)
         R = LY.ROOM
-        stub = p.x > R["w"] - 0.05 and p.y < LY.RIGHT_STUB + 0.05
-        if stub or not (0.05 < p.x < R["w"] + 0.35 and 0.05 < p.y < R["d"] + 0.35 and 0.1 < p.z < R["h"] - 0.1):
+        m = 0.01
+        if not (m < p.x < R["w"] - m and m < p.y < R["d"] - m and 0.1 < p.z < R["h"] - 0.1):
             issues.append(f"camera outside the room at {tuple(round(v, 2) for v in p)}")
+            continue
+        # the orbit's extreme poses must not swing the lens into the near side's furniture either
+        # (the older furniture's boxes are loose around the chair, so only the near_ ones are held to this)
+        bx = in_collision(p, 0.0, only="near_")
+        if bx:
+            issues.append(f"camera inside collision box {bx} at {tuple(round(v, 2) for v in p)}")
             continue
         for a in aspects:
             b = bad_rays(p, frame["target"], frame["fov"], a, *((14, 8) if fast else (28, 16)))
@@ -304,7 +371,9 @@ HINTS = {
     # look pass 5: the ball close and from the room side (v4: L 26, a desk leg over the left 20 %)
     # look pass 6: 30 -> 23 degrees (the ball was a quarter of the width with a black wall over the
     # right third) and a soft fill on it (lights.py, ball_fill)
-    "basketball": dict(fov=23, frame=dict(position=(0.75, 2.95, 0.50), target=(0.215, 2.25, 0.13), fov=23.0)),
+    # look pass 9: the day bed now fills y 2.80..3.57 behind the old position (0.75, 2.95): the lens
+    # was inside its bedding. From the room side of the ball (east of it), clear of the bed so the orbit can swing
+    "basketball": dict(fov=23, frame=dict(position=(0.97, 2.40, 0.50), target=(0.215, 2.25, 0.13), fov=23.0)),
     # look pass 5: the lamp's lower arm crossed the owner's face in the frame; from the right of the
     # frame, lower, the arm passes above the picture
     "photo_frame": dict(fov=26, frame=dict(position=(0.88, 0.55, 0.92), target=(0.517, 0.135, 0.84), fov=26.0)),
@@ -329,6 +398,7 @@ def prop_frame(pid, yaw_deg):
         rr = _sph(f["position"], f["target"])[0]
         lim0 = dict(azimuth=[-0.3, 0.3], polar=[-0.18, 0.18], distance=[rr * 0.75, rr * 1.2])
         lim, iss = shrink_until_valid(f, lim0, pid, steps=3, fast=True, quiet=True)
+        iss = iss or frame_problems(f, {pid, *hint.get("include", ())})
         if not iss:
             return f
         C.log(f"camera {pid}: authored frame rejected ({iss[0]}); solving")
@@ -366,7 +436,7 @@ def prop_frame(pid, yaw_deg):
                 vis = sum(_sees(p, q, own | set(objs)) for q in pts)
                 if vis < 4 or not _sees(p, c, own | set(objs)):
                     continue
-                if _clearance(p) < 0.12:
+                if _clearance(p) < 0.12 or in_collision(p):
                     continue
                 frame = dict(position=tuple(p), target=tuple(c), fov=fov)
                 rr = _sph(frame["position"], frame["target"])[0]
@@ -388,6 +458,11 @@ def prop_frame(pid, yaw_deg):
     return best
 
 
+def _unglTF(v):
+    """glTF (x, y, z) -> Blender (x, -z, y)."""
+    return Vector((v[0], -v[2], v[1]))
+
+
 def _json(frame, limits=None):
     out = {"position": E.to_gltf(frame["position"]), "target": E.to_gltf(frame["target"]), "fov": round(frame["fov"], 3)}
     if limits:
@@ -404,6 +479,7 @@ def build_cameras(prop_ids, *, check=True):
     hl = dict(azimuth=HOME_LIMITS["azimuth"], polar=HOME_LIMITS["polar"],
               distance=[r0 * HOME_LIMITS["distance"][0], r0 * HOME_LIMITS["distance"][1]])
     report = {}
+    collision_boxes(refresh=True)
     hl, issues = shrink_until_valid(home, hl, "home")
     report["home"] = issues
     frames = {}
@@ -414,6 +490,7 @@ def build_cameras(prop_ids, *, check=True):
             lim = dict(azimuth=ZONE_LIMITS["azimuth"], polar=ZONE_LIMITS["polar"],
                        distance=[rz * ZONE_LIMITS["distance"][0], rz * ZONE_LIMITS["distance"][1]])
             lim, iss = shrink_until_valid(f, lim, z, steps=4)
+            iss = iss + frame_problems(f)
             if not iss or chosen is None or len(iss) < len(chosen[2]):
                 chosen = (f, lim, iss)
             if not iss:
@@ -440,10 +517,23 @@ def build_cameras(prop_ids, *, check=True):
     frames["window"] = _json(wf, wl)
     report["window"] = iss
     data = {"home": _json(home, hl), "frames": frames}
+    sight = {}
+    for k, v in [("home", data["home"])] + list(frames.items()):
+        own = {k} if k in prop_ids else set()
+        o = blocker(_unglTF(v["position"]), _unglTF(v["target"]), own)
+        if o:
+            sight[k] = o
+    report["_sight"] = sight
     if check:
         K.check_value("cameras[home]", not report["home"], "orbit limits " + str({k: [round(v, 3) for v in hl[k]] for k in hl})
                       + ("; " + "; ".join(report["home"][:3]) if report["home"] else ": no unbuilt surface or void in any pose"))
-        bad = {k: v for k, v in report.items() if k != "home" and v}
+        bad = {k: v for k, v in report.items() if k not in ("home", "_sight") and v}
+        pos_bad = {k: in_collision(_unglTF(v["position"])) for k, v in [("home", data["home"])] + list(frames.items())}
+        pos_bad = {k: v for k, v in pos_bad.items() if v}
+        K.check_value("cameras[position]", not pos_bad, f"no frame's camera stands inside a collision box ({len(collision_boxes())} boxes, "
+                      f"{POS_MARGIN * 100:.0f} cm at the sides, {TOP_MARGIN * 100:.0f} cm above)" if not pos_bad else f"inside a collision box: {pos_bad}")
+        K.check_value("cameras[sight]", not report["_sight"], "every frame's line of sight to its target is clear of other geometry"
+                      if not report["_sight"] else f"blocked: {report['_sight']}")
         K.check_value("cameras[frames]", not bad and all(p in frames for p in prop_ids),
                       f"{len(frames)} frames ({len(prop_ids)} props + {len(ZONES)} zones + window)"
                       + (f"; problems: {dict(list(bad.items())[:4])}" if bad else "; every frame validated"))

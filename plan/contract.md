@@ -97,3 +97,45 @@ Frames: `frames.books` (the eleven spines across about three quarters of the wid
 ### Other new nodes
 
 `string_lights__bulbs`: mesh, `live` 1, emissive (a string of small warm bulbs on the bench wall, lit in both lamp states; no prop).
+
+## Look pass 8 (2026-12-01): a closed room for a walker, door, sky dome, collision
+
+Axes as above (glTF, Y up). Nothing existing is renamed; these are additions.
+
+### Shell
+
+| Node | Convention |
+|---|---|
+| `walls` | unchanged name; now all four walls (window wall, bench wall, the whole side wall, and the front wall with the door opening). Light-mapped, atlas `shell` |
+| `ceiling` | mesh, light-mapped (atlas `shell`), faces down at y = 2.7. Was a bounce-only box that was never exported |
+| `skirting` | unchanged name; now on all four walls, broken by the door's architrave |
+| `rug_fringe` | mesh, light-mapped (atlas `shell`): the rug's two tassel strips, split out of `rug` (which keeps its name and texture). No prop |
+| `door_frame` | mesh, light-mapped (atlas `furniture`): linings, stop bead, architrave and an oak threshold round the door opening in the front wall (glTF z = -3.6), opening x 2.72 to 3.54, 2.04 high |
+| `door` | mesh, light-mapped (atlas `furniture`): the closed leaf with its brass lever, keyhole plate and hinge knuckles; hinged on its x 3.54 edge, opens into the room. Static (no pivot node yet) |
+| `door__gap_glow` | mesh, `live` 1, emissive warm strip behind the 12 mm gap under the door (the hall light). No prop |
+| `sky_backdrop` | same name, same `tex/sky.jpg` on UV0, same emissive stand-in material; the mesh is now a dome segment (radius 10 m, centred on the window at its middle height, facing the room) instead of a flat plane. UV0 is linear in azimuth and elevation; the photo's middle cell is where the home camera saw it before. The engine's far plane (60) clears it |
+
+No mesh in room.glb is bounce-only any more; every surface a walker can see is exported.
+
+### Collision: `gl/collision.json`
+
+Written next to `room.glb`, generated from the built meshes (`room-src/lib/walk.py`), glTF axes, metres:
+
+    { "axes": "...", "radius": 0.25, "eye_height": 1.58,
+      "room": { "x": [0, 3.9], "z": [-3.6, 0], "height": 2.7 },
+      "boxes": [ { "id": "desk_long", "x": [min, max], "z": [min, max], "top": 0.75 }, ... ] }
+
+One axis-aligned box per floor-standing obstacle (the L desk as two arms, chair, cabinet, Luca's bed
+(the bed only, not the lead on the wall), the basketball, and every imported model flagged to
+collide: the near-side day bed, nightstand, box stack and toolbox); `top` is its highest point. The walker's body is a 0.25 m circle; the engine inflates the boxes by it.
+The closed door does not block (it is in the wall).
+
+### Cameras
+
+`frames.window` (look pass 7) stays; `cameras.json` `home` keeps its position, target and fov.
+
+### Imported models
+
+Models brought in through `room-src/lib/imported.py` (e.g. the near-side CC0 furniture, node names
+prefixed `near_`) are ordinary light-mapped meshes: one node per model, `atlas` extra, no `prop`
+unless given. Their materials are plain PBR (base colour texture on UV0 allowed).

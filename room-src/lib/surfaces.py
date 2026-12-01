@@ -40,7 +40,7 @@ BLIND = dict(size=1024, quality=95)
 
 
 def _system_python():
-    return "/usr/bin/python3"
+    return C.helper_python()
 
 
 def save_jpeg(arr8, path, quality=86):
@@ -107,6 +107,9 @@ def image_material(name, jpg, roughness=0.6, metallic=0.0):
     tex.image = linear_twin(img)
     tex.interpolation = "Linear"
     mat["export_image"] = img.name
+    # look pass 8: the original is referenced only by name (above), so it has no users and a saved
+    # .blend (the build cache's scene) would drop it; the glb then shipped the float twins
+    img.use_fake_user = True
     uvn = nt.nodes.new("ShaderNodeUVMap")
     uvn.uv_map = C.UV0
     nt.links.new(uvn.outputs["UV"], tex.inputs["Vector"])
@@ -435,13 +438,9 @@ paper = (204, 194, 170); ink = (40, 52, 74); faint = (150, 150, 150); ember = (1
 im = Image.new("RGB", (w, h), paper)
 d = ImageDraw.Draw(im)
 def font(path, size):
-    try:
-        return ImageFont.truetype(path, size)
-    except Exception:
-        return ImageFont.load_default()
-mono = "/usr/share/fonts/jetbrains-mono-fonts/JetBrainsMono-Regular.otf"
-monob = "/usr/share/fonts/jetbrains-mono-fonts/JetBrainsMono-Medium.otf"
-serif_i = "/usr/share/fonts/google-noto/NotoSerif-Italic.ttf"
+    path, idx = path.rsplit("#", 1)
+    return ImageFont.truetype(path, size, index=int(idx))
+mono, monob, serif_i = sys.argv[5], sys.argv[6], sys.argv[7]
 fT = font(monob, 30 * S); fS = font(serif_i, 24 * S); fL = font(mono, 15 * S); fC = font(mono, 13 * S)
 def ctext(y, s, f, fill, track=0):
     if track:
@@ -512,8 +511,10 @@ im.save(sys.argv[1], "JPEG", quality=int(sys.argv[4]), subsampling=0, optimize=T
 def make_print_texture(path):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
+    from . import prints as PRN
+    faces = ["%s#%d" % PRN.font_file(k) for k in ("mono", "mono_m", "serif_i")]
     p = subprocess.run([_system_python(), "-P", "-c", _PRINT_CODE, str(path), str(PRINT["w"]), str(PRINT["h"]),
-                        str(PRINT["quality"])], capture_output=True, text=True)
+                        str(PRINT["quality"]), *faces], capture_output=True, text=True)
     if p.returncode != 0:
         raise RuntimeError(f"print texture failed: {p.stderr[-800:]}")
     return path

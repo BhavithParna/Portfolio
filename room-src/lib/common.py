@@ -62,6 +62,7 @@ def log(*msg):
 # 5.2.2 build in .work/tools (OptiX/CUDA kernels, working OCIO), else Fedora's /usr/bin/blender
 # (CPU only). ROOM_BLENDER=/usr/bin/blender forces the CPU build.
 OFFICIAL_BLENDER = ROOT / ".work" / "tools" / "blender-5.2.2-linux-x64" / "blender"
+MAC_BLENDER = Path("/Applications/Blender.app/Contents/MacOS/Blender")
 SYSTEM_BLENDER = Path("/usr/bin/blender")
 
 
@@ -72,7 +73,27 @@ def preferred_blender() -> Path:
         return Path(env)
     if OFFICIAL_BLENDER.is_file() and os.access(OFFICIAL_BLENDER, os.X_OK):
         return OFFICIAL_BLENDER
+    if MAC_BLENDER.is_file():           # macOS: the app bundle (Cycles on METAL)
+        return MAC_BLENDER
     return SYSTEM_BLENDER
+
+
+def helper_python() -> str:
+    """The interpreter for the image helpers that need Pillow (with AVIF), numpy and
+    scikit-image, which Blender's own Python lacks: ROOM_PYTHON if set, else .work/venv (made with
+    any Python >= 3.11; `-P` is passed), else /usr/bin/python3, else python3 on PATH."""
+    import os
+    import shutil
+    env = os.environ.get("ROOM_PYTHON")
+    if env:
+        return env
+    for p in (ROOT / ".work" / "venv" / "bin" / "python", Path("/usr/bin/python3")):
+        if p.exists():
+            return str(p)
+    p = shutil.which("python3")
+    if p:
+        return p
+    raise RuntimeError("no helper python3 with Pillow found: set ROOM_PYTHON or create .work/venv (README)")
 
 
 def run_in_preferred_blender():

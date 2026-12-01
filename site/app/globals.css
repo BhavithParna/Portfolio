@@ -546,6 +546,18 @@ body {
   .hero-item { animation-name: hero-fade; animation-duration: 0.4s; }
 }
 
+/* Arrived through the room's window: the camera has flown into this same sky and the hero's
+   gradient came in over it during the move, so the page cross-fades in over the room with its
+   type already in place (components/room/RoomApp.tsx, lib/roomHandoff.ts). */
+@keyframes room-arrive { from { opacity: 0; } to { opacity: 1; } }
+.stage[data-from-room] { animation: room-arrive 0.15s linear both; }
+.stage[data-from-room] .hero-item { animation: none; }
+
+/* "/": a static still of the room until the room's own loader is up (app/page.tsx) */
+.room-splash { position: fixed; inset: 0; z-index: 0; background: #0b1a2c; }
+.room-splash img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: brightness(0.82); }
+html[data-room] .room-splash { display: none; }
+
 
 /* ─── Scroll reveal ──────────────────────────────────────────── */
 

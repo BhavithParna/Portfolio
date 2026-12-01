@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import AnimatedBackground from "@/components/AnimatedBackground";
 import DockNav from "@/components/DockNav";
+import RoomMount from "@/components/room/RoomMount";
 
 export const metadata: Metadata = {
   title: "Bhavith Parna — Biomedical Engineer",
@@ -33,6 +34,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           server style attribute and tripped React's hydration warning. */}
       <body className="relative min-h-full flex flex-col antialiased">
         <AnimatedBackground />
+        {/* the 3D room: created the first time the visitor is on "/", fixed behind the pages */}
+        <RoomMount />
         <div style={{ position: "relative", zIndex: 1 }}>
           {children}
         </div>

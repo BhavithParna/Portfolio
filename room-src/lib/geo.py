@@ -125,12 +125,15 @@ class Builder:
             self.mats.append(m)
         return self.mats.index(m)
 
-    @staticmethod
-    def _faces_of(verts):
+    def _faces_of(self, verts):
+        """The faces using `verts`, in bmesh storage order (look pass 8: a set's order follows
+        memory addresses, and it reached recalc_face_normals and friends: the same build gave
+        different meshes from run to run)."""
         fs = set()
         for v in verts:
             fs.update(v.link_faces)
-        return fs
+        self.bm.faces.index_update()
+        return sorted(fs, key=lambda f: f.index)
 
     def _tag(self, faces, p, smooth):
         if isinstance(p, Paint):
@@ -188,8 +191,10 @@ class Builder:
             # close the cut with a flat cap
             edges = [e for x in v for e in x.link_edges if len(e.link_faces) == 1]
             if edges:
-                res = bmesh.ops.holes_fill(self.bm, edges=list(set(edges)), sides=0)
-                v = list(set(v) | {x for f in res["faces"] for x in f.verts})
+                self.bm.edges.index_update()
+                res = bmesh.ops.holes_fill(self.bm, edges=sorted(set(edges), key=lambda e: e.index), sides=0)
+                self.bm.verts.index_update()
+                v = sorted(set(v) | {x for f in res["faces"] for x in f.verts}, key=lambda x: x.index)
         # recalc before the (possibly very flat) scaling: on a leaf-thin ellipsoid the
         # recalculation can pick the wrong side
         fs = self._faces_of(v)

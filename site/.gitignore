@@ -43,10 +43,11 @@ next-env.d.ts
 # uncropped intro backup
 intro-source.mp4
 
-# the 3D room's build, copied in by ../scripts/build-site.sh
-/public/room-app/
+# the 3D room's assets, copied from ../public/room by `npm run sync:room` (predev/prebuild)
 /public/room/
+/public/room-app/
 
 # raw source photos and third-party reference screenshots (kept local)
 /images/
 /plan/reference/
+/.next-*/

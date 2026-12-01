@@ -188,18 +188,33 @@ LV = dict(
     # window is the room's one cool accent), and a string of small bulbs along the bench wall
     # (layout.STRING) glows in BOTH lamp states: a point every second bulb, a hand off the wall
     str_w=0.55, str_k=2200, str_off=0.085, str_radius=0.03,
+    # ---- look pass 8 (walkable room): the front wall, the side wall and the ceiling are real now
+    #  * the front-wall panels (dusk ambient, dark-finish fill, low fill) sit 10 cm off the wall (3-5
+    #    cm before): the door's architrave and lever stand 2-6 cm proud of it
+    front_off=0.10,
+    #  * the hall light under the door (BOTH states): a thin warm panel in the 12 mm gap, facing the
+    #    room, plus the live glow strip behind it (room.build_door) that the eye sees
+    hl_w=0.35, hl_k=2600, hl_spread_deg=150.0,
+    #  * near-side fill (per state): the CC0 furniture along the front wall stands where the front
+    #    panels are, so they ignore it (lights._ignore); this soft ceiling-level panel, linked to the
+    #    `near_*` models only, gives them the room's bounce instead (power W per state, at, aim, size)
+    nf_on=7.0, nf_off=6.0, nf_color="#b7a894", nf_at=(1.55, 2.75, 2.55), nf_aim=(1.40, 3.35, 0.35), nf_size=(3.2, 1.0),
+    #  * look pass 9, nightstand lamp off: its near-black lacquer read as a hole in the front wall (the
+    #    near fill reaches it at a grazing angle). A soft warm panel above it, linked to it and what
+    #    stands on it alone (power W, at, aim, size)
+    ns_off=16.0, ns_color="#d2b89a", ns_at=(2.30, 3.05, 1.55), ns_aim=(2.32, 3.45, 0.50), ns_size=(0.7, 0.7),
 )
 WF_ONLY = ("walls",)
 LF_ONLY = ("floor", "desk_frame", "drawers", "drawer", "cabinet", "cabinet_hardware")
 DK_ONLY = ("window", "desk_frame", "drawers", "drawer", "cabinet", "cabinet_hardware", "tv", "speaker", "monitor",
            "lamp", "laptop")
-CF_ONLY = ("floor", "rug", "desk", "desk_frame", "drawers", "drawer", "cabinet", "cabinet_hardware", "chair",
+CF_ONLY = ("floor", "rug", "rug_fringe", "desk", "desk_frame", "drawers", "drawer", "cabinet", "cabinet_hardware", "chair",
            "chair_hoodie", "luca_bed", "tv")
 
 
 # gate A: no lamp light on the rug. These objects get no DIRECT light from the lamp lights (Cycles
 # light linking, honoured by the bake); the lamp's bounce off the desk still reaches them
-LAMP_DARK = ("floor", "rug")
+LAMP_DARK = ("floor", "rug", "rug_fringe")
 # the window's own parts: no direct light from the window light or the moon (see window_sky_radiance)
 WINDOW_PARTS = ("window", "blind", "blind_roller")
 # look pass 4: the lamp's shade takes no direct window light or moonlight either. 0.6 m from the
@@ -233,6 +248,27 @@ def _only_lit(light, names):
     for co in coll.collection_objects:
         co.light_linking.link_state = "INCLUDE"
     light.light_linking.receiver_collection = coll
+
+
+def _ignore(lights, names, tag):
+    """Look pass 8: these lights neither light nor are shadowed by `names` (light AND shadow
+    linking, exclusion). For the stand-in panels along the front wall, which the near-side
+    furniture now stands in front of: they keep lighting the room as the 'light from behind the
+    camera' they always were, and the bed does not take a hot spot from a panel 7 cm behind it."""
+    import bpy
+    names = [n for n in names if bpy.data.objects.get(n) is not None]
+    if not names:
+        return
+    coll = bpy.data.collections.new(f"{tag}_ignore")
+    for n in names:
+        coll.objects.link(bpy.data.objects[n])
+    for co in coll.collection_objects:
+        co.light_linking.link_state = "EXCLUDE"
+    for lo in lights:
+        ll = lo.light_linking
+        if ll.receiver_collection is None:
+            ll.receiver_collection = coll
+        ll.blocker_collection = coll
 
 
 def _hide_from_camera(o):
@@ -274,14 +310,14 @@ def build(lamp_rig):
     ceil.data.spot_size = math.radians(LV["ceil_cone_deg"])
     ceil.data.spot_blend = 1.0
     _aim(ceil, LV["ceil_aim"])                     # shines along its -Z: up, toward the bench corner
-    _only_lit(ceil, ("bounce_ceiling",))
+    _only_lit(ceil, ("ceiling",))
     out.append(_hide_from_camera(ceil))
     wide = C.light("lamp_ceiling_wide", "SPOT", tuple(top), power=LV["ceil_wide_w"], kelvin=LV["ceil_k"], radius=0.25,
                    states="on")
     wide.data.spot_size = math.radians(170.0)
     wide.data.spot_blend = 1.0
     wide.rotation_euler = Vector((0, 0, 1)).to_track_quat("-Z", "Y").to_euler()
-    _only_lit(wide, ("bounce_ceiling",))
+    _only_lit(wide, ("ceiling",))
     out.append(_hide_from_camera(wide))
 
     W = LY.WINDOW
@@ -358,7 +394,7 @@ def build(lamp_rig):
                   (W["x1"] - W["x0"], W["z1"] - W["z0"]), LV["dusk_low_color"], rot=(90, 0, 0))
     _only_lit(dparts, WINDOW_PARTS)
     R = LY.ROOM
-    front = area("dusk_ambient_front", (R["w"] / 2, R["d"] - 0.03, R["h"] / 2), LV["amb_front_w"],
+    front = area("dusk_ambient_front", (R["w"] / 2, R["d"] - LV["front_off"], R["h"] / 2), LV["amb_front_w"],
                  (R["w"] - 0.1, R["h"] - 0.1), LV["amb_color"], rot=(-90, 0, 0))
     assert light_dir_ok(front, (1.5, 1.0, 1.0)), "front ambient must face into the room"
     area("dusk_ambient_ceiling", (R["w"] / 2, R["d"] / 2, R["h"] - 0.03), LV["amb_ceil_w"],
@@ -369,11 +405,11 @@ def build(lamp_rig):
         pw, at, aim, size = LV[f"wf_{key}"]
         _only_lit(area(f"dusk_wall_fill_{key}", at, pw, size, LV["wf_color"], aim=aim), WF_ONLY)
     if LV["dk_w"] > 0:
-        dk = area("dusk_dark_fill", (R["w"] / 2, R["d"] - 0.05, R["h"] / 2), LV["dk_w"],
+        dk = area("dusk_dark_fill", (R["w"] / 2, R["d"] - LV["front_off"], R["h"] / 2), LV["dk_w"],
                   (R["w"] - 0.1, R["h"] - 0.1), LV["dk_color"], rot=(-90, 0, 0))
         _only_lit(dk, [n for n in DK_ONLY if bpy.data.objects.get(n) is not None])
     if LV["lf_w"] > 0:
-        lf = area("dusk_low_fill", (R["w"] / 2, R["d"] - 0.05, LV["lf_z"]), LV["lf_w"],
+        lf = area("dusk_low_fill", (R["w"] / 2, R["d"] - LV["front_off"], LV["lf_z"]), LV["lf_w"],
                   (R["w"] - 0.1, LV["lf_h"]), LV["lf_color"], rot=(-90, 0, 0))
         _only_lit(lf, [n for n in LF_ONLY if bpy.data.objects.get(n) is not None])
     # look pass 6: the bench top takes none of this light. Its lower front bevel, 4 mm of walnut
@@ -428,7 +464,7 @@ def build(lamp_rig):
         bf.data.spot_size = math.radians(LV["bf_cone_deg"])
         bf.data.spot_blend = 1.0
         _aim(bf, (bx, by, 0.12))
-        _unlit_by((bf,), ("rug",), "ball_fill_receivers")
+        _unlit_by((bf,), ("rug", "rug_fringe"), "ball_fill_receivers")
         out.append(_hide_from_camera(bf))
 
     if LV["str_w"] > 0:
@@ -442,6 +478,28 @@ def build(lamp_rig):
         if skip:
             _unlit_by(sl, skip, "string_receivers")
         out += sl
+    if LV["hl_w"] > 0:
+        D = LY.DOOR
+        hl = C.light("door_hall_leak", "AREA", ((D["x0"] + D["x1"]) / 2, R["d"] + 0.028, 0.0145), power=LV["hl_w"],
+                     kelvin=LV["hl_k"], size=(D["x1"] - D["x0"] - 0.01, 0.010), rot_deg=(-90, 0, 0))
+        hl.data.spread = math.radians(LV["hl_spread_deg"])
+        assert light_dir_ok(hl, (3.0, 2.0, 0.0)), "hall leak must face into the room"
+        skip = [n for n in ("door", "door__gap_glow") if bpy.data.objects.get(n) is not None]
+        if skip:
+            _unlit_by((hl,), skip, "hall_leak_receivers")
+        out.append(_hide_from_camera(hl))
+    near = [o.name for o in bpy.context.scene.objects if o.name.startswith("near_") and o.type == "MESH"]
+    panels = [bpy.data.objects[n] for n in ("dusk_ambient_front", "dusk_dark_fill", "dusk_low_fill")
+              if bpy.data.objects.get(n) is not None]
+    _ignore(panels, near, "front_panels")
+    if near:
+        for st in ("on", "off"):
+            nf = area(f"near_fill_{st}", LV["nf_at"], LV[f"nf_{st}"], LV["nf_size"], LV["nf_color"], aim=LV["nf_aim"],
+                      states=st)
+            _only_lit(nf, near)
+    if bpy.data.objects.get("near_nightstand") is not None:
+        ns = area("near_stand_off", LV["ns_at"], LV["ns_off"], LV["ns_size"], LV["ns_color"], aim=LV["ns_aim"], states="off")
+        _only_lit(ns, [n for n in ("near_nightstand", "near_multimeter") if bpy.data.objects.get(n) is not None])
     M.world(LV["world"], LV["world_strength"])
     return out
 

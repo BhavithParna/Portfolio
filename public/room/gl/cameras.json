@@ -13,15 +13,15 @@
     "fov": 39.761,
     "limits": {
       "azimuth": [
-        -0.036,
-        0.0252
+        -0.0216,
+        0.0151
       ],
       "polar": [
-        -0.0252,
-        0.018
+        -0.0151,
+        0.0108
       ],
       "distance": [
-        3.6132,
+        3.6672,
         3.7482
       ]
     }
@@ -57,15 +57,15 @@
     "library": {
       "position": [
         1.95,
-        1.5,
+        1.48,
         -1.42
       ],
       "target": [
         0.1,
-        1.5,
+        1.36,
         -1.4
       ],
-      "fov": 30.0,
+      "fov": 34.0,
       "limits": {
         "azimuth": [
           -0.12,
@@ -76,8 +76,8 @@
           0.08
         ],
         "distance": [
-          1.5726,
-          2.0351
+          1.5759,
+          2.0394
         ]
       }
     },
@@ -240,33 +240,6 @@
         "distance": [
           0.314,
           0.5607
-        ]
-      }
-    },
-    "certificate": {
-      "position": [
-        0.85134,
-        1.49221,
-        -1.18621
-      ],
-      "target": [
-        0.00645,
-        1.105,
-        -0.98
-      ],
-      "fov": 32,
-      "limits": {
-        "azimuth": [
-          -0.35,
-          0.35
-        ],
-        "polar": [
-          -0.2,
-          0.2
-        ],
-        "distance": [
-          0.6664,
-          1.19
         ]
       }
     },
@@ -488,16 +461,16 @@
     },
     "books": {
       "position": [
-        1.3,
-        1.66,
-        -1.45
+        0.88,
+        1.585,
+        -1.165
       ],
       "target": [
-        0.13,
-        1.57,
-        -1.33
+        0.05,
+        1.575,
+        -1.165
       ],
-      "fov": 40.0,
+      "fov": 30.0,
       "limits": {
         "azimuth": [
           -0.35,
@@ -508,8 +481,8 @@
           0.2
         ],
         "distance": [
-          0.8257,
-          1.4745
+          0.581,
+          1.0376
         ]
       }
     },
@@ -650,9 +623,9 @@
     },
     "basketball": {
       "position": [
-        0.75,
+        0.97,
         0.5,
-        -2.95
+        -2.4
       ],
       "target": [
         0.215,
@@ -662,16 +635,16 @@
       "fov": 23.0,
       "limits": {
         "azimuth": [
-          -0.35,
-          0.35
+          -0.21,
+          0.21
         ],
         "polar": [
-          -0.2,
-          0.2
+          -0.12,
+          0.12
         ],
         "distance": [
-          0.6689,
-          1.1945
+          0.7003,
+          0.9822
         ]
       }
     },
@@ -689,16 +662,16 @@
       "fov": 40.0,
       "limits": {
         "azimuth": [
-          -0.21,
-          0.21
+          -0.35,
+          0.35
         ],
         "polar": [
-          -0.12,
-          0.12
+          -0.2,
+          0.2
         ],
         "distance": [
-          1.1694,
-          1.6401
+          0.9983,
+          1.7827
         ]
       }
     },
@@ -731,9 +704,9 @@
     },
     "envelope": {
       "position": [
-        2.18468,
-        1.08134,
-        -1.24634
+        2.14948,
+        1.0329,
+        -1.14339
       ],
       "target": [
         1.95,
@@ -751,8 +724,8 @@
           0.2
         ],
         "distance": [
-          0.5558,
-          0.9925
+          0.4724,
+          0.8436
         ]
       }
     },
@@ -785,9 +758,9 @@
     },
     "lamp": {
       "position": [
-        1.95442,
-        1.63322,
-        -0.42104
+        2.19416,
+        1.74013,
+        -0.4074
       ],
       "target": [
         0.59587,
@@ -797,16 +770,16 @@
       "fov": 36,
       "limits": {
         "azimuth": [
-          -0.0272,
-          0.0272
+          -0.126,
+          0.126
         ],
         "polar": [
-          -0.0156,
-          0.0156
+          -0.072,
+          0.072
         ],
         "distance": [
-          1.4548,
-          1.5185
+          1.5631,
+          1.9101
         ]
       }
     },
@@ -836,6 +809,332 @@
           1.0131
         ]
       }
+    },
+    "window": {
+      "position": [
+        1.45,
+        1.62,
+        -1.55
+      ],
+      "target": [
+        1.45,
+        1.62,
+        0.06
+      ],
+      "fov": 34.0,
+      "limits": {
+        "azimuth": [
+          -0.06,
+          0.06
+        ],
+        "polar": [
+          -0.04,
+          0.04
+        ],
+        "distance": [
+          1.449,
+          1.6905
+        ]
+      }
+    }
+  },
+  "books": [
+    {
+      "index": 0,
+      "slug": "bci-drone-controller",
+      "node": "book__bci-drone-controller",
+      "body": "book__bci-drone-controller__body",
+      "cover": "book__bci-drone-controller__cover",
+      "cover_mesh": "book__bci-drone-controller__cover_mesh",
+      "title": "Non-Invasive BCI Drone Controller",
+      "context": "Internship",
+      "thickness": 0.046,
+      "height": 0.252,
+      "depth": 0.172,
+      "lean_deg": 0.0,
+      "cloth": "#ac543a",
+      "position": [
+        0.131,
+        1.45,
+        -0.9236
+      ],
+      "hinge": [
+        0.20564,
+        1.45,
+        -0.9466
+      ]
+    },
+    {
+      "index": 1,
+      "slug": "gamified-rehab-cerebral-palsy",
+      "node": "book__gamified-rehab-cerebral-palsy",
+      "body": "book__gamified-rehab-cerebral-palsy__body",
+      "cover": "book__gamified-rehab-cerebral-palsy__cover",
+      "cover_mesh": "book__gamified-rehab-cerebral-palsy__cover_mesh",
+      "title": "Gamified Rehab Device for Cerebral Palsy",
+      "context": "Anveshana Competition",
+      "thickness": 0.043,
+      "height": 0.238,
+      "depth": 0.164,
+      "lean_deg": 0.0,
+      "cloth": "#2e6260",
+      "position": [
+        0.132,
+        1.45,
+        -0.9697
+      ],
+      "hinge": [
+        0.20312,
+        1.45,
+        -0.9912
+      ]
+    },
+    {
+      "index": 2,
+      "slug": "iith-teer-device",
+      "node": "book__iith-teer-device",
+      "body": "book__iith-teer-device__body",
+      "cover": "book__iith-teer-device__cover",
+      "cover_mesh": "book__iith-teer-device__cover_mesh",
+      "title": "TEER Measurement Device",
+      "context": "IITH Internship",
+      "thickness": 0.047,
+      "height": 0.258,
+      "depth": 0.176,
+      "lean_deg": 0.0,
+      "cloth": "#be923a",
+      "position": [
+        0.129,
+        1.45,
+        -1.0163
+      ],
+      "hinge": [
+        0.20548,
+        1.45,
+        -1.0398
+      ]
+    },
+    {
+      "index": 3,
+      "slug": "teerbench",
+      "node": "book__teerbench",
+      "body": "book__teerbench__body",
+      "cover": "book__teerbench__cover",
+      "cover_mesh": "book__teerbench__cover_mesh",
+      "title": "TeerBench",
+      "context": "Companion Software",
+      "thickness": 0.034,
+      "height": 0.214,
+      "depth": 0.146,
+      "lean_deg": 8.0,
+      "cloth": "#b88a34",
+      "position": [
+        0.144,
+        1.45237,
+        -1.08742
+      ],
+      "hinge": [
+        0.20756,
+        1.45473,
+        -1.10425
+      ]
+    },
+    {
+      "index": 4,
+      "slug": "smart-helmet",
+      "node": "book__smart-helmet",
+      "body": "book__smart-helmet__body",
+      "cover": "book__smart-helmet__cover",
+      "cover_mesh": "book__smart-helmet__cover_mesh",
+      "title": "Smart Helmet System",
+      "context": "Minor Project",
+      "thickness": 0.041,
+      "height": 0.242,
+      "depth": 0.166,
+      "lean_deg": 0.0,
+      "cloth": "#68723c",
+      "position": [
+        0.129,
+        1.45,
+        -1.12875
+      ],
+      "hinge": [
+        0.20144,
+        1.45,
+        -1.14925
+      ]
+    },
+    {
+      "index": 5,
+      "slug": "visual-reaction-timer",
+      "node": "book__visual-reaction-timer",
+      "body": "book__visual-reaction-timer__body",
+      "cover": "book__visual-reaction-timer__cover",
+      "cover_mesh": "book__visual-reaction-timer__cover_mesh",
+      "title": "Visual Reaction Timer",
+      "context": "Third Year Project",
+      "thickness": 0.038,
+      "height": 0.226,
+      "depth": 0.158,
+      "lean_deg": 0.0,
+      "cloth": "#d6caac",
+      "position": [
+        0.138,
+        1.45,
+        -1.16985
+      ],
+      "hinge": [
+        0.20692,
+        1.45,
+        -1.18885
+      ]
+    },
+    {
+      "index": 6,
+      "slug": "applied-signal-processing-bci",
+      "node": "book__applied-signal-processing-bci",
+      "body": "book__applied-signal-processing-bci__body",
+      "cover": "book__applied-signal-processing-bci__cover",
+      "cover_mesh": "book__applied-signal-processing-bci__cover_mesh",
+      "title": "Applied Signal Processing for Visual BCI",
+      "context": "Research",
+      "thickness": 0.045,
+      "height": 0.246,
+      "depth": 0.17,
+      "lean_deg": 0.0,
+      "cloth": "#56789a",
+      "position": [
+        0.13,
+        1.45,
+        -1.21295
+      ],
+      "hinge": [
+        0.2038,
+        1.45,
+        -1.23545
+      ]
+    },
+    {
+      "index": 7,
+      "slug": "hydro-plantation-geotagging",
+      "node": "book__hydro-plantation-geotagging",
+      "body": "book__hydro-plantation-geotagging__body",
+      "cover": "book__hydro-plantation-geotagging__cover",
+      "cover_mesh": "book__hydro-plantation-geotagging__cover_mesh",
+      "title": "Geotagging of Plantation in Hydro Project Catchment",
+      "context": "Smart India Hackathon (SIH) 2023",
+      "thickness": 0.043,
+      "height": 0.239,
+      "depth": 0.164,
+      "lean_deg": 0.0,
+      "cloth": "#684076",
+      "position": [
+        0.135,
+        1.45,
+        -1.25855
+      ],
+      "hinge": [
+        0.20612,
+        1.45,
+        -1.28005
+      ]
+    },
+    {
+      "index": 8,
+      "slug": "zerorisk",
+      "node": "book__zerorisk",
+      "body": "book__zerorisk__body",
+      "cover": "book__zerorisk__cover",
+      "cover_mesh": "book__zerorisk__cover_mesh",
+      "title": "ZeroRisk",
+      "context": "Web Build",
+      "thickness": 0.044,
+      "height": 0.243,
+      "depth": 0.166,
+      "lean_deg": 0.0,
+      "cloth": "#324a7a",
+      "position": [
+        0.13,
+        1.45,
+        -1.30365
+      ],
+      "hinge": [
+        0.20196,
+        1.45,
+        -1.32565
+      ]
+    },
+    {
+      "index": 9,
+      "slug": "emergency-dashboard",
+      "node": "book__emergency-dashboard",
+      "body": "book__emergency-dashboard__body",
+      "cover": "book__emergency-dashboard__cover",
+      "cover_mesh": "book__emergency-dashboard__cover_mesh",
+      "title": "Emergency Dashboard",
+      "context": "Web Build",
+      "thickness": 0.046,
+      "height": 0.248,
+      "depth": 0.17,
+      "lean_deg": 0.0,
+      "cloth": "#7a2e40",
+      "position": [
+        0.132,
+        1.45,
+        -1.35025
+      ],
+      "hinge": [
+        0.20564,
+        1.45,
+        -1.37325
+      ]
+    },
+    {
+      "index": 10,
+      "slug": "brainengine",
+      "node": "book__brainengine",
+      "body": "book__brainengine__body",
+      "cover": "book__brainengine__cover",
+      "cover_mesh": "book__brainengine__cover_mesh",
+      "title": "BrainEngine",
+      "context": "Classified",
+      "thickness": 0.048,
+      "height": 0.254,
+      "depth": 0.174,
+      "lean_deg": 0.0,
+      "cloth": "#34302e",
+      "position": [
+        0.13,
+        1.45,
+        -1.39885
+      ],
+      "hinge": [
+        0.20532,
+        1.45,
+        -1.42285
+      ]
+    }
+  ],
+  "nodes": {
+    "window": {
+      "glass": "window__glass",
+      "prop": "window",
+      "frame": "window"
+    },
+    "tv": {
+      "body": "tv",
+      "screen": "tv_screen",
+      "reach_origin": "tv__reach_origin",
+      "reach_position": [
+        2.72083,
+        0.663,
+        -0.21578
+      ],
+      "reach_forward": [
+        0.05234,
+        0.0,
+        -0.99863
+      ]
     }
   }
 }

@@ -1,43 +1,27 @@
 #!/usr/bin/env bash
-# Builds the one combined site: the 3D room (Vite) inside the portfolio (Next.js, ./site).
+# Builds the one site: the portfolio (Next.js, ./site) with the 3D room at / as a React Three
+# Fiber scene inside it (site/components/room, site/lib/room).
 #
-#   bash scripts/build-site.sh            build everything
+#   bash scripts/build-site.sh            build
 #   bash scripts/build-site.sh --serve    ...then serve it: next start on port 3124
 #
-# Layout on the one origin (see site/next.config.ts):
-#   /             the room        site/public/room-app/index.html (a beforeFiles rewrite)
-#   /room-app/*   the room's app shell: index.html + Vite's hashed assets (Vite base /room-app/)
-#   /room/*       the room's models, light maps and textures (public/room/, loaded by absolute path)
+# Layout on the one origin:
+#   /             the room (site/app/page.tsx + the Canvas mounted in site/app/layout.tsx)
+#   /room/*       the room's models, light maps and textures: public/room/ copied into
+#                 site/public/room/ by `npm run sync:room` (site's prebuild runs it)
 #   /home         the portfolio's home page; /projects, /luca, ... are the portfolio's own routes
 #
-# The room is built into .work/site/room-dist (not dist/), then copied into site/public/.
-# The room's window leads to VITE_PORTFOLIO_URL, set to /home here (src/lib/site.ts).
-# Neither the dev server on 3123 nor anything in src/ or public/ is touched.
+# The old Vite build of the room (root src/, kept as the reference implementation) is not part
+# of the site any more.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SITE="$ROOT/site"
-OUT="$ROOT/.work/site/room-dist"
 PORT="${PORT:-3124}"
 
-cd "$ROOT"
-[ -d node_modules ] || npm ci --no-audit --no-fund
 [ -d "$SITE/node_modules" ] || npm ci --no-audit --no-fund --prefix "$SITE"
 
-echo "== room: typecheck + vite build (base /room-app/, portfolio at /home)"
-npx tsc --noEmit
-VITE_PORTFOLIO_URL=/home npx vite build --base=/room-app/ --outDir "$OUT" --emptyOutDir
-
-echo "== copy the room into site/public"
-[ -f "$OUT/index.html" ] && [ -d "$OUT/room" ] || { echo "room build is missing index.html or room/" >&2; exit 1; }
-rm -rf "$SITE/public/room-app" "$SITE/public/room"
-mkdir -p "$SITE/public/room-app"
-cp -r "$OUT/room" "$SITE/public/room"
-for entry in "$OUT"/*; do
-  [ "$(basename "$entry")" = room ] || cp -r "$entry" "$SITE/public/room-app/"
-done
-
-echo "== portfolio: next build"
+echo "== site: sync the room's assets + next build"
 (cd "$SITE" && npm run build)
 
 if [ "${1:-}" = "--serve" ]; then

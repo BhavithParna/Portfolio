@@ -21,6 +21,21 @@ ROOM = dict(w=3.9, d=3.6, h=2.7, wall=0.12)
 # looking past the wall's end; the home camera never sees this wall
 RIGHT_STUB = 2.50
 
+# Look pass 8 (walkable room): the room is closed. The front wall (plane y = d, behind the home
+# camera) carries the door: a closed four-panel door in a painted frame, hinged at its x1 edge
+# (the side-wall end), opening INTO the room; a warm hall light leaks under it. x0..x1 is the clear
+# opening (the leaf), the architrave adds `casing` on each side. DOOR_SWING is the floor the leaf
+# sweeps when it opens (x0..x1, y d - (x1 - x0)..d): keep furniture out of it.
+DOOR = dict(wall="front", x0=2.72, x1=3.54, h=2.04, casing=0.07, hinge="x1", opens="in")
+DOOR_SWING = ((DOOR["x0"], ROOM["d"] - (DOOR["x1"] - DOOR["x0"])), (DOOR["x1"], ROOM["d"]))
+# the ceiling light fitting (centre, room coordinates; a flush drum on the ceiling, never lit)
+CEILING_LIGHT = dict(at=(1.95, 1.80), r=0.17)
+# imported models (lib/imported.py): list of dicts for imported.import_model (name, path, at, yaw,
+# atlas, lm_density, size, ...). Example (no third-party file ships in this pass):
+#   IMPORTS = [dict(name="near_chest", path=".work/assets/chest.glb", at=(1.10, 3.30, 0.0), yaw=180,
+#                   atlas="furniture", lm_density=0.8, size=(0.90, 0.45, 0.80))]
+IMPORTS = []
+
 # window opening in the back wall (spec section 2)
 # blind_z0 = top of the blind's bottom bar, blind_z1 = underside of its cassette (look pass 2:
 # rolled up from z 1.825 so the panes show more sky)

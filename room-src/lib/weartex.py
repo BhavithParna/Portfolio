@@ -23,13 +23,17 @@ except ImportError:
     Image = ImageDraw = ImageFilter = None
 
 PXM = 376.0
-WALL_SIZE = (4096, 1024)
+# look pass 8: four walls in two rows of 1024 px (row 0 = the top of the image): back and bench
+# wall above, side and front wall below
+WALL_SIZE = (3072, 2048)
+ROW_H = 1024
 Z0, ZH = -0.01, 2.72
-STRIPS = {"back": (8, 3.9), "left": (1490, 3.6), "right": (2860, 2.5)}     # x offset px, length m
+STRIPS = {"back": (8, 0, 3.9), "left": (1490, 0, 3.6), "right": (8, 1, 3.6), "front": (1378, 1, 3.9)}  # x px, row, m
 WALL_BASE = (128, 104, 72)        # sRGB, the mean paper tone (ochre-grey)
 # paler rectangles where something hung: strip, u0, u1, z0, z1 (metres)
 GHOSTS = [("back", 3.28, 3.62, 1.36, 1.84), ("left", 2.52, 2.94, 1.18, 1.74), ("left", 0.10, 0.34, 1.10, 1.40),
-          ("back", 2.26, 2.44, 1.78, 2.02), ("right", 1.55, 1.95, 1.20, 1.75), ("left", 3.05, 3.25, 1.50, 1.78)]
+          ("back", 2.26, 2.44, 1.78, 2.02), ("right", 1.55, 1.95, 1.20, 1.75), ("left", 3.05, 3.25, 1.50, 1.78),
+          ("right", 2.85, 3.30, 1.05, 1.62), ("front", 0.55, 1.25, 1.10, 1.70), ("front", 1.70, 1.92, 1.48, 1.78)]
 
 
 def fbm(h, w, seed, base=3, octaves=5, aspect=None):
@@ -53,7 +57,7 @@ def sstep(e0, e1, x):
 
 
 def wall_strip(name, length, seed):
-    w, h = int(round(length * PXM)), WALL_SIZE[1]
+    w, h = int(round(length * PXM)), ROW_H
     y, x = np.mgrid[0:h, 0:w].astype(np.float32)
     U = (x + 0.5) / PXM                               # metres along the wall
     Z = Z0 + (h - 0.5 - y) / h * ZH                   # metres up
@@ -168,10 +172,10 @@ def wall_strip(name, length, seed):
 def walls(out):
     atlas = np.zeros((WALL_SIZE[1], WALL_SIZE[0], 3), np.uint8)
     atlas[:] = WALL_BASE
-    for i, (name, (x0, length)) in enumerate(STRIPS.items()):
+    for i, (name, (x0, row, length)) in enumerate(STRIPS.items()):
         a = wall_strip(name, length, 100 + 17 * i)
         a = np.pad(a, ((0, 0), (8, 8), (0, 0)), mode="edge")
-        atlas[:, x0 - 8:x0 - 8 + a.shape[1]] = a
+        atlas[row * ROW_H:(row + 1) * ROW_H, x0 - 8:x0 - 8 + a.shape[1]] = a
     Image.fromarray(atlas).save(out, "JPEG", quality=80, optimize=True, progressive=True)
 
 

@@ -5,30 +5,35 @@ lights, the cameras, the base-colour textures, the light-map atlases for both li
 the web export in `public/room/`.
 
 Run everything headless. Every command that bakes or renders takes the shared lock, so only
-one Cycles job runs at a time:
+one Cycles job runs at a time (Linux `flock`, macOS `lockf`):
 
     flock /tmp/room-gpu.lock /usr/bin/blender -b -P room-src/build.py -- --still --env
 
-## Which Blender
+## macOS (Apple silicon, look pass 8)
 
-One setting, `ROOM_BLENDER`. Whichever Blender you start, `build.py` and every
-`props/<id>.py` re-run themselves (same arguments, factory settings) in:
+Blender 5.3 from the app bundle, Cycles on METAL. Once:
 
-1. `ROOM_BLENDER=/path/to/blender` if it is set;
-2. otherwise the official 5.2.2 build in `.work/tools/blender-5.2.2-linux-x64/blender`
-   (OptiX/CUDA on the RTX 3050, working OCIO);
-3. otherwise `/usr/bin/blender` (Fedora's build: CPU only, OCIO config fails to load).
+    /Applications/Blender.app/Contents/Resources/5.3/python/bin/python3.13 -m venv .work/venv
+    .work/venv/bin/python -m pip install numpy pillow scikit-image        # Pillow >= 11.3 has AVIF
+    mkdir -p .work/tools && cd .work/tools && npm init -y >/dev/null && \
+        npm install @gltf-transform/cli@4 @fontsource/noto-serif@5 @fontsource/jetbrains-mono@5 && cd -
 
-`ROOM_BLENDER=/usr/bin/blender` forces the CPU build. The logic is
-`lib.common.run_in_preferred_blender()`; the first log line says which Blender ran.
+Then (macOS has no `flock`; `lockf` takes the same lock file; `caffeinate -is` keeps the Mac
+from idling, which otherwise stalls a background build for tens of minutes):
 
-Cycles picks OptiX, then CUDA, then CPU (`lib.bake.setup_cycles`). On a GPU the defaults go
-up: 2048 bake samples (CPU 256), `off` atlases at full size (CPU half), a 1024-sample still
-(CPU 192) and 512-sample panoramas (CPU 96). Bakes run without adaptive sampling: it stopped
-dim, bounce-lit texels early and the denoiser turned the rest into blotches on the walls. The
-card has 4 GB: if a bake fails or comes back empty, that atlas is baked again with 512 px
-tiles, then on CPU, and the log says so with a `WARNING` line; the next atlas starts on the GPU
-again.
+    export ROOM_BLENDER=/Applications/Blender.app/Contents/MacOS/Blender
+    caffeinate -is lockf -k /tmp/room-gpu.lock "$ROOM_BLENDER" -b --factory-startup \
+        -P room-src/build.py -- --still --env --out .work/stage/lookN
+
+* Blender: `ROOM_BLENDER`, else the Linux build in `.work/tools`, else
+  `/Applications/Blender.app/Contents/MacOS/Blender`, else `/usr/bin/blender`.
+* Helper python (Pillow with AVIF, numpy, scikit-image; Blender's own Python has no Pillow):
+  `ROOM_PYTHON`, else `.work/venv/bin/python`, else `/usr/bin/python3` (`lib.common.helper_python`).
+  It is started with `-P`, so it must be Python >= 3.11; the system python3 on macOS is 3.9.
+* Cycles picks OPTIX, CUDA, HIP, then METAL (`lib.bake.setup_cycles`).
+* Fonts for the print atlas and the framed print: the Fedora files if present, else Noto Serif and
+  JetBrains Mono from the npm packages above and the system Palatino for P052 (a Palatino clone)
+  (`lib.prints.font_file`).
 
 ## Rebuild everything
 
@@ -115,6 +120,9 @@ re-bake:
 | `camera.py` | home camera, prop and zone frames, orbit limits; every frame is validated by ray casts |
 | `lib/` | geometry builder, materials, prop helpers and judge, bake/encode, checks, turntable; `weartex.py` draws the worn wall and floor textures, `prints.py` the print atlas (CV, wall prints, the project books' spines) |
 | `ref/` | reference photos (and `hero-bg.jpg`, the sky) |
+| `near_side.py` | the near side of the room: prepared CC0 Poly Haven models placed through `lib/imported.py` |
+| `tools/` | `shots.py` (baked-viewport walker renders), `bakeone.py` (one atlas/state from a saved build), `lmcompare.py`, `stilltest.py`, `prep_near_side.py` |
+| `lib/cache.py`, `lib/walk.py`, `lib/imported.py` | build cache; collision.json and the walkable-room check; imported-model helper |
 | `greybox.py` | the original greybox (kept for reference; it re-executes itself under another Blender, do not run it) |
 
 ## Timings
@@ -298,3 +306,112 @@ card's 4 GB.
     `dressing.string_lights`, `lights.py` `str_*`) glows in both lamp states.
   * `cameras.json` also carries `frames.window`, and the top-level keys `books` and `nodes`
     (node names and positions for the engine).
+
+## Timings on the Apple M5 (METAL), look pass 8
+
+Full builds with `--still --env`, both states at 2048 px. Look 7 = the look 7 sources with the
+old defaults (2048 bake / 1024 still / 512 env samples); look 8 = the closed room with the door,
+dome and near-side furniture (+25k triangles, +27 m2 of shell), with the new defaults (512 / 256 /
+128), the faster buried-face pass and the cache cold. Times in seconds.
+
+| stage | look 7 | look 8 |
+|---|---|---|
+| build (geometry, checks, buried faces) | 102 | 130 (buried faces 114; was 391 before the fix) |
+| cameras / albedo / unwrap | 5 / 27 / 56 | 4 / 22 / 41 |
+| bake shell on / off | 177 / 241 | 70 / 82 |
+| bake furniture on / off | 183 / 218 | 84 / 87 |
+| bake props on / off | 351 / 340 | 118 / 129 |
+| env / still / export | 26 / 121 / 1 | 9 / 35 / 1 |
+| walker shots (13 cameras x 2 states) | - | 38 |
+| **total** | **1848** | **850** |
+| no-change rebuild (scene and all bakes from the cache) | 1848 | 38 |
+| lamp-off rig re-tuned (`lights.py`): the three `off` maps baked, `on` from the cache, with still/env/shots | 1848 | 451 |
+| one atlas/state at 512 samples | 177-351 | 70-142 |
+
+## Bake speed and the build cache (look pass 8)
+
+Measured on the Apple M5 (METAL); `.work/study/` holds the study (tools below).
+
+* **Samples.** A bake's time is almost all Cycles path tracing (denoise, stitch and encode are about
+  8 s per atlas), linear in samples plus 3-45 s of fixed cost per atlas. On METAL the default is now
+  512 bake samples (`build.DEFAULT_SPP`), 256 for the loader still and 128 for the env panoramas;
+  OPTIX/CUDA/HIP keep 2048/1024/512 and `--samples` overrides. The evidence, light map against the
+  look 7 2048-sample bake, display codes on island texels (`tools/lmcompare.py maps`), with a second
+  2048-sample bake (another seed) as the noise floor:
+
+  | shell.on | mean | p99 | SSIM | bake |
+  |---|---|---|---|---|
+  | 2048, other seed (floor) | 1.06 | 8 | 0.990 | 186 s |
+  | 1024 | | | | 98 s |
+  | 512 | 1.43 | 11 | 0.983 | 49 s |
+  | 256 | 1.67 | 14 | 0.976 | 26 s |
+  | 128 | 2.04 | 18 | 0.966 (+0.04 stop bias) | 15 s |
+
+  props.on (tiny islands, the noisiest atlas): floor 2.46 / SSIM 0.974, 512 3.44 / 0.958, 256 4.31 /
+  0.944. In the rendered frames (`tools/shots.py`, home, desk, bench wall) every count down to 128
+  is indistinguishable by eye from 2048 (home: floor 0.48 codes mean, 512 0.62, 256 0.74); the AVIF
+  encode alone adds about 2 codes. Adaptive sampling (threshold 0.01 / 0.005, min 64) was slower
+  for the same error and stays off. The still at 256 matches the 1024 still as well as 512 does
+  (SSIM 0.995 against it).
+* **Cache** (`lib/cache.py`, `.work/cache/`, `--no-cache` to bypass):
+  * *scene*: keyed on every geometry source (room-src/**/*.py except `lights.py` and `tools/`,
+    `ref/`, `src/room/manifest.ts`, `.work/assets-prepped/`), the Blender version and the atlas size.
+    A hit reloads the scene as it stood after the light-map UVs (checks replayed) and skips the
+    build, cameras, albedo and unwrap stages. The lights are built after it, so re-tuning
+    `lights.py` never rebuilds geometry.
+  * *unwrap*, per atlas: keyed on the atlas's world-space geometry (vertex and loop order
+    included); a hit writes the cached light-map UVs back. It only hits when the unwrap did not
+    have to triangulate faces in its overlap repair (otherwise the loop counts differ and it
+    unwraps again), so in practice the shell; the scene cache covers the rest.
+  * Known limit: a few builder operations (the chair, the cabinet hardware, the mouse) give a
+    different LOOP order from run to run (positions identical), so after any geometry change those
+    atlases' UVs, and their bakes, are redone. The bake key's geometry part ignores vertex and loop
+    order (`cache.light_mesh_hash`), so the other atlases still hit.
+  * *bake*, per atlas and state: keyed on the atlas's UV2 and everything that can change its light
+    in that state (every render-visible mesh, material and image, every light that is on in that
+    state with its linking, the world, Cycles settings, samples, `bake.py` and `lmcodec.py`). Change
+    only the lamp-off rig and only the three `off` maps are baked again.
+* **Geometry.** `lib.prop.remove_buried_faces` was the build stage (98 % of it). `bmesh`'s
+  `bisect_plane` clears the tags of the whole mesh on every call, and the pass cut each partly
+  covered face line by line: quadratic. Faces with an axis-aligned normal are now cut together by
+  common grid planes (a few hundred calls per object), and imported models are not cut at all
+  (their fully covered faces still go). With the near-side furniture the pass went from 391 s to
+  114 s. Its log line now gives the slowest objects.
+* **Previews.** `tools/shots.py` renders what the browser shows (base colour x light map, emission
+  only) from the home camera and twelve walker cameras in about a second per frame from any saved
+  build; `--shots DIR` runs it at the end of a build. Light-rig work: edit `lights.py`, run
+  `build.py -- --samples 64 --out <scratch> --shots <dir>` (scene cache hit, low-sample bakes of
+  only what changed). `tools/bakeone.py` bakes one atlas/state from a saved `.blend`;
+  `tools/lmcompare.py` compares masters or renders; `tools/stilltest.py` renders the still.
+* **Idle sleep.** A background build on macOS stalls for tens of minutes when the Mac idles; run
+  it under `caffeinate -is`.
+
+## Look pass 8 (walkable room)
+
+* The room is closed: all four walls (`walls`), the `ceiling` (shell atlas, density 0.4) and
+  skirting all round are exported; nothing is bounce-only. The wallpaper texture is 3072 x 2048,
+  four strips in two rows (`weartex.STRIPS`). Walls are at density 1.1.
+* The door (`layout.DOOR`, front wall x 2.72-3.54, hinged at the side-wall end, opening in;
+  `room.build_door`): linings, stop bead, architrave over the linings' edge, an oak threshold, a
+  four-panel leaf with brass lever, keyhole plate and hinge knuckles (furniture atlas), and the hall
+  light: a warm live strip behind the 12 mm gap and a thin area light in it (`lights.LV["hl_*"]`,
+  both states). Door and frame are skipped by the buried-face pass (it read the leaf's 3 mm side
+  gap as a closed pocket and took the jambs). `layout.DOOR_SWING` is the floor kept clear.
+* The sky is a dome segment (radius 10 m, centred on the window, azimuth +-89, elevation -80..88
+  degrees; `room.SKY_DOME`) with the photo where home saw it on the old plane; walking up to the
+  window gives parallax and no eye position reaches an edge. Straight out of the window the view
+  is the photo's soft surround (dusk gradient), the clouds sit to the bench side.
+* The front-wall stand-in panels (lamp-off ambient, dark-finish and low fills) now neither light
+  nor are shadowed by the near-side furniture (`lights._ignore`: light and shadow linking); a soft
+  panel linked to the `near_*` models (`near_fill_on/off`) gives them the room's bounce instead.
+* The rug's fringe is its own object (`rug_fringe`, skipped by the buried-face pass): as cover its
+  comb took the floor under it and a walker saw through between the tassels.
+* Walker checks (`lib/walk.py`): `gl/collision.json` (glTF axes) from the built meshes, and
+  `walk[rays]`: from a 20 cm grid of eye positions on the open floor at 1.58 and 1.10 m, 320
+  directions each, no ray may reach the void or a bounce-only surface. The free-floor rectangles
+  are logged.
+* Imported models: `lib/imported.py` (`import_model`, `import_all`; hook `layout.IMPORTS`) joins a
+  glTF into one mesh, normalises it, keeps only the base-colour texture, tags atlas and density and
+  marks floor pieces for collision. `near_side.py` (the CC0 near-side furniture) uses it.
+* Home's orbit is narrower (azimuth -0.022..0.015 rad, look 7 -0.036..0.025): with the cursor lean
+  the wider orbit put the camera on the front wall.

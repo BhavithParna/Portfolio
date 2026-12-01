@@ -183,18 +183,34 @@ def remove_buried_faces(objs, tol=0.002, label="scene", refine=0.02, pocket=0.05
     reach = pocket / math.cos(math.radians(70)) + 1e-3
     targets = [o for o in objs if o.type == "MESH" and o.get("atlas") and o.name in trees]
 
+    import numpy as _np
+
+    class _Cands(list):
+        """Candidate trees with their boxes as arrays (look pass 8): `near(p, pad)` is the bbox
+        pre-filter done in numpy (it was a Python loop over every candidate for every test point,
+        and the walls' box spans the room); same members, same order, so the result is identical."""
+        def __init__(self, items):
+            super().__init__(items)
+            self.lo = _np.array([list(a) for _n, _t, a, _b in items], _np.float64).reshape(-1, 3)
+            self.hi = _np.array([list(b) for _n, _t, _a, b in items], _np.float64).reshape(-1, 3)
+
+        def near(self, p, pad):
+            if not len(self):
+                return ()
+            q = _np.array((p[0], p[1], p[2]))
+            m = ((self.lo - pad <= q) & (q <= self.hi + pad)).all(1)
+            return [self[i] for i in _np.flatnonzero(m)]
+
     def candidates(o, pad):
         _, lo, hi = trees[o.name]
         out = []
         for name, (t, a, b) in trees.items():
             if all(a[i] - pad <= hi[i] and lo[i] <= b[i] + pad for i in range(3)):
                 out.append((name, t, a, b))
-        return out
+        return _Cands(out)
 
     def touching(p, n, own, fi, cands):
-        for name, t, a, b in cands:
-            if not all(a[i] - pad <= p[i] <= b[i] + pad for i in range(3)):
-                continue
+        for name, t, a, b in cands.near(p, pad):
             is_own = name == own
             loc, nrm, idx, dist = t.ray_cast(p + n * 1e-5, n, tol)
             if loc is not None and not (is_own and idx == fi):
@@ -229,6 +245,10 @@ def remove_buried_faces(objs, tol=0.002, label="scene", refine=0.02, pocket=0.05
     def enclosed(p, n, cands, own=None, fi=-1):
         t1 = n.orthogonal().normalized()
         t2 = n.cross(t1)
+        # the widest limit any pocket ray uses; hits() still applies each ray's own limit
+        cands = cands.near(p, reach)
+        if not cands:
+            return False
         for x, y, z in _POCKET:
             d = (t1 * x + t2 * y + n * z).normalized()
             if not hits(p, d, pocket / z, cands, own, fi):
@@ -315,6 +335,42 @@ def remove_buried_faces(objs, tol=0.002, label="scene", refine=0.02, pocket=0.05
             out[f] = (k, len(pts))
         return out
 
+    # look pass 8: deterministic element order. Sets of bmesh elements iterate in memory order, and
+    # that order reached bisect_plane and dissolve_limit: two builds of the same sources gave
+    # different topology (and so different light-map UVs and bake-cache keys)
+    # The order is bmesh's own storage order (element indices after index_update): it follows the
+    # sequence of operations, which is itself deterministic once every list is ordered this way
+    # (geometric keys tie on duplicate vertices and coincident faces)
+    def _kv(v):
+        return v.index
+
+    def _ke(e):
+        return e.index
+
+    def _kf(f):
+        return f.index
+
+    _cur_bm = [None]
+
+    def _geom(faces_):
+        return _ordered(faces_)
+
+    def _ordered(faces_):
+        b = _cur_bm[0]
+        b.verts.index_update(); b.edges.index_update(); b.faces.index_update()
+        faces_ = sorted(faces_, key=_kf)
+        vs = sorted({x for g in faces_ for x in g.verts}, key=_kv)
+        es = sorted({x for g in faces_ for x in g.edges}, key=_ke)
+        return vs + es + faces_
+
+    def _sorted_faces(it):
+        _cur_bm[0].faces.index_update()
+        return sorted(it, key=_kf)
+
+    import time as _time
+    _t0 = _time.time()
+    _tj = 0.0
+    _cut_t = {}
     # pass 1: find partly covered faces and cut them into a grid (this changes the meshes, so the
     # trees are rebuilt afterwards)
     refined = 0
@@ -322,14 +378,87 @@ def remove_buried_faces(objs, tol=0.002, label="scene", refine=0.02, pocket=0.05
         cands, pcands = candidates(o, pad), pocket_cands(o)
         bm = _bm.new()
         bm.from_mesh(o.data)
+        _cur_bm[0] = bm
         lay = bm.faces.layers.int.get(_CUT) or bm.faces.layers.int.new(_CUT)   # before any face is held
         bm.faces.ensure_lookup_table()
+        _tq = _time.time()
         part = [f for f, (k, n) in judge(o, bm, bm.faces, cands, pcands, dense=True).items() if 0 < k < n]
+        _tj += _time.time() - _tq
+        _tc = _time.time()
+        if o.get("imported"):
+            # look pass 8: imported models (lib/imported.py) are not cut into a grid: their dense,
+            # layered meshes (upholstery shells) made thousands of partly covered faces; whole faces
+            # that are fully covered still go in pass 2
+            part = []
         if os.environ.get("ROOM_DEBUG_BURIED"):
             print("PARTIAL", o.name, len(part), "of", len(bm.faces))
         o_refine = sizes(o)[0]
         cut = 0
+        # look pass 8 (bake speed): bisect_plane clears the tags of the WHOLE mesh on every call, so
+        # cutting face by face (about 20 calls per face, 45,000 faces on the room shell) was quadratic:
+        # 314 of the build stage's 390 s. Faces whose normal lies along a local axis (wall, floor
+        # and ceiling cells, desk and shelf tops: most of them) are cut together by planes every
+        # `refine` metres along the other two axes, a few hundred calls per object. Cells are still
+        # at most `refine` across; only their alignment differs (a common grid, not each face
+        # divided evenly). Other faces are cut one by one as before.
+        axes = (Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1)))
+        groups = {}
+        rest = []
         for f in part:
+            ax_n = next((i for i in range(3) if abs(f.normal[i]) > 0.999), None)
+            if ax_n is None:
+                rest.append(f)
+            else:
+                groups.setdefault(ax_n, []).append(f)
+        for ax_n, fs in groups.items():
+            faces = set(fs)
+            first = True
+            for ai in (i for i in range(3) if i != ax_n):
+                ax = axes[ai]
+                r = o_refine
+
+                def ext(g, ai=ai):
+                    vals = [v.co[ai] for v in g.verts]
+                    return min(vals), max(vals)
+                buckets = {}
+
+                def enroll(g, after=None, ai=ai, buckets=buckets):
+                    lo_v, hi_v = ext(g)
+                    for k in range(int(math.ceil((lo_v + 1e-6) / r)), int(math.floor((hi_v - 1e-6) / r)) + 1):
+                        if after is None or k > after:
+                            buckets.setdefault(k, set()).add(g)
+                for g in _sorted_faces(g for g in faces if g.is_valid):
+                    lo_v, hi_v = ext(g)
+                    # a face narrower than 2 x refine stays whole (as the per-face cut did), on the
+                    # first axis; pieces of cut faces always take the second axis's planes
+                    if first and hi_v - lo_v < 2 * r:
+                        continue
+                    enroll(g)
+                for k in sorted(buckets):
+                    d = k * r
+                    hit = []
+                    for g in _sorted_faces(buckets.pop(k, ())):
+                        if g.is_valid:
+                            lo_v, hi_v = ext(g)
+                            if lo_v < d - 1e-6 and hi_v > d + 1e-6:
+                                hit.append(g)
+                    if not hit:
+                        continue
+                    geom = _geom(hit)
+                    res = _bm.ops.bisect_plane(bm, geom=geom, dist=1e-6, plane_co=ax * d, plane_no=ax)
+                    new = {g for x in res["geom_cut"] if isinstance(x, _bm.types.BMEdge) for g in x.link_faces}
+                    new = _sorted_faces(g for g in new if g.is_valid and abs(g.normal[ax_n]) > 0.999)
+                    for g in new:
+                        if g not in faces:
+                            faces.add(g)
+                            enroll(g, after=k)
+                first = False
+                faces = {g for g in faces if g.is_valid}
+            for g in faces:
+                if g.is_valid:
+                    g[lay] = 1
+            cut += len(fs)
+        for f in rest:
             if not f.is_valid:
                 continue
             vs = [v.co.copy() for v in f.verts]
@@ -346,10 +475,10 @@ def remove_buried_faces(objs, tol=0.002, label="scene", refine=0.02, pocket=0.05
                     continue
                 for j in range(1, steps + 1):
                     d = d0 + (d1 - d0) * j / (steps + 1)
-                    live = [g for g in faces if g.is_valid]
+                    live = _sorted_faces(g for g in faces if g.is_valid)
                     if not live:
                         break
-                    geom = list({x for g in live for x in g.verts} | {x for g in live for x in g.edges}) + live
+                    geom = _geom(live)
                     res = _bm.ops.bisect_plane(bm, geom=geom, dist=1e-6, plane_co=ax * d, plane_no=ax)
                     new = {g for x in res["geom_cut"] if isinstance(x, _bm.types.BMEdge) for g in x.link_faces}
                     faces = {g for g in live if g.is_valid} | {g for g in new if g.normal.dot(nrm) > 0.99}
@@ -362,10 +491,12 @@ def remove_buried_faces(objs, tol=0.002, label="scene", refine=0.02, pocket=0.05
             o.data.update()
             refined += cut
         bm.free()
+        _cut_t[o.name] = (round(_time.time() - _tc, 1), len(part))
     if refined:
         for o in targets:
             trees[o.name] = _world_tree(o)
 
+    _t1 = _time.time()
     # pass 2: everything fully covered goes
     kills = {}
     for o in targets:
@@ -377,6 +508,7 @@ def remove_buried_faces(objs, tol=0.002, label="scene", refine=0.02, pocket=0.05
         bm.free()
         if dead:
             kills[o.name] = dead
+    _t2 = _time.time()
     # delete, then merge what is left of the cut grids (and of the room's floor and wall grids)
     # back into large flat polygons: the grids were only needed to find the covered cells
     merged_before = merged_after = 0
@@ -408,10 +540,11 @@ def remove_buried_faces(objs, tol=0.002, label="scene", refine=0.02, pocket=0.05
             if ngons:
                 _bm.ops.poke(bm, faces=ngons)
         if flat:
+            bm.verts.index_update(); bm.edges.index_update()
             fs = set(flat)
-            edges = [e for e in {e for f in flat for e in f.edges} if len(e.link_faces) == 2
-                     and all(g in fs for g in e.link_faces)]
-            verts = list({v for f in flat for v in f.verts})
+            edges = sorted((e for e in {e for f in flat for e in f.edges} if len(e.link_faces) == 2
+                            and all(g in fs for g in e.link_faces)), key=_ke)
+            verts = sorted({v for f in flat for v in f.verts}, key=_kv)
             n0 = len(bm.faces)
             _bm.ops.dissolve_limit(bm, angle_limit=math.radians(0.05), use_dissolve_boundaries=False,
                                    verts=verts, edges=edges, delimit={"MATERIAL", "SEAM", "UV"})
@@ -424,6 +557,10 @@ def remove_buried_faces(objs, tol=0.002, label="scene", refine=0.02, pocket=0.05
         o.data.update()
         if _CUT in o.data.attributes:
             o.data.attributes.remove(o.data.attributes[_CUT])
+    _t3 = _time.time()
+    slow = sorted(_cut_t.items(), key=lambda kv: -kv[1][0])[:6]
+    C.log(f"buried faces timing: pass 1 {_t1 - _t0:.0f}s (judging {_tj:.0f}s, cutting {_t1 - _t0 - _tj:.0f}s; slowest "
+          + ", ".join(f"{n} {t}s/{c} faces" for n, (t, c) in slow) + f"), pass 2 {_t2 - _t1:.0f}s, delete + merge {_t3 - _t2:.0f}s")
     n = sum(len(v) for v in kills.values())
     C.log(f"buried faces removed ({label}): {n} in {len(kills)} objects ({refined} partly covered faces cut "
           f"into a {refine * 100:.0f} cm grid (shell) / {refine_small * 100:.0f} cm (the rest); the remaining grid faces "

@@ -1,29 +1,33 @@
-# One Netlify site for both apps: the 3D room at / and the portfolio (Next.js, ./site) at /home.
+# One Netlify site: the portfolio (Next.js, ./site) with the 3D room at / inside it.
 # This is the only netlify.toml; the repository root must be this folder (the one holding
-# package.json, src/, public/, scripts/ and site/).
+# public/, scripts/ and site/).
 
 [build]
   # The Next.js app is the host. Netlify installs site/'s dependencies itself (npm ci here).
   base = "site"
-  # Builds the room with Vite (base /room-app/, VITE_PORTFOLIO_URL=/home), copies it into
-  # site/public/, then runs `next build`. It installs the room's own dependencies first.
-  command = "bash ../scripts/build-site.sh"
+  # `npm run build` runs prebuild first: sync:room copies ../public/room (the room's models,
+  # light maps and textures) into site/public/room, served at /room/*.
+  command = "npm run build"
   # Relative to base.
   publish = ".next"
 
 [build.environment]
-  # Vite 8 needs Node 20.19+ / 22.12+; Next 16 needs 20.9+. Built and checked locally on 22.
+  # Next 16 needs Node 20.9+. Built and checked locally on 22.
   NODE_VERSION = "22"
 
 # Official Netlify adapter for Next.js (App Router / SSR support)
 [[plugins]]
   package = "@netlify/plugin-nextjs"
 
-# "/" is the room. site/next.config.ts already rewrites it (beforeFiles); this repeats the
-# rule at Netlify's edge, where the room's static files are served from, so the landing page
-# does not depend on how the Next adapter treats a rewrite to a file in public/.
-[[redirects]]
-  from = "/"
-  to = "/room-app/index.html"
-  status = 200
-  force = true
+# The room's files under /room/* are requested with ?v=<hash of their contents> (site/next.config.ts,
+# site/lib/room/engine/net.ts), so each URL is content-addressed: cache them for good. The hashed
+# JS/CSS chunks under /_next/static are immutable already.
+[[headers]]
+  for = "/room/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/images/*"
+  [headers.values]
+    Cache-Control = "public, max-age=86400, stale-while-revalidate=604800"

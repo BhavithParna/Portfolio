@@ -20,7 +20,7 @@
       "files": {
         "on": {
           "url": "furniture.on.avif",
-          "bytes": 391389,
+          "bytes": 440554,
           "params": {
             "lo": -10.0,
             "hi": 6.0
@@ -28,10 +28,10 @@
         },
         "off": {
           "url": "furniture.off.avif",
-          "bytes": 362150,
+          "bytes": 448019,
           "params": {
-            "lo": -15.2905,
-            "hi": 0.7095
+            "lo": -14.6428,
+            "hi": 1.3572
           }
         }
       }
@@ -44,7 +44,7 @@
       "files": {
         "on": {
           "url": "props.on.avif",
-          "bytes": 658593,
+          "bytes": 668010,
           "params": {
             "lo": -10.0,
             "hi": 6.0
@@ -52,10 +52,10 @@
         },
         "off": {
           "url": "props.off.avif",
-          "bytes": 587823,
+          "bytes": 626147,
           "params": {
-            "lo": -13.6273,
-            "hi": 2.3727
+            "lo": -13.6695,
+            "hi": 2.3305
           }
         }
       }
@@ -68,18 +68,18 @@
       "files": {
         "on": {
           "url": "shell.on.avif",
-          "bytes": 211456,
+          "bytes": 222493,
           "params": {
-            "lo": -12.5156,
-            "hi": 3.4844
+            "lo": -12.6143,
+            "hi": 3.3857
           }
         },
         "off": {
           "url": "shell.off.avif",
-          "bytes": 175610,
+          "bytes": 194514,
           "params": {
-            "lo": -12.1406,
-            "hi": 3.8594
+            "lo": -12.1337,
+            "hi": 3.8663
           }
         }
       }

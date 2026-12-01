@@ -1,0 +1,936 @@
+
+/* Room overlay UI. Typography first: Playfair display with an outline echo,
+   JetBrains Mono caps for labels, EB Garamond for reading. Hairlines and
+   + registration marks; no pills, no badges, no eyebrows. */
+.room-host {
+  --navy: #0e2238;
+  --theme: #0b1a2c;
+  --cream: #f4ecd8;
+  --ember: #e8763f;
+  --font-display: 'Playfair Display', Georgia, serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --font-body: 'EB Garamond', Georgia, serif;
+  --ink: #0e2238;
+  --paper: #f4ecd8;
+  --paper-2: #ebe1c8;
+  --hair: rgba(244, 236, 216, 0.28);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.room-host button,
+.room-host a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ── echo heading: the same text twice in one grid cell, so both wrap alike ── */
+.room-host .echo {
+  display: grid;
+  font-family: var(--font-display);
+  line-height: 1.02;
+}
+
+.room-host .echo > * {
+  grid-area: 1 / 1;
+}
+
+.room-host .echo > .echo-back {
+  color: transparent;
+  -webkit-text-stroke: 1px var(--ember);
+  transform: translate(0.07em, 0.07em);
+  opacity: 0.7;
+  user-select: none;
+}
+
+/* ── top bar ── */
+.room-host .bar {
+  position: absolute;
+  inset: 0 0 auto 0;
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  height: 72px;
+  padding: 0 28px;
+  background: linear-gradient(to bottom, rgba(6, 13, 24, 0.78), rgba(6, 13, 24, 0));
+  pointer-events: none;
+  transition: opacity 0.6s var(--ease-out);
+}
+
+.room-host .bar > * {
+  pointer-events: auto;
+}
+
+.room-host .bar-name {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--cream);
+  background: none;
+  border: 0;
+  padding: 8px 0;
+  cursor: pointer;
+}
+
+.room-host .bar-nav {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+}
+
+.room-host .bar-link,
+.room-host .foot button,
+.room-host .foot a {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--cream);
+  background: none;
+  border: 0;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.room-host .bar-link {
+  position: relative;
+  padding: 22px 13px;
+  opacity: 0.78;
+  transition: opacity 0.2s;
+}
+
+.room-host .bar-link::after {
+  content: '';
+  position: absolute;
+  left: 13px;
+  right: 13px;
+  bottom: 15px;
+  height: 1px;
+  background: var(--ember);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.35s var(--ease-out);
+}
+
+.room-host .bar-link:hover,
+.room-host .bar-link:focus-visible,
+.room-host .bar-link[aria-current='true'] {
+  opacity: 1;
+}
+
+.room-host .bar-link:hover::after,
+.room-host .bar-link:focus-visible::after,
+.room-host .bar-link[aria-current='true']::after {
+  transform: scaleX(1);
+}
+
+.room-host :is(button,
+.room-host a):focus-visible {
+  outline: 1px solid var(--ember);
+  outline-offset: 3px;
+}
+
+/* ── object label: beside the pointer, or beside a keyboard-focused object (chrome.ts places it) ── */
+.room-host .caption {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 11;
+  max-width: min(420px, 60vw);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.22s;
+  will-change: transform;
+}
+
+.room-host .caption[data-on='1'] {
+  opacity: 1;
+}
+
+.room-host .caption-name {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 500;
+  font-size: 23px;
+  line-height: 1.1;
+  color: var(--cream);
+  white-space: nowrap;
+  text-shadow:
+    0 1px 2px rgba(4, 9, 18, 0.9),
+    0 2px 18px rgba(4, 9, 18, 0.85);
+}
+
+.room-host .caption-sub {
+  margin-top: 6px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--cream);
+  opacity: 0.9;
+  white-space: nowrap;
+  text-shadow:
+    0 1px 2px rgba(4, 9, 18, 0.95),
+    0 1px 12px rgba(4, 9, 18, 0.9);
+}
+
+.room-host .caption-sub b {
+  font-weight: 500;
+  color: var(--ember);
+}
+
+/* ── keyboard focus in the scene: four corner ticks round the object ── */
+.room-host .focus-mark {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 10;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.room-host .focus-mark[data-on='1'] {
+  opacity: 1;
+}
+
+.room-host .focus-mark i {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  border: 0 solid var(--ember);
+  filter: drop-shadow(0 0 2px rgba(4, 9, 18, 0.9));
+}
+
+.room-host .focus-mark i:nth-child(1) {
+  left: 0;
+  top: 0;
+  border-width: 1.5px 0 0 1.5px;
+}
+
+.room-host .focus-mark i:nth-child(2) {
+  right: 0;
+  top: 0;
+  border-width: 1.5px 1.5px 0 0;
+}
+
+.room-host .focus-mark i:nth-child(3) {
+  left: 0;
+  bottom: 0;
+  border-width: 0 0 1.5px 1.5px;
+}
+
+.room-host .focus-mark i:nth-child(4) {
+  right: 0;
+  bottom: 0;
+  border-width: 0 1.5px 1.5px 0;
+}
+
+/* ── foot: quiet controls, bottom right ── */
+.room-host .foot {
+  position: absolute;
+  right: 28px;
+  bottom: 22px;
+  z-index: 11;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  transition: opacity 0.6s var(--ease-out);
+}
+
+.room-host .foot button,
+.room-host .foot a {
+  font-size: 10px;
+  padding: 6px 0;
+  opacity: 0.38;
+  transition: opacity 0.2s;
+}
+
+.room-host .foot button:hover,
+.room-host .foot a:hover,
+.room-host .foot button:focus-visible,
+.room-host .foot a:focus-visible {
+  opacity: 1;
+}
+
+/* with a sheet open the foot would sit under it, and the sound switch must stay reachable:
+   slide the foot to the sheet's left edge (desktop) or just under the top bar (narrow screens) */
+.room-host[data-sheet] .foot {
+  right: calc(28px + min(500px, 40vw) + 24px);
+}
+
+/* sound switch: the word says the state; "on" sits a little brighter than the other foot controls */
+.room-host .foot .sound-switch[aria-pressed='true'] {
+  opacity: 0.62;
+}
+
+.room-host .foot .sound-switch[aria-pressed='true']:hover,
+.room-host .foot .sound-switch[aria-pressed='true']:focus-visible {
+  opacity: 1;
+}
+
+.room-host .foot i {
+  width: 1px;
+  height: 12px;
+  background: var(--hair);
+}
+
+/* ── first-visit hint ── */
+.room-host .hint {
+  position: absolute;
+  left: 50%;
+  bottom: 30px;
+  z-index: 11;
+  transform: translateX(-50%);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--cream);
+  text-shadow: 0 1px 12px rgba(4, 9, 18, 0.9);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.9s;
+}
+
+.room-host .hint[data-on='1'] {
+  opacity: 0.9;
+}
+
+/* each half fades once the visitor has done it; the dot goes with the first */
+.room-host .hint span,
+.room-host .hint i {
+  font-style: normal;
+  transition: opacity 0.9s;
+}
+
+.room-host .hint i {
+  margin: 0 1.1em;
+  color: var(--ember);
+}
+
+.room-host .hint span[data-done],
+.room-host .hint[data-half] i {
+  opacity: 0.22;
+}
+
+.room-host[data-sheet] .hint {
+  opacity: 0;
+}
+
+/* ── the sheet: a printed page lying over the room ── */
+.room-host .sheet {
+  position: absolute;
+  top: 84px;
+  right: 28px;
+  bottom: 28px;
+  z-index: 13;
+  width: min(500px, 40vw);
+  display: flex;
+  flex-direction: column;
+  color: var(--ink);
+  background:
+    radial-gradient(120% 80% at 20% 0%, rgba(255, 255, 255, 0.5), transparent 60%),
+    linear-gradient(to bottom, var(--paper), var(--paper-2));
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.5) inset,
+    0 30px 80px -20px rgba(2, 6, 14, 0.75),
+    0 4px 14px rgba(2, 6, 14, 0.35);
+}
+
+.room-host .sheet[hidden] {
+  display: none;
+}
+
+.room-host .sheet-frame {
+  position: absolute;
+  inset: 14px;
+  border: 1px solid rgba(14, 34, 56, 0.22);
+  pointer-events: none;
+}
+
+/* + registration marks on the frame corners */
+.room-host .sheet-frame::before,
+.room-host .sheet-frame::after {
+  content: '+';
+  position: absolute;
+  font: 400 15px/1 var(--font-mono);
+  color: var(--ember);
+  background: var(--paper);
+  padding: 0 1px;
+}
+
+.room-host .sheet-frame::before {
+  top: -8px;
+  left: -6px;
+}
+
+.room-host .sheet-frame::after {
+  bottom: -8px;
+  right: -6px;
+  background: var(--paper-2);
+}
+
+.room-host .sheet-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 44px 44px 20px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(14, 34, 56, 0.3) transparent;
+}
+
+.room-host .sheet-no {
+  float: right;
+  margin: -6px 0 0 16px;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 54px;
+  line-height: 1;
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(14, 34, 56, 0.5);
+}
+
+.room-host .sheet-title {
+  margin: 0;
+  font-size: clamp(30px, 2.7vw, 44px);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  outline: none;
+}
+
+.room-host .sheet-title .echo-back {
+  -webkit-text-stroke-color: var(--ember);
+}
+
+.room-host .sheet-meta {
+  clear: both;
+  margin: 22px 0 0;
+  padding: 11px 0;
+  border-top: 1px solid rgba(14, 34, 56, 0.9);
+  border-bottom: 1px solid rgba(14, 34, 56, 0.22);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.room-host .sheet-award {
+  margin: 18px 0 0;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 19px;
+  color: #b9501f;
+}
+
+.room-host .sheet-summary {
+  margin: 20px 0 0;
+  font-family: var(--font-body);
+  font-size: 21px;
+  line-height: 1.42;
+}
+
+.room-host .sheet-summary + .sheet-summary {
+  margin-top: 14px;
+}
+
+.room-host .sheet-rows {
+  list-style: none;
+  margin: 24px 0 0;
+  padding: 0;
+  counter-reset: row;
+  border-top: 1px solid rgba(14, 34, 56, 0.22);
+}
+
+.room-host .sheet-rows li {
+  counter-increment: row;
+  display: grid;
+  grid-template-columns: 30px 1fr;
+  padding: 11px 0;
+  border-bottom: 1px solid rgba(14, 34, 56, 0.22);
+  font-family: var(--font-body);
+  font-size: 18px;
+  line-height: 1.35;
+}
+
+.room-host .sheet-rows li::before {
+  content: counter(row, decimal-leading-zero);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  padding-top: 5px;
+  color: #b9501f;
+}
+
+.room-host .sheet-facts {
+  margin: 24px 0 0;
+  border-top: 1px solid rgba(14, 34, 56, 0.22);
+}
+
+.room-host .sheet-facts div {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(14, 34, 56, 0.22);
+}
+
+.room-host .sheet-facts dt {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  padding-top: 5px;
+}
+
+.room-host .sheet-facts dd {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 18px;
+}
+
+.room-host .sheet-tags {
+  margin: 20px 0 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.9;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  opacity: 0.72;
+}
+
+.room-host .sheet-links {
+  list-style: none;
+  margin: 26px 0 0;
+  padding: 0;
+  border-top: 1px solid rgba(14, 34, 56, 0.9);
+}
+
+.room-host .sheet-links a {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 0;
+  border-bottom: 1px solid rgba(14, 34, 56, 0.22);
+  color: var(--ink);
+  text-decoration: none;
+  font-family: var(--font-display);
+  font-size: 26px;
+  transition: color 0.2s, padding 0.35s var(--ease-out);
+}
+
+.room-host .sheet-links a span {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.12em;
+  text-transform: none;
+  opacity: 0.75;
+}
+
+.room-host .sheet-links a:hover,
+.room-host .sheet-links a:focus-visible {
+  color: #b9501f;
+  padding-left: 8px;
+}
+
+.room-host .sheet-redact {
+  margin: 22px 0 0;
+  display: grid;
+  gap: 10px;
+}
+
+.room-host .sheet-redact i {
+  height: 17px;
+  background: var(--ink);
+}
+
+.room-host .sheet-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin: 0 44px;
+  padding: 16px 0 34px;
+  border-top: 1px solid rgba(14, 34, 56, 0.9);
+}
+
+.room-host .sheet-foot a,
+.room-host .sheet-foot button {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  padding: 6px 0;
+  cursor: pointer;
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+  transition: border-color 0.2s, color 0.2s;
+}
+
+.room-host .sheet-foot a::after {
+  content: ' \2197';
+  color: #b9501f;
+}
+
+.room-host .sheet-foot a:hover,
+.room-host .sheet-foot button:hover,
+.room-host .sheet-foot a:focus-visible,
+.room-host .sheet-foot button:focus-visible {
+  border-bottom-color: #b9501f;
+  color: #b9501f;
+}
+
+/* ── loader: the still, the name, one hairline ── */
+.room-host .loader {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  background: var(--theme);
+  color: var(--cream);
+  cursor: default;
+  transition: opacity 1.1s ease;
+}
+
+.room-host .loader[data-state='ready'] {
+  cursor: pointer;
+}
+
+.room-host .loader[data-state='leaving'] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.room-host .loader-still {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: brightness(0.82);
+}
+
+.room-host .loader::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(6, 13, 24, 0.9), rgba(6, 13, 24, 0.1) 46%, rgba(6, 13, 24, 0.35));
+}
+
+.room-host .loader-body {
+  position: absolute;
+  left: 28px;
+  right: 28px;
+  bottom: 30px;
+  z-index: 1;
+}
+
+.room-host .loader-name {
+  margin: 0;
+  font-size: clamp(54px, 9.4vw, 190px);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+.room-host .loader-name .echo-back {
+  -webkit-text-stroke-width: 1.5px;
+}
+
+.room-host .loader-name em {
+  font-style: italic;
+  font-weight: 500;
+  color: var(--ember);
+}
+
+.room-host .loader-rule {
+  position: relative;
+  height: 1px;
+  margin-top: 26px;
+  background: var(--hair);
+}
+
+.room-host .loader-rule i {
+  position: absolute;
+  inset: 0;
+  background: var(--ember);
+  transform-origin: left;
+  transform: scaleX(var(--p, 0));
+  transition: transform 0.5s var(--ease-out);
+}
+
+.room-host .loader-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 24px;
+  margin-top: 16px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.room-host .loader-enter,
+.room-host .loader-pages {
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: var(--cream);
+  background: none;
+  border: 0;
+  padding: 6px 0;
+  cursor: pointer;
+}
+
+.room-host .loader-enter {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 30px;
+  letter-spacing: 0;
+  text-transform: none;
+  line-height: 1;
+}
+
+.room-host .loader-enter::after {
+  content: ' \2192';
+  color: var(--ember);
+  display: inline-block;
+  margin-left: 0.25em;
+  transition: transform 0.4s var(--ease-out);
+}
+
+.room-host .loader[data-state='ready']:hover .loader-enter::after {
+  transform: translateX(8px);
+}
+
+.room-host .loader-pages {
+  opacity: 0.7;
+}
+
+.room-host .loader-pages:hover,
+.room-host .loader-pages:focus-visible {
+  opacity: 1;
+}
+
+/* while a sheet is open or the loader is up, quiet the chrome */
+.room-host[data-loading='1'] .bar,
+.room-host[data-loading='1'] .foot {
+  opacity: 0;
+  pointer-events: none;
+}
+@media (max-width: 860px) {
+.room-host .bar {
+    padding: 0 16px;
+    height: 56px;
+  }
+
+.room-host .bar-name {
+    font-size: 18px;
+  }
+
+.room-host .bar-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    top: 56px;
+    justify-content: space-between;
+    padding: 0 6px;
+  }
+
+.room-host .bar-link {
+    padding: 12px 8px;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+  }
+
+.room-host .bar-link::after {
+    left: 8px;
+    right: 8px;
+    bottom: 7px;
+  }
+
+.room-host .foot {
+    left: 16px;
+    right: 16px;
+    bottom: 12px;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 2px 12px;
+  }
+
+.room-host .foot button,
+.room-host .foot a {
+    white-space: nowrap;
+  }
+
+/* a sheet covers the screen here and the foot's words (sound / detail / sky credit) would sit over
+   the scene beside it: out of the way while a sheet is open (sound is back as soon as it closes) */
+.room-host[data-sheet] .foot {
+    display: none;
+  }
+
+.room-host .hint {
+    bottom: 96px;
+    width: calc(100% - 32px);
+    text-align: center;
+    white-space: normal;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    line-height: 1.8;
+  }
+
+.room-host .sheet {
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    max-height: 68svh;
+  }
+
+.room-host .sheet-scroll {
+    padding: 34px 30px 16px;
+  }
+
+.room-host .sheet-foot {
+    margin: 0 30px;
+    padding-bottom: 28px;
+  }
+
+.room-host .loader-body {
+    left: 16px;
+    right: 16px;
+    bottom: 20px;
+  }
+
+}
+@media (prefers-reduced-motion: reduce) {
+.room-host *,
+.room-host *::after {
+    transition-duration: 0.01ms !important;
+  }
+
+}
+
+
+
+/* ── the host: fixed behind the page content (app/layout.tsx), the canvas filling it ── */
+.room-host {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  background: var(--theme);
+  color: var(--cream);
+  font-family: var(--font-body);
+  color-scheme: dark;
+}
+.room-host[data-active='0'] {
+  visibility: hidden;
+  pointer-events: none;
+}
+.room-host[data-handoff='1'] {
+  visibility: visible;
+}
+.room-host:focus {
+  outline: none;
+}
+.room-host .room-canvas,
+.room-host .room-canvas canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+.room-host a {
+  color: var(--cream);
+}
+.room-host .room-keys {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ── the window: the portfolio's .hs-overlay gradient comes in while the camera goes through the
+   glass, so the hand-over to /home (whose hero carries the same gradient) does not snap ── */
+/* the hero photo, exactly as /home's .hs-bg lays it out; faded in over the dome at the end of the
+   fly-through so the hand-over is the same picture (RoomApp.tsx) */
+.room-host .handoff-sky {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 42%;
+  pointer-events: none;
+  opacity: 0;
+  transition-property: opacity;
+  transition-timing-function: ease-in-out;
+}
+.room-host .handoff-sky[data-on='1'] {
+  opacity: 1;
+}
+.room-host .handoff-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(15, 13, 10, 0.55) 0%, rgba(15, 13, 10, 0.15) 32%, rgba(15, 13, 10, 0.25) 60%, rgba(15, 13, 10, 0.8) 100%);
+  opacity: 0;
+  transition-property: opacity;
+  transition-timing-function: ease-in-out;
+}
+.room-host .handoff-veil[data-on='1'] {
+  opacity: 1;
+}
+.room-host[data-outside='1'] .bar,
+.room-host[data-outside='1'] .foot,
+.room-host[data-outside='1'] .hint,
+.room-host[data-outside='1'] .caption {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ── the room could not draw: one line and the way to the portfolio ── */
+.room-host .room-error {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(11, 26, 44, 0.92);
+  text-align: center;
+}
+.room-host .room-error p {
+  max-width: 30em;
+  margin: 0 0 18px;
+  font-size: 21px;
+  line-height: 1.4;
+}
+.room-host .room-error a {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--cream);
+  text-decoration: none;
+  border-bottom: 1px solid var(--ember);
+  padding: 8px 0;
+}

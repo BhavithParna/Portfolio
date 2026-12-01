@@ -67,7 +67,9 @@ def _grid(ob, step=0.10):
 
 
 def build_walls():
-    R, W = LY.ROOM, LY.WINDOW
+    """Look pass 8 (walkable room): all four walls, one welded mesh. The front wall (y = d, behind
+    the home camera) has the door opening (layout.DOOR); the right wall runs the whole depth."""
+    R, W, D = LY.ROOM, LY.WINDOW, LY.DOOR
     t = R["wall"]
     plaster = plain("plaster", WALL, roughness=0.92)
     z0, z1 = -0.01, R["h"] + 0.01
@@ -84,22 +86,31 @@ def build_walls():
     C.delete_faces(left, "-x", "-z", "+z")
     C.delete_faces(left, "-y", within=((-1, -1, -1), (0.01, 0.01, 4)))
     C.delete_faces(left, "+y", within=((-1, R["d"] - 0.01, -1), (0.01, R["d"] + 1, 4)))
-    # a stub of the right wall, so frames on the Luca side never look past the room's edge;
-    # its open end is hidden from every validated camera (camera.py)
-    right = C.box("wall_right", (t, RIGHT_STUB, z1 - z0), (R["w"], 0.0, z0), anchor="min", mat=plaster)
+    right = C.box("wall_right", (t, R["d"], z1 - z0), (R["w"], 0.0, z0), anchor="min", mat=plaster)
     C.delete_faces(right, "+x", "-z", "+z")
     C.delete_faces(right, "-y", within=((R["w"] - 1, -1, -1), (R["w"] + 1, 0.01, 4)))
-    walls = C.join([back, left, right], "walls", weld=1e-4)
+    C.delete_faces(right, "+y", within=((R["w"] - 1, R["d"] - 0.01, -1), (R["w"] + 1, R["d"] + 1, 4)))
+    front = C.box("wall_front", (R["w"], t, z1 - z0), (0.0, R["d"], z0), anchor="min", mat=plaster)
+    L = DOOR_LINING
+    dc = C.box("_door_cut", (D["x1"] - D["x0"] + 2 * L, t * 3, D["h"] + L - z0 + 0.01),
+               ((D["x0"] + D["x1"]) / 2, R["d"] + t / 2, z0 - 0.01), mat=plaster)
+    C.cut(front, dc)
+    C.delete_faces(front, "+y", "-z")
+    C.delete_faces(front, "+z", within=((-1, R["d"] - 1, z1 - 0.01), (5, R["d"] + 1, z1 + 0.01)))
+    C.delete_faces(front, "-x", within=((-1, -1, -1), (0.01, R["d"] + 1, 4)))
+    C.delete_faces(front, "+x", within=((R["w"] - 0.01, -1, -1), (R["w"] + 1, R["d"] + 1, 4)))
+    walls = C.join([back, left, right, front], "walls", weld=1e-4)
     _grid(walls)
     _wall_uv0(walls)
     walls["rb_grid"] = 1          # merged back after prop.remove_buried_faces
-    C.tag(walls, atlas=ATLAS)
+    # look pass 8: x1.1 (the ceiling and two more walls share the atlas; the walker stands close)
+    C.tag(walls, atlas=ATLAS, lm_density=1.1)
     return walls
 
 
 def _wall_uv0(ob):
-    """Look pass 7: UV0 onto the worn wallpaper image (lib/weartex.py: three strips at 376 px/m,
-    back wall along x, bench wall along y, side stub along y; z bottom to top)."""
+    """Look pass 7/8: UV0 onto the worn wallpaper image (lib/weartex.py: four strips at 376 px/m in
+    two rows: back wall and bench wall above, side wall and front wall below; z bottom to top)."""
     from lib import weartex as WT
     R = LY.ROOM
     me = ob.data
@@ -107,37 +118,58 @@ def _wall_uv0(ob):
         me.uv_layers.new(name=C.UV0)
     uv = me.uv_layers[C.UV0].data
     W_, H_ = WT.WALL_SIZE
+    rows = H_ // WT.ROW_H
     for poly in me.polygons:
         n = poly.normal
         xs = [me.vertices[v].co.x for v in poly.vertices]
+        ys = [me.vertices[v].co.y for v in poly.vertices]
         if n.x > 0.5 and max(xs) < 0.01:
             strip, ax = "left", 1
         elif n.x < -0.5 and min(xs) > R["w"] - 0.01:
             strip, ax = "right", 1
+        elif n.y < -0.5 and min(ys) > R["d"] - 0.01:
+            strip, ax = "front", 0
         else:
             strip, ax = "back", 0
-        x0, length = WT.STRIPS[strip]
+        x0, row, length = WT.STRIPS[strip]
+        v0 = (rows - 1 - row) / rows          # row 0 is the top of the image
         for li in poly.loop_indices:
             co = me.vertices[me.loops[li].vertex_index].co
             a = min(max(co[ax], 0.0), length)
-            uv[li].uv = ((x0 + a * WT.PXM) / W_, min(max((co.z - WT.Z0) / WT.ZH, 0.0), 1.0))
+            uv[li].uv = ((x0 + a * WT.PXM) / W_, v0 + min(max((co.z - WT.Z0) / WT.ZH, 0.0), 1.0) / rows)
     for i in range(len(me.materials)):
         me.materials[i] = S.wall_material()
     ob["uv0_ready"] = 1
 
 
-def build_bounce():
+# look pass 8: the door's lining (jamb boards) thickness; the wall opening is the leaf plus this
+DOOR_LINING = 0.025
+CEILING = "#cdbf9f"      # look pass 7: yellowed
+
+
+def build_ceiling(step=0.30):
+    """Look pass 8: the ceiling is exported and light-mapped (it was a bounce-only box). A grid of
+    step-sized cells facing down at z = h (cells let the unwrap cut it into bands)."""
     R = LY.ROOM
-    t = R["wall"]
-    plaster = plain("plaster", WALL, roughness=0.92)
-    ceil_m = plain("ceiling", "#cdbf9f", roughness=0.9)     # look pass 7: yellowed
-    right = _bounce_only(C.box("bounce_wall_right", (t, R["d"] + t - RIGHT_STUB, R["h"] + 0.2), (R["w"], RIGHT_STUB, -0.05),
-                               anchor="min", mat=plaster))
-    front = _bounce_only(C.box("bounce_wall_front", (R["w"] + 2 * t, t, R["h"] + 0.2), (-t, R["d"], -0.05),
-                               anchor="min", mat=plaster))
-    ceiling = _bounce_only(C.box("bounce_ceiling", (R["w"] + 2 * t, R["d"] + 2 * t, 0.12), (-t, -t, R["h"]),
-                                 anchor="min", mat=ceil_m))
-    return [right, front, ceiling]
+    nx, ny = max(1, round(R["w"] / step)), max(1, round(R["d"] / step))
+    verts = [(i * R["w"] / nx, j * R["d"] / ny, R["h"]) for j in range(ny + 1) for i in range(nx + 1)]
+    faces = [(j * (nx + 1) + i, (j + 1) * (nx + 1) + i, (j + 1) * (nx + 1) + i + 1, j * (nx + 1) + i + 1)
+             for j in range(ny) for i in range(nx)]
+    me = bpy.data.meshes.new("ceiling")
+    me.from_pydata(verts, [], faces)
+    me.update()
+    C._finish_mesh(me)
+    assert all(p.normal.z < -0.99 for p in me.polygons), "ceiling must face down"
+    me.materials.append(plain("ceiling", CEILING, roughness=0.9))
+    ob = C._link(bpy.data.objects.new("ceiling", me))
+    C.tag(ob, atlas=ATLAS, lm_density=0.4)      # smooth light, seen from 1.1 m away at least
+    ob["rb_grid"] = 1
+    return ob
+
+
+def build_bounce():
+    """Look pass 8: nothing is bounce-only any more (the walls and the ceiling are built)."""
+    return []
 
 
 def build_floor(step=0.05):
@@ -183,14 +215,22 @@ def build_skirting():
     d = 0.016
     M_left = Matrix(((1, 0, 0, 0), (0, 0, 1, d), (0, 1, 0, 0), (0, 0, 0, 1)))
     b.prism(P.skirting, pr, 0.0, R["d"] - d, M=M_left)
-    # the right-wall stub (x = w): mirrored
+    # the side wall (x = w): mirrored, the whole depth (look pass 8)
     M_right = Matrix(((-1, 0, 0, R["w"]), (0, 0, 1, d), (0, 1, 0, 0), (0, 0, 0, 1)))
-    b.prism(P.skirting, pr, 0.0, RIGHT_STUB - d, M=M_right)
+    b.prism(P.skirting, pr, 0.0, R["d"] - d, M=M_right)
+    # the front wall (y = d), either side of the door's architrave (look pass 8)
+    D = LY.DOOR
+    M_front = Matrix(((0, 0, 1, 0.0), (-1, 0, 0, R["d"]), (0, 1, 0, 0), (0, 0, 0, 1)))
+    ca0 = D["x0"] - DOOR_LINING - D["casing"]
+    ca1 = D["x1"] + DOOR_LINING + D["casing"]
+    b.prism(P.skirting, pr, d, ca0, M=M_front)
+    b.prism(P.skirting, pr, ca1, R["w"] - d, M=M_front)
     ob = b.finish("skirting", bevel=0.0015, bevel_seg=1)
     C.delete_faces(ob, "-z")
     C.delete_faces(ob, "-y", within=((-1, -1, -1), (R["w"] + 1, 0.001, 1)))
     C.delete_faces(ob, "-x", within=((-1, -1, -1), (0.001, R["d"] + 1, 1)))
     C.delete_faces(ob, "+x", within=((R["w"] - 0.001, -1, -1), (R["w"] + 1, R["d"] + 1, 1)))
+    C.delete_faces(ob, "+y", within=((-1, R["d"] - 0.001, -1), (R["w"] + 1, R["d"] + 1, 1)))
     C.tag(ob, atlas=ATLAS)
     return ob
 
@@ -368,14 +408,113 @@ def build_rug():
     for side in (-1, 1):
         _fringe(fb, side, w, d, rnd)
     fr = fb.finish("rug_fringe")
-    ob = C.join([ob, fr], "rug")
+    ob.name = ob.data.name = "rug"
     S.planar_uv0(ob, axis="z", rect=(-w / 2, -d / 2, w / 2, d / 2))
     from lib import prop as PR
-    PR.place([ob], (cx, cy, 0.0), yaw=R["yaw"])
+    PR.place([ob, fr], (cx, cy, 0.0), yaw=R["yaw"])
     C.tag(ob, atlas=ATLAS, lm_density=1.0)
     ob["albedo"] = S.RUG["size"]
-    return ob
+    # look pass 8: the fringe is its own object and the buried-face pass skips it (neither removed
+    # nor counted as cover): as cover, its comb took the floor cells under it, and a walker looking
+    # down between the tassels saw through the floor
+    C.tag(fr, atlas=ATLAS, lm_density=1.0)
+    fr["rb_skip"] = 1
+    return ob, fr
 
+
+# ----------------------------------------------------------------------------- door (look pass 8)
+DOOR_PAINT = "#a99d84"        # old satin trim paint, a shade warmer than the skirting
+DOOR_ATLAS = "furniture"
+
+
+def build_door():
+    """A closed four-panel door in the front wall (layout.DOOR): painted linings, a stop bead and an
+    architrave round the opening, an oak threshold, the leaf (stiles and rails proud of four
+    recessed panels) hinged at its x1 edge with two brass knuckles and a brass lever and keyhole
+    plate at x0, and behind the 12 mm gap under the leaf a warm strip (`door__gap_glow`, live) for
+    the hall light. Frame and leaf are light-mapped in the furniture atlas. Returns objects."""
+    from lib.geo import paint
+    R, D = LY.ROOM, LY.DOOR
+    d, t, L = R["d"], R["wall"], DOOR_LINING
+    x0, x1, h = D["x0"], D["x1"], D["h"]
+    trim = paint(DOOR_PAINT, "satin")
+    oak = paint("#5a4128", "satin")
+    f = G.Builder()
+    # linings (jambs and head) over the reveal of the wall opening, the full wall depth
+    f.boxb(trim, x0 - L, x0, d, d + t, 0.0, h + L)
+    f.boxb(trim, x1, x1 + L, d, d + t, 0.0, h + L)
+    f.boxb(trim, x0, x1, d, d + t, h, h + L)
+    # stop bead behind the leaf (the leaf closes against it): hides the edge gaps
+    yl0, yl1 = d + 0.032, d + 0.072              # leaf faces (room side, hall side)
+    f.boxb(trim, x0, x0 + 0.016, yl1, yl1 + 0.014, 0.008, h)
+    f.boxb(trim, x1 - 0.016, x1, yl1, yl1 + 0.014, 0.008, h)
+    f.boxb(trim, x0, x1, yl1, yl1 + 0.014, h - 0.016, h)
+    # architrave: flat face with a raised back band on its outer edge (like the window casing)
+    # it overlaps the lining's edge by `ov` (as fitted: the joint between lining and plaster is
+    # covered; a ray could otherwise slip between the bevelled lining and the wall into the void)
+    cw, bb, pr, ov = D["casing"], 0.014, 0.018, 0.006
+    a0, a1 = x0 - L - cw, x1 + L + cw
+    f.boxb(trim, a0, x0 - L + ov, d - pr, d, 0.0, h + L + cw)
+    f.boxb(trim, x1 + L - ov, a1, d - pr, d, 0.0, h + L + cw)
+    f.boxb(trim, x0 - L + ov, x1 + L - ov, d - pr, d, h + L - ov, h + L + cw)
+    f.boxb(trim, a0, a0 + bb, d - pr - 0.006, d, 0.0, h + L + cw)
+    f.boxb(trim, a1 - bb, a1, d - pr - 0.006, d, 0.0, h + L + cw)
+    f.boxb(trim, a0, a1, d - pr - 0.006, d, h + L + cw - bb, h + L + cw)
+    # oak threshold across the opening (the floor ends at the wall plane)
+    f.boxb(oak, x0 - L, x1 + L, d - 0.012, d + t, 0.0, 0.008)
+    frame = f.finish("door_frame", bevel=0.0015, bevel_seg=1)
+    C.delete_faces(frame, "-z")
+    C.delete_faces(frame, "+y", within=((-1, d + t - 0.001, -1), (R["w"] + 1, d + 1, 4)))
+    C.tag(frame, atlas=DOOR_ATLAS, lm_density=1.0)
+    # the buried-face pass leaves the door alone: it took the jambs' inner faces beside the leaf's
+    # 3 mm gap as a closed pocket, and a walker saw the void through the gap
+    frame["rb_skip"] = 1
+    # the leaf: stiles and rails (full thickness) round four recessed panels
+    lb = G.Builder()
+    gx, gz = 0.003, 0.020                         # side gap, gap under the leaf
+    lx0, lx1, lz0, lz1 = x0 + gx, x1 - gx, gz, h - 0.003
+    st, tr, mr, br, mu = 0.115, 0.115, 0.17, 0.21, 0.10
+    zm = 0.92                                     # bottom of the middle (lock) rail
+    xm = (lx0 + lx1) / 2
+    for (a, b, c, e) in ((lx0, lx0 + st, lz0, lz1), (lx1 - st, lx1, lz0, lz1),
+                         (lx0 + st, lx1 - st, lz1 - tr, lz1), (lx0 + st, lx1 - st, lz0, lz0 + br),
+                         (lx0 + st, lx1 - st, zm, zm + mr),
+                         (xm - mu / 2, xm + mu / 2, lz0 + br, zm), (xm - mu / 2, xm + mu / 2, zm + mr, lz1 - tr)):
+        lb.boxb(trim, a, b, yl0, yl1, c, e)
+    pz = ((lz0 + br, zm), (zm + mr, lz1 - tr))
+    px = ((lx0 + st, xm - mu / 2), (xm + mu / 2, lx1 - st))
+    for (c, e) in pz:
+        for (a, b) in px:
+            lb.boxb(trim, a - 0.002, b + 0.002, yl0 + 0.009, yl1 - 0.009, c - 0.002, e + 0.002)
+            # a small ovolo bead round the panel, in the corner against the stiles and rails
+            for (q0, q1, r0, r1) in ((a, b, c, c + 0.008), (a, b, e - 0.008, e), (a, a + 0.008, c, e), (b - 0.008, b, c, e)):
+                lb.boxb(trim, q0, q1, yl0 + 0.004, yl0 + 0.010, r0, r1)
+    brass = P.brass
+    # lever handle on a round rose, and a keyhole plate under it (room side, at the x0 edge)
+    hx, hz = lx0 + 0.062, 1.00
+    lb.cyl(brass, (hx, yl0 - 0.004, hz), 0.026, 0.008, rot=(90, 0, 0), seg=24)
+    lb.cyl(brass, (hx, yl0 - 0.026, hz), 0.009, 0.040, rot=(90, 0, 0), seg=14)
+    lb.box(brass, (hx + 0.060, yl0 - 0.050, hz), (0.130, 0.016, 0.014))
+    lb.cyl(brass, (hx + 0.122, yl0 - 0.050, hz), 0.010, 0.016, rot=(90, 0, 0), seg=14)
+    lb.box(brass, (hx, yl0 - 0.002, hz - 0.085), (0.034, 0.004, 0.064))
+    lb.box(P.black, (hx, yl0 - 0.0045, hz - 0.090), (0.008, 0.002, 0.018))
+    for zk in (0.24, 1.80):                       # hinge knuckles at the x1 edge
+        lb.cyl(brass, (lx1 + 0.001, yl0 - 0.004, zk), 0.008, 0.10, seg=12)
+    leaf = lb.finish("door", bevel=0.0015, bevel_seg=1)
+    C.delete_faces(leaf, "+y", within=((-1, yl1 - 0.001, -1), (R["w"] + 1, d + 1, 4)))
+    C.tag(leaf, atlas=DOOR_ATLAS, lm_density=1.0, prop=None)
+    leaf["rb_skip"] = 1
+    # the hall light under the door: a warm emissive strip behind the gap (live; no prop)
+    gb = G.Builder()
+    from lib.palette import mat
+    gb.boxb(mat.led("door_hall_glow", "#ffc285", strength=3.0), x0, x1, d + 0.095, d + 0.100, 0.0, 0.06)
+    glow = gb.finish("door__gap_glow")
+    C.tag(glow, live=True)
+    return [frame, leaf, glow]
+
+
+# ----------------------------------------------------------------------------- sky dome (look pass 8)
+SKY_DOME = dict(radius=10.0, centre_z=1.60, az=(-89.0, 89.0), el=(-80.0, 88.0), step=10.0, stretch_to=30.0)
 
 MOON_Z = 1.835
 CLOUD_Z = 1.47
@@ -503,7 +642,25 @@ def sky_texture():
     return tex, img, (w, h), h - 2 * T["pad_y"]
 
 
+def _dome_dir(az, el):
+    """Unit direction from the dome centre: az (degrees) from -Y toward +X, el up from horizontal."""
+    a, e = math.radians(az), math.radians(el)
+    return Vector((math.sin(a) * math.cos(e), -math.cos(a) * math.cos(e), math.sin(e)))
+
+
+def _dome_angles(p, centre):
+    d = (Vector(p) - centre).normalized()
+    return math.degrees(math.atan2(d.x, -d.y)), math.degrees(math.asin(max(-1.0, min(1.0, d.z))))
+
+
 def build_sky(home_pos):
+    """Look pass 8: the sky is a dome segment (radius SKY_DOME, centred on the window at its
+    middle height) instead of a flat plane 1.45 m out: walking up to the window gives it real
+    parallax and no reachable eye position sees an edge (it covers every direction out of the
+    window: azimuth +-89, elevation -80..88 degrees). UV0 maps the padded sky texture (room.
+    sky_texture) linearly in azimuth and elevation, the photo in the middle cell exactly where the
+    home camera saw it on the old plane (its corners are projected from home onto the dome), the
+    soft band round it stretched to the dome's edges."""
     sp = sky_plane(home_pos)
     _tex, img, (TW, TH), PH = sky_texture()
     try:
@@ -516,41 +673,84 @@ def build_sky(home_pos):
     out = nt.nodes.new("ShaderNodeOutputMaterial")
     tex = nt.nodes.new("ShaderNodeTexImage")
     tex.image = S.linear_twin(img)
-    tex.extension = "EXTEND"      # never reached: every UV on the plane is inside 0..1
+    tex.extension = "EXTEND"
     em = nt.nodes.new("ShaderNodeEmission")
     em.inputs["Strength"].default_value = SKY_STRENGTH
     nt.links.new(tex.outputs["Color"], em.inputs["Color"])
     nt.links.new(em.outputs["Emission"], out.inputs["Surface"])
     m.cycles.emission_sampling = "NONE"
     m.use_backface_culling = True
+    W = LY.WINDOW
+    SD = SKY_DOME
+    centre = Vector(((W["x0"] + W["x1"]) / 2, 0.0, SD["centre_z"]))
+    cam = Vector(home_pos)
+
+    def onto_dome(p):
+        """Where the ray from home through p (on the old plane) meets the dome."""
+        dvec = (Vector(p) - cam).normalized()
+        oc = cam - centre
+        b = oc.dot(dvec)
+        c = oc.dot(oc) - SD["radius"] ** 2
+        tt = -b + math.sqrt(b * b - c)
+        return cam + dvec * tt
+
+    zm = (sp["z0"] + sp["z1"]) / 2
+    xm = (sp["x0"] + sp["x1"]) / 2
+    az_x1 = _dome_angles(onto_dome((sp["x1"], sp["y"], zm)), centre)[0]     # picture-left edge (u = px)
+    az_x0 = _dome_angles(onto_dome((sp["x0"], sp["y"], zm)), centre)[0]     # picture-right edge
+    el_z0 = _dome_angles(onto_dome((xm, sp["y"], sp["z0"])), centre)[1]
+    el_z1 = _dome_angles(onto_dome((xm, sp["y"], sp["z1"])), centre)[1]
+    px, py = SKY_TEX["pad_x"] / TW, SKY_TEX["pad_y"] / TH
+    import numpy as _np
+    # u falls as azimuth rises (+X is picture-left from the room); v rises with elevation.
+    # The home camera sees the photo through the window between az_home_lo and az_home_hi; that
+    # stretch is mapped exactly as the old plane showed it. The photo's part picture-left of it is
+    # stretched out to SD["stretch_to"] degrees, so looking straight out of the window (azimuth
+    # about 0) still meets the photo's clouds rather than the soft band round it
+    u_lin = lambda az: px + (az_x1 - az) / (az_x1 - az_x0) * (1.0 - 2 * px)
+    home_az = [_dome_angles(onto_dome(cam + (Vector((xw, 0.0, zw)) - cam) * 1.0), centre)[0]
+               for xw in (W["x0"], W["x1"]) for zw in (W["z0"], W["z1"])]
+    az_keep = max(home_az) + 4.0                 # + orbit and lean margin
+    if az_x0 < az_keep < az_x1:
+        pts = [(SD["az"][1], 0.0), (SD["stretch_to"], px), (az_keep, u_lin(az_keep)), (az_x0, 1.0 - px), (SD["az"][0], 1.0)]
+    else:
+        pts = [(SD["az"][1], 0.0), (az_x1, px), (az_x0, 1.0 - px), (SD["az"][0], 1.0)]
+    u_of = lambda az: float(_np.interp(-az, [-a for a, _u in pts], [u for _a, u in pts]))
+    v_of = lambda el: float(__import__("numpy").interp(el, [SD["el"][0], el_z0, el_z1, SD["el"][1]], [0.0, py, 1.0 - py, 1.0]))
+    # grid lines: regular steps plus the photo's own edges (so the middle cell is exact)
+    def lines(lo, hi, extra):
+        vals = set(round(lo + k * SD["step"], 4) for k in range(int((hi - lo) / SD["step"]) + 1))
+        vals |= {round(v, 4) for v in extra} | {lo, hi}
+        return sorted(vals)
+    azs = lines(SD["az"][0], SD["az"][1], [a for a, _u in pts] + [(az_x0 + az_x1) / 2])
+    els = lines(SD["el"][0], SD["el"][1], (el_z0, el_z1, (el_z0 + el_z1) / 2))
+    verts, uvv = [], []
+    for el in els:
+        for az in azs:
+            verts.append(tuple(centre + _dome_dir(az, el) * SD["radius"]))
+            uvv.append((u_of(az), v_of(el)))
+    na = len(azs)
+    faces = [(j * na + i, j * na + i + 1, (j + 1) * na + i + 1, (j + 1) * na + i) for j in range(len(els) - 1) for i in range(na - 1)]
     me = bpy.data.meshes.new("sky_backdrop")
-    x0, x1, z0, z1, y = sp["x0"], sp["x1"], sp["z0"], sp["z1"], sp["y"]
-    # the photo spans (x0..x1, z0..z1); the plane runs well past it so that every camera pose
-    # the engine allows sees sky through the window. 3 x 3 grid: the middle cell is the photo, the
-    # outer ring maps onto the texture's padding band (sky_texture)
-    mx, mz = 3.0, 1.6
-    px, py = SKY_TEX["pad_x"] / TW, SKY_TEX["pad_y"] / TH          # band widths in UV
-    # seen from the room (looking -Y) picture-right is -X, so u runs from x1 + mx down to x0 - mx
-    xs = [(x1 + mx, 0.0), (x1, px), (x0, 1.0 - px), (x0 - mx, 1.0)]
-    zs = [(z0 - mz, 0.0), (z0, py), (z1, 1.0 - py), (z1 + mz, 1.0)]
-    verts = [(xv, y, zv) for (zv, _) in zs for (xv, _) in xs]
-    faces = [(j * 4 + i, j * 4 + i + 1, (j + 1) * 4 + i + 1, (j + 1) * 4 + i) for j in range(3) for i in range(3)]
     me.from_pydata(verts, [], faces)
     me.update()
-    uvv = [(u, v) for (_, v) in zs for (_, u) in xs]
     uv = me.uv_layers.new(name=C.UV0)
     for li, lp in enumerate(me.loops):
         uv.data[li].uv = uvv[lp.vertex_index]
     me.materials.append(m)
     ob = C._link(bpy.data.objects.new("sky_backdrop", me))
-    if ob.data.polygons[0].normal.y < 0:      # must face +Y (into the room)
-        ob.data.flip_normals()
-    assert all(p.normal.y > 0 for p in ob.data.polygons), "sky backdrop cells must face the room"
+    # every cell must face the dome's centre (into the room)
+    flip = sum(1 for p in me.polygons if p.normal.dot(centre - p.center) < 0) > len(me.polygons) / 2
+    if flip:
+        me.flip_normals()
+    assert all(p.normal.dot(centre - p.center) > 0 for p in me.polygons), "sky dome cells must face the room"
     C.tag(ob, live=True)
-    # the window area light lights the room; the photo is for the camera and reflections
     ob.visible_diffuse = False
     ob.visible_shadow = False
     ob["sky_strength"] = SKY_STRENGTH
+    sp = dict(sp, dome=dict(SD, centre=tuple(centre), az_photo=(az_x0, az_x1), el_photo=(el_z0, el_z1)))
+    C.log(f"sky dome r {SD['radius']} m: photo at azimuth {az_x0:.1f}..{az_x1:.1f} (home sees up to {az_keep:.1f}; "
+          f"stretched to {SD['stretch_to']}), elevation {el_z0:.1f}..{el_z1:.1f} deg; {len(faces)} cells")
     return ob, sp
 
 
@@ -564,12 +764,15 @@ def export_material_for_sky(ob):
 
 def build(home_pos):
     walls = build_walls()
+    ceiling = build_ceiling()
+    door_frame, door, door_glow = build_door()
     floor = build_floor()
     skirting = build_skirting()
     window, glass = build_window()
     blind, roller = build_blind()
-    rug = build_rug()
+    rug, rug_fringe = build_rug()
     sky, sp = build_sky(home_pos)
     bounce = build_bounce()
-    return dict(walls=walls, floor=floor, skirting=skirting, window=window, window_glass=glass, blind=blind,
-                blind_roller=roller, rug=rug, sky_backdrop=sky, bounce=bounce, sky_plane=sp)
+    return dict(walls=walls, ceiling=ceiling, floor=floor, skirting=skirting, window=window, window_glass=glass,
+                blind=blind, blind_roller=roller, rug=rug, rug_fringe=rug_fringe, sky_backdrop=sky, bounce=bounce, door_frame=door_frame,
+                door=door, door__gap_glow=door_glow, sky_plane=sp)

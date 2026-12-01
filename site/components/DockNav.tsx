@@ -19,8 +19,8 @@ import { setScene, useScene, type Scene } from "@/lib/sceneStore";
 
   Scene links swap the home stage (navigating home first if needed); the
   workshop link is a page link. The home stage lives at /home: "/" is the 3D
-  room (a static app under public/room-app, see next.config.ts), so "The
-  room" is a plain document link, not a client-side route.
+  room (components/room, mounted in the root layout), reached with a
+  client-side link; the bar is not drawn there (the room has its own).
 
   Phones: the wordmark and call cell drop out and the five links share the
   bar edge to edge, so each one is a full-height tap target with no dead
@@ -101,6 +101,8 @@ export default function DockNav() {
     if (pathname !== HOME) router.push(HOME);
   };
 
+  if (pathname === "/") return null;
+
   return (
     <motion.header
       className="nav-wrap"
@@ -115,12 +117,12 @@ export default function DockNav() {
       </button>
 
       <nav className="nav-links" aria-label="Site navigation">
-        {/* back to the 3D room: a full page load of the static app at "/" */}
-        <a href="/" className="nav-link nav-room" data-active={false}>
+        {/* back into the 3D room: a client-side route; the room is still mounted and comes back in */}
+        <Link href="/" className="nav-link nav-room" data-active={false}>
           <span className="nav-label">
             <span className="nav-room-the">The&nbsp;</span>room
           </span>
-        </a>
+        </Link>
         {ITEMS.map((item) => {
           const active = item.scene ? pathname === HOME && scene === item.scene : pathname.startsWith(item.href ?? "~");
           // The label carries the marker, so the marker stays as wide as the

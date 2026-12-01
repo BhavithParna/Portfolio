@@ -69,6 +69,32 @@ FONTS = {
     "mono_m": "/usr/share/fonts/jetbrains-mono-fonts/JetBrainsMono-Medium.otf",
     "mono_sb": "/usr/share/fonts/jetbrains-mono-fonts/JetBrainsMono-SemiBold.otf",
 }
+# Where the Fedora faces are missing (macOS): the same Noto Serif and JetBrains Mono from the
+# @fontsource npm packages in .work/tools (README: toolchain), and for P052 the face it clones,
+# the system's Palatino (index into the .ttc). (path, ttc index)
+_FS = Path(__file__).resolve().parents[2] / ".work" / "tools" / "node_modules" / "@fontsource"
+FONT_FALLBACKS = {
+    "display": [("/System/Library/Fonts/Palatino.ttc", 0)],
+    "display_i": [("/System/Library/Fonts/Palatino.ttc", 1)],
+    "display_bi": [("/System/Library/Fonts/Palatino.ttc", 3)],
+    "serif": [(str(_FS / "noto-serif/files/noto-serif-latin-400-normal.woff"), 0)],
+    "serif_sb": [(str(_FS / "noto-serif/files/noto-serif-latin-600-normal.woff"), 0)],
+    "serif_i": [(str(_FS / "noto-serif/files/noto-serif-latin-400-italic.woff"), 0)],
+    "mono": [(str(_FS / "jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff"), 0)],
+    "mono_m": [(str(_FS / "jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff"), 0)],
+    "mono_sb": [(str(_FS / "jetbrains-mono/files/jetbrains-mono-latin-600-normal.woff"), 0)],
+}
+
+
+def font_file(key):
+    """(path, ttc index) of a type face: the Fedora file if present, else the fallback."""
+    if Path(FONTS[key]).exists():
+        return FONTS[key], 0
+    for path, idx in FONT_FALLBACKS.get(key, ()):
+        if Path(path).exists():
+            return path, idx
+    raise FileNotFoundError(f"font {key!r}: none of {FONTS[key]}, {FONT_FALLBACKS.get(key)} exists "
+                            "(macOS: cd .work/tools && npm install @fontsource/noto-serif@5 @fontsource/jetbrains-mono@5)")
 
 
 class _Page:
@@ -87,7 +113,8 @@ class _Page:
     def font(self, key, size_mm):
         px = max(4, round(size_mm * self.k))
         if (key, px) not in self._f:
-            self._f[(key, px)] = self.ImageFont.truetype(FONTS[key], px)      # a missing face fails loudly
+            path, idx = font_file(key)
+            self._f[(key, px)] = self.ImageFont.truetype(path, px, index=idx)      # a missing face fails loudly
         return self._f[(key, px)]
 
     def width(self, s, f, track_mm=0.0):

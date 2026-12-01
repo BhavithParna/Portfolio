@@ -77,7 +77,7 @@ def _jpgs(pngs, out_dir):
         "w, h = ims[0].size; sh = Image.new('RGB', (w * 2, h * 2), (40, 40, 40))\n"
         "for i, im in enumerate(ims): sh.paste(im, ((i % 2) * w, (i // 2) * h))\n"
         "sh.resize((w, h), Image.LANCZOS).save(f'{out}/sheet.jpg', quality=88)\n")
-    subprocess.run(["/usr/bin/python3", "-P", "-c", code, str(out_dir)] + [str(p) for p in pngs], check=True)
+    subprocess.run([C.helper_python(), "-P", "-c", code, str(out_dir)] + [str(p) for p in pngs], check=True)
 
 
 def run(spec, build, *, views=True, size=900, samples=24):

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 
 /*
@@ -33,14 +33,16 @@ const slot = (i: number) => {
 
 export default function CoffeeCounter() {
   const [count, setCount] = useState<number | null>(null);
-  const initialBeans = useRef<number | null>(null);
+  const [initialBeans, setInitialBeans] = useState<number | null>(null);
   const reduced = useReducedMotion();
 
   useEffect(() => {
     const tick = () => {
       const now = new Date();
       const midnightUTC = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
-      setCount(Math.floor((Date.now() - midnightUTC) * CUPS_PER_MS));
+      const c = Math.floor((Date.now() - midnightUTC) * CUPS_PER_MS);
+      setCount(c);
+      setInitialBeans((v) => v ?? Math.floor(c / CUPS_PER_BEAN));
     };
     tick();
     const id = setInterval(tick, 90); // ~2,300 cups per tick — fun to watch
@@ -48,7 +50,6 @@ export default function CoffeeCounter() {
   }, []);
 
   const beans = count === null ? 0 : Math.floor(count / CUPS_PER_BEAN);
-  if (count !== null && initialBeans.current === null) initialBeans.current = beans;
 
   return (
     <div
@@ -77,7 +78,7 @@ export default function CoffeeCounter() {
         <g clipPath="url(#ab-cup-clip)">
           {Array.from({ length: beans }, (_, i) => {
             const s = slot(i);
-            const initialWave = initialBeans.current !== null && i < initialBeans.current;
+            const initialWave = initialBeans !== null && i < initialBeans;
             return (
               <motion.g
                 key={i}

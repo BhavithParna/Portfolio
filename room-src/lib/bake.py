@@ -46,25 +46,24 @@ def _scene():
 
 
 def _system_python():
-    for p in ("/usr/bin/python3", shutil.which("python3")):
-        if p and Path(p).exists():
-            return p
-    raise RuntimeError("system python3 (with PIL) not found; needed to encode AVIF/WebP")
+    return C.helper_python()
 
 
 def _peak_rss_mb():
-    return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0
+    import sys
+    rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss      # KiB on Linux, bytes on macOS
+    return rss / (1024.0 * 1024.0) if sys.platform == "darwin" else rss / 1024.0
 
 
 # ----------------------------------------------------------------------------- device
 
 def setup_cycles(samples=256, *, device="AUTO"):
-    """Cycles on the best GPU backend: OPTIX, then CUDA, then HIP; CPU with a warning.
-    Returns the backend used."""
+    """Cycles on the best GPU backend: OPTIX, then CUDA, then HIP, then METAL (macOS); CPU with
+    a warning. Returns the backend used."""
     s = _scene()
     s.render.engine = "CYCLES"
     prefs = bpy.context.preferences.addons["cycles"].preferences
-    order = ["OPTIX", "CUDA", "HIP"] if device == "AUTO" else [device]
+    order = ["OPTIX", "CUDA", "HIP", "METAL"] if device == "AUTO" else [device]
     chosen = "CPU"
     for kind in order:
         if kind == "CPU":
@@ -87,7 +86,7 @@ def setup_cycles(samples=256, *, device="AUTO"):
             pass
         s.cycles.device = "CPU"
         if device != "CPU":
-            print("WARNING: no OPTIX/CUDA/HIP GPU available to this Blender build; Cycles falls back to CPU "
+            print("WARNING: no OPTIX/CUDA/HIP/METAL GPU available to this Blender build; Cycles falls back to CPU "
                   "(Fedora's /usr/bin/blender ships without CUDA/OptiX kernels).", flush=True)
     else:
         s.cycles.device = "GPU"
@@ -787,12 +786,15 @@ def _seam_pairs(objs, size, min_depth=1.5):
     return np.array(out, np.float64).reshape(-1, 4)
 
 
-def bake_lightmap(atlas, state="on", *, samples=256, denoise=True, stitch=True, out_dir=None):
+def bake_lightmap(atlas, state="on", *, samples=256, denoise=True, stitch=True, out_dir=None, adaptive=None,
+                  adaptive_min=0):
     """Bake lighting only (direct + indirect diffuse, no albedo) for every mesh in `atlas`
     with the lights and emitters of light state `state`. Writes .work/bake/<atlas>.<state>.exr
     (denoised and filled) and .npz. Call unwrap_lightmap first.
     stitch: least-squares seam stitching (lmcodec.stitch) so the light map interpolates to the
-    same value on both sides of every smooth UV2 seam (C.lightmap_seams)."""
+    same value on both sides of every smooth UV2 seam (C.lightmap_seams).
+    adaptive: None (every texel gets every sample, the default) or a noise threshold for Cycles'
+    adaptive sampling, with adaptive_min samples per texel at least (0 = Cycles' automatic)."""
     s = _scene()
     sizes = s.get(_SIZES, {})
     if atlas not in sizes:
@@ -832,7 +834,10 @@ def bake_lightmap(atlas, state="on", *, samples=256, denoise=True, stitch=True, 
         if dev == "CPU" and device != "CPU":
             setup_cycles(samples, device="CPU")
         s.cycles.samples = int(samples)
-        s.cycles.use_adaptive_sampling = False
+        s.cycles.use_adaptive_sampling = adaptive is not None
+        if adaptive is not None:
+            s.cycles.adaptive_threshold = float(adaptive)
+            s.cycles.adaptive_min_samples = int(adaptive_min)
         if tile:
             s.cycles.use_auto_tile, s.cycles.tile_size = True, tile
         img = bpy.data.images.new(f"_lm_{atlas}_{state}", size, size, alpha=True, float_buffer=True)

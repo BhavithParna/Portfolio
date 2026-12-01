@@ -1,12 +1,11 @@
-// @ts-nocheck
 /* eslint-disable */
 "use client";
 
 /*
   LiquidEther — GPU fluid-simulation backdrop from React Bits (three.js).
   Vendored verbatim from the upstream source (dynamic WebGL classes), adapted
-  only to TSX: "use client", the CSS lives in globals.css (.liquid-ether-container),
-  and type/lint checking is disabled for this third-party file. Used as the
+  only to JSX: "use client", the CSS lives in globals.css (.liquid-ether-container),
+  and lint checking is disabled for this third-party file. Used as the
   animated backdrop of the About poster's teal band.
 */
 
