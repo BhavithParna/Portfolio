@@ -9,7 +9,8 @@ import "./luca-wall.css";
   LucaWall — every photo of Luca as one flat wall that covers the whole
   screen and never ends. Drag it anywhere (it glides and settles), or use
   the wheel / trackpad; left alone it drifts. Click a photo to open it full
-  size; arrow keys step through, Esc closes.
+  size; arrow keys step through, Esc closes. On touch: tap to open, swipe
+  sideways to step, tap outside the photo (or ×) to close.
 
   It has depth: the wall curves around the viewer, leans toward the cursor
   and into a throw, and sinks back while held.
@@ -34,6 +35,8 @@ export default function LucaWall() {
   const geo = useRef({ colW: 200, colH: new Array<number>(COLS).fill(1), wallW: 1, vw: 1, vh: 1 });
   const m = useRef({ x: 0, y: 0, vx: 0, vy: 0, drag: false, moved: 0, px: 0, py: 0, pt: 0, idle: 0, dirty: true });
   const openRef = useRef(false);
+  const swipe = useRef<{ x: number; y: number } | null>(null);
+  const swiped = useRef(false);
   const [ready, setReady] = useState(false);
   const [open, setOpen] = useState<{ i: number; rect: DOMRect } | null>(null);
   const [vp, setVp] = useState({ w: 1280, h: 800 });
@@ -227,7 +230,10 @@ export default function LucaWall() {
         <h1>Luca</h1>
         <p>the greatest dog to ever exist</p>
       </header>
-      <p className="lw-hint" aria-hidden="true">drag anywhere · click a photo</p>
+      <p className="lw-hint" aria-hidden="true">
+        <span className="lw-hint-fine">drag anywhere · click a photo</span>
+        <span className="lw-hint-touch">drag anywhere · tap a photo</span>
+      </p>
 
       <AnimatePresence>
         {open && (
@@ -238,8 +244,26 @@ export default function LucaWall() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.3 }}
-            onClick={() => setOpen(null)}
-            onPointerDown={(e) => e.stopPropagation()}
+            onClick={() => {
+              if (swiped.current) { swiped.current = false; return; }
+              setOpen(null);
+            }}
+            onPointerDown={(e) => {
+              e.stopPropagation();
+              swiped.current = false;
+              swipe.current = { x: e.clientX, y: e.clientY };
+            }}
+            onPointerUp={(e) => {
+              // a sideways swipe steps through the photos (touch has no arrow keys)
+              const s0 = swipe.current;
+              swipe.current = null;
+              if (!s0) return;
+              const dx = e.clientX - s0.x, dy = e.clientY - s0.y;
+              if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+                swiped.current = true;
+                step(dx < 0 ? 1 : -1);
+              }
+            }}
           >
             <motion.figure
               className="lw-photo"

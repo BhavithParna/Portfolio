@@ -1172,3 +1172,54 @@ Each entry records the date, a summary of the change, and the files affected.
   rows (ember fill on hover, the dog photo follows the cursor on the playlists row; notes in
   Playfair italic instead of handwriting, no heading), and the four-link strip (no "say hi.").
   Motion for these is GSAP (`quickTo` for the follow card).
+
+### 2026-11-17 — Phone pass, Library rebuilt in the site language, About motion
+- **What:**
+  - Library: rebuilt as a night-navy bookcase (Playfair title with outline echo, mono caps
+    spine labels, shelf names on the plank edge, catalogue card instead of the taped
+    handwriting note). Styles moved out of inline props into `library.css` (`lb-*`).
+    Books scale per breakpoint; shelves swipe with snap and edge fades. GSAP entrance.
+    Book behaviour (ScreamGate, Luca link, quote books, kitchen pile) unchanged.
+  - About: phone layout recomposed (opening poster, reel pacing, full-bleed ASCII
+    portrait, inline playlist photo), headings moved to Playfair, per-section scroll
+    motion, touch equivalents for the hover effects, canvases idle when off-screen.
+  - Phone fixes elsewhere: Workshop heading no longer overlaps the first poster and the
+    poster stack follows the finger; nav links are full-height tap targets that fit at
+    320px; Contact effects work on press; intro words wrap; /luca centre photos are
+    tappable again; gates and /mirror have tap controls; hydration errors on "/" fixed.
+  - Cleanup: removed dead `.lib-*` / unused `.sb-*` rules from `globals.css`; dropped
+    Caveat, Pacifico and Reenie Beanie from the font link; scene container is `<main>`.
+- **Why:** owner asked for phone functionality fixed, livelier About, and a Library that
+  matches Home/About/Contact.
+- **Files:** `components/sections/Library.tsx`, `components/sections/library.css` (new),
+  `components/sections/About.tsx`, `about.css`, `Contact.tsx`, `contact.css`,
+  `app/globals.css`, `app/layout.tsx`, `app/page.tsx`, `app/projects/*`,
+  `app/projects/layout.tsx` (new), `components/DockNav.tsx`, `ProjectPosters.tsx`,
+  `DuskIntro.tsx`, `ScreamGate.tsx`, `LucaWall.tsx`, `Balatro.tsx`, `BackLink.tsx`,
+  `app/stare/page.tsx`, `app/mirror/page.tsx` and their CSS.
+- **Open:** `/bhavith-parna-cv.pdf` is linked from About and Contact but is not in
+  `public/` (404). No `viewport-fit=cover`, so safe-area insets resolve to 0.
+
+### 2026-11-17 — Library: walnut case, one viewport
+- Bhavith rejected the all-navy Library ("too much blue", didn't fit one page, shelves half
+  empty). Now: walnut bookcase with an amber lamp on the navy room (the Hero's two colours).
+  On wide screens the title stands in a left column and the scene fits one viewport; the bay
+  is a size container, so books take their height from it and flex to fill the shelf. Luca
+  and Something to Stare At (the two books with real pages) stand cover-out. Thin spines drop
+  their mono sub-line. Phone/tablet keep the stacked, swipeable shelves in the new materials.
+- Gotcha: the entrance tween must not `clearProps: "all"` on `.lb-slot`; its inline style
+  carries the book's size and cloth variables.
+- **Files:** `components/sections/Library.tsx`, `components/sections/library.css`.
+
+### 2026-11-17 — Library: uniform books, no quote cards, Backrooms levels
+- Cover-out books removed; every book keeps its natural width and stands from the left
+  (no stretching to fill, so there is room to add books; a crowded shelf slims them).
+- Quote cards removed. Books without a page now drop into the Backrooms like the rest.
+- `LiminalSpace` has eight rooms, each named after a Backrooms wiki level (`LEVELS` in
+  `ScreamGate.tsx`): 0 Threshold, 2 Abandoned Utility Halls (new), 5 Terror Hotel,
+  6 Lights Out (new), 34 Sewer System, 35 An Empty Car Park, 37 Sublimity, and
+  6.2 The Neon Maze (new), which only the BrainEngine book opens. Levels are dealt like a
+  shuffled deck from the click handler (`nextLevel()`), so clicks don't repeat a level
+  until all seven have come up.
+- **Files:** `components/sections/Library.tsx`, `library.css`, `components/LiminalSpace.tsx`,
+  `components/ScreamGate.tsx`.

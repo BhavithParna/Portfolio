@@ -7,6 +7,9 @@
   background: #0b1a2c;
   overflow: hidden;
   color: #f4ecd8;
+  /* the scroll lock: no pan, pinch or pull-to-refresh starts on the overlay */
+  touch-action: none;
+  overscroll-behavior: contain;
 }
 
 /* the ember seam at the centre line */
@@ -52,7 +55,7 @@
 .dk-ember { color: #e8763f; }
 .dk-f-serif { font-family: 'Playfair Display', serif; font-style: italic; font-weight: 600; font-size: clamp(2rem, 6vw, 5.6rem); letter-spacing: -0.01em; }
 .dk-f-mono  { font-family: 'JetBrains Mono', monospace; font-weight: 500; font-size: clamp(0.9rem, 2.2vw, 1.6rem); letter-spacing: 0.32em; text-transform: uppercase; }
-.dk-f-hand  { font-family: 'Caveat', cursive; font-weight: 600; font-size: clamp(2.4rem, 7vw, 6.4rem); }
+.dk-f-roman { font-family: 'Playfair Display', serif; font-weight: 700; font-size: clamp(2.1rem, 6.4vw, 5.8rem); letter-spacing: 0.01em; }
 .dk-f-anton { font-family: 'Anton', 'Inter', sans-serif; font-size: clamp(2.4rem, 7.5vw, 7rem); letter-spacing: 0.06em; text-transform: uppercase; }
 .dk-f-sans  { font-family: 'Inter', sans-serif; font-weight: 700; font-size: clamp(1.1rem, 3vw, 2.4rem); letter-spacing: 0.22em; text-transform: uppercase; }
 
@@ -98,7 +101,9 @@
 }
 
 .dk-skip {
-  position: absolute; bottom: 1.75rem; right: 1.75rem; z-index: 2;
+  position: absolute; z-index: 2;
+  bottom: max(1.75rem, calc(env(safe-area-inset-bottom, 0px) + 0.75rem));
+  right: max(1.75rem, calc(env(safe-area-inset-right, 0px) + 0.75rem));
   min-width: 44px; min-height: 44px;
   font-family: 'JetBrains Mono', monospace;
   font-size: 0.62rem; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase;
@@ -108,8 +113,15 @@
   border-radius: 999px; padding: 0.55rem 1.1rem; cursor: pointer;
   transition: color 0.25s ease, border-color 0.25s ease;
 }
-.dk-skip:hover, .dk-skip:focus-visible { color: #f4ecd8; border-color: rgba(232,118,63,0.85); outline: none; }
+.dk-skip:focus-visible, .dk-skip:active { color: #f4ecd8; border-color: rgba(232,118,63,0.85); outline: none; }
+@media (hover: hover) {
+  .dk-skip:hover { color: #f4ecd8; border-color: rgba(232,118,63,0.85); }
+}
 
 @media (max-width: 600px) {
   .dk-seam { left: 3vw; right: 3vw; }
+  /* "Brain–Computer Interfaces" is ~390px set in one line, wider than any
+     phone; let a long word break onto two balanced lines instead of being
+     cut off at both edges of the slit */
+  .dk-word { white-space: normal; text-wrap: balance; max-width: 100%; line-height: 1.05; }
 }

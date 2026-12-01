@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import AnimatedBackground from "@/components/AnimatedBackground";
 import DuskIntro from "@/components/DuskIntro";
@@ -9,18 +9,30 @@ export const metadata: Metadata = {
   description: "Portfolio of Bhavith Parna — Biomedical Engineer, neurotech researcher, and hardware builder from Hyderabad.",
 };
 
+/* width/initial-scale come from Next's default viewport tag; zoom stays
+   allowed. The theme colour tints a phone's browser bar to match the night
+   nav (the Workshop's own layout swaps in its paper colour). */
+export const viewport: Viewport = {
+  themeColor: "#0b1a2c",
+};
+
 const FONTS =
-  "https://fonts.googleapis.com/css2?family=Anton&family=Caveat:wght@500;600;700&family=EB+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Inter:wght@300;400;500;600;700;800;900&family=Reenie+Beanie&family=JetBrains+Mono:wght@400;500;700&family=Pacifico&family=Playfair+Display:ital,wght@0,600;0,700;0,900;1,500;1,600;1,700&family=Special+Elite&display=swap";
+  "https://fonts.googleapis.com/css2?family=Anton&family=EB+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&family=Playfair+Display:ital,wght@0,600;0,700;0,900;1,500;1,600;1,700&family=Special+Elite&display=swap";
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className="h-full">
+    // data-scroll-behavior: Next 16 only resets the CSS smooth scroll for route
+    // changes when asked to, so a new page starts at the top instantly
+    <html lang="en" className="h-full" data-scroll-behavior="smooth">
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link rel="stylesheet" href={FONTS} />
       </head>
-      <body className="min-h-full flex flex-col antialiased" style={{ position: "relative" }}>
+      {/* `relative` as a class, not an inline style: GSAP's ScrollTrigger pokes
+          body.style while it registers (before hydration), which rewrote a
+          server style attribute and tripped React's hydration warning. */}
+      <body className="relative min-h-full flex flex-col antialiased">
         <DuskIntro />
         <AnimatedBackground />
         <div style={{ position: "relative", zIndex: 1 }}>

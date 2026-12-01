@@ -19,6 +19,8 @@ import type { HandLandmarker } from "@mediapipe/tasks-vision";
     fingertip erases it (destination-out), revealing the mirror beneath.
 
   Keys:  [space] re-fog fully   ·   [c] clear all fog
+  (the same two are buttons in the hint bar, for touch; the site's top bar
+  stays above this page, so there is always a way out)
 */
 
 const FROST = "rgba(214, 222, 226,"; // frosty white-blue, alpha appended
@@ -34,6 +36,19 @@ const DETECT_INTERVAL = 33; // ms between hand detections (frees frames to inter
 const PEN_EASE = 0.32;      // 0..1 — how fast the drawn pen chases the target each frame
 
 type Pt = { x: number; y: number };
+
+const MIRROR_BTN: React.CSSProperties = {
+  minHeight: 44,
+  padding: "0 0.9rem",
+  borderRadius: 999,
+  border: "1px solid rgba(237,232,223,0.25)",
+  background: "rgba(13,10,8,0.35)",
+  color: "inherit",
+  font: "inherit",
+  letterSpacing: "inherit",
+  textTransform: "inherit",
+  cursor: "pointer",
+};
 
 function rms(buf: Uint8Array) {
   let s = 0;
@@ -152,8 +167,10 @@ export default function MirrorPage() {
     ctx.globalCompositeOperation = "source-over";
   }, []);
 
-  const loop = useCallback(() => {
-    rafRef.current = requestAnimationFrame(loop);
+  // a named function expression, so each frame re-queues itself without
+  // reading `loop` before its declaration finishes
+  const loop = useCallback(function frame() {
+    rafRef.current = requestAnimationFrame(frame);
     const c = canvasRef.current;
     const v = videoRef.current;
     if (!c || !v || v.readyState < 2) return;
@@ -291,34 +308,42 @@ export default function MirrorPage() {
     }
   }, [loop, sizeCanvas]);
 
-  // Keyboard: refog / clear
+  // Re-fog / clear: keys, or the buttons in the hint bar
+  const refog = useCallback(() => {
+    const ctx = canvasRef.current?.getContext("2d");
+    if (!ctx) return;
+    // Light, translucent veil — a frosted bathroom mirror you can still
+    // see a blurred reflection through, not a solid white-out. Clear first
+    // so repeated taps don't stack to opaque.
+    ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    paintFrost(ctx, 0.58);
+  }, [paintFrost]);
+  const clearFog = useCallback(() => {
+    canvasRef.current?.getContext("2d")?.clearRect(0, 0, window.innerWidth, window.innerHeight);
+  }, []);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const c = canvasRef.current;
-      const ctx = c?.getContext("2d");
-      if (!ctx) return;
+      if ((e.target as HTMLElement | null)?.closest?.("button, a")) return; // let Space press a focused button
       if (e.code === "Space") {
         e.preventDefault();
-        // Light, translucent veil — a frosted bathroom mirror you can still
-        // see a blurred reflection through, not a solid white-out. Clear first
-        // so repeated taps don't stack to opaque.
-        ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
-        paintFrost(ctx, 0.58);
+        refog();
       } else if (e.key.toLowerCase() === "c") {
-        ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+        clearFog();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [paintFrost]);
+  }, [refog, clearFog]);
 
   useEffect(() => {
     const onResize = () => sizeCanvas();
     window.addEventListener("resize", onResize);
+    // the <video> is always rendered; its stream is read at cleanup, so the
+    // camera is released whenever it was started
+    const v = videoRef.current;
     return () => {
       window.removeEventListener("resize", onResize);
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
-      const v = videoRef.current;
       (v?.srcObject as MediaStream | null)?.getTracks().forEach((t) => t.stop());
     };
   }, [sizeCanvas]);
@@ -410,8 +435,16 @@ export default function MirrorPage() {
           style={{
             position: "absolute",
             left: "50%",
-            bottom: "1.5rem",
+            bottom: "calc(1.5rem + env(safe-area-inset-bottom, 0px))",
             transform: "translateX(-50%)",
+            width: "max-content",
+            maxWidth: "calc(100% - 1.5rem)",
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: "0.25rem 0.75rem",
+            textAlign: "center",
             color: "rgba(237,232,223,0.85)",
             fontFamily: "Inter, sans-serif",
             fontSize: "0.7rem",
@@ -419,14 +452,23 @@ export default function MirrorPage() {
             textTransform: "uppercase",
             background: "rgba(13,10,8,0.4)",
             border: "1px solid rgba(237,232,223,0.18)",
-            borderRadius: 999,
-            padding: "0.5rem 1rem",
+            borderRadius: 22,
+            padding: "0.25rem 0.5rem 0.25rem 1rem",
             backdropFilter: "blur(4px)",
-            whiteSpace: "nowrap",
           }}
         >
-          blow to fog · pinch thumb + index to write · [space] re-fog · [c] clear
-          {handOn ? " · ✋ tracked" : " · no hand"}
+          <span>
+            blow to fog · pinch thumb + index to write
+            {handOn ? " · ✋ tracked" : " · no hand"}
+          </span>
+          <span style={{ display: "inline-flex", gap: "0.25rem" }}>
+            <button type="button" onClick={refog} style={MIRROR_BTN} aria-keyshortcuts="Space">
+              re-fog <kbd style={{ opacity: 0.55, fontFamily: "inherit" }}>space</kbd>
+            </button>
+            <button type="button" onClick={clearFog} style={MIRROR_BTN} aria-keyshortcuts="C">
+              clear <kbd style={{ opacity: 0.55, fontFamily: "inherit" }}>c</kbd>
+            </button>
+          </span>
         </div>
       )}
     </div>

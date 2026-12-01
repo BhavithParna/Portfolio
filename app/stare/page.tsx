@@ -3,8 +3,8 @@ import Balatro from "@/components/Balatro";
 /*
   /stare — "Something to Stare At": a full-screen swirl, hypnosis basically.
   Slow continuous rotation, no mouse interaction, fine grain (high pixelFilter
-  + devicePixelRatio rendering). Navigation: the global dock glides in when
-  the cursor nears the bottom of the screen.
+  + devicePixelRatio rendering). Navigation: the site's top bar stays over it,
+  so there is always a way out by touch. Reduced motion gets a still frame.
 */
 
 export const metadata = {
@@ -21,7 +21,8 @@ export default function StarePage() {
 
       <div
         style={{
-          position: "absolute", bottom: "1.5rem", left: 0, right: 0, zIndex: 2,
+          position: "absolute", bottom: "calc(1.5rem + env(safe-area-inset-bottom, 0px))", left: 0, right: 0, zIndex: 2,
+          padding: "0 1.25rem",
           display: "flex", flexDirection: "column", alignItems: "center", gap: "0.35rem",
           pointerEvents: "none", textAlign: "center",
         }}
@@ -31,8 +32,9 @@ export default function StarePage() {
         </p>
         <p
           style={{
-            fontFamily: "'Caveat', cursive", fontSize: "1.35rem", lineHeight: 1,
-            color: "rgba(237,232,223,0.75)",
+            fontFamily: "'Playfair Display', Georgia, serif", fontStyle: "italic", fontWeight: 500,
+            fontSize: "1.2rem", lineHeight: 1.3, color: "rgba(244,236,216,0.85)",
+            textShadow: "0 1px 12px rgba(10,6,4,0.6)",
           }}
         >
           no goal here. stare a while, breathe.

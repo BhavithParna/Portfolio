@@ -18,11 +18,11 @@ const blood = Nosifer({ weight: "400", subsets: ["latin"], display: "swap" });
   is plastered across the screen and someone knocks, three times, in your
   right ear only. Then a hard cut back to the shelf.
 
-  Every time after that: a hard cut to a randomised liminal space (one of five rooms, each with its
-  own palette, light rig and furniture, plus random perspective, flicker and
-  a random "level" number), stamped ERROR 404 — "the page you wanted
+  Every time after that: a hard cut to a level of the Backrooms (eight rooms, each with its
+  own palette, light rig and furniture, dealt like a shuffled deck and
+  stamped with its wiki level number and name), stamped ERROR 404 — "the page you wanted
   no-clipped out of reality" — then a hard cut back to the shelf. Nothing
-  navigates. Click / Esc skips. Plays once per tab (sessionStorage); after
+  navigates. Click / tap / Esc skips. Plays once per tab (sessionStorage); after
   that the books open normally.
 
   Audio is synthesised on the spot (Web Audio): a fluorescent hum, a slow
@@ -30,34 +30,53 @@ const blood = Nosifer({ weight: "400", subsets: ["latin"], display: "swap" });
 */
 
 const LINE = "what's your favorite scary movie?";
+// each word with the index of its first letter in LINE (the typing clock counts letters of LINE)
+const WORDS = LINE.split(" ").reduce<{ word: string; start: number }[]>((acc, word) => {
+  const prev = acc[acc.length - 1];
+  acc.push({ word, start: prev ? prev.start + prev.word.length + 1 : 0 });
+  return acc;
+}, []);
 const T_CHAR = 95; // ms per typed letter
 const T_TYPE_START = 1100;
 const T_HOLD = 1500;
 const T_WRONG = 4600;
 
-const ROOMS: Room[] = ["backrooms", "poolrooms", "cistern", "hotel", "garage"];
-
-const LINES: Record<Room, string> = {
-  backrooms: "the page you wanted no-clipped out of reality.",
-  poolrooms: "the page you wanted no-clipped out of reality. mind the water.",
-  cistern: "the page you wanted no-clipped out of reality. it's deeper than it looks.",
-  hotel: "the page you wanted no-clipped out of reality. every door is locked.",
-  garage: "the page you wanted no-clipped out of reality. the car isn't here.",
+/* Each room stands in for a level of the Backrooms wiki, and is stamped with
+   that level's number and name. The Neon Maze is kept out of the draw: only
+   the BrainEngine book opens it. */
+const LEVELS: Record<Room, { level: string; name: string; line: string }> = {
+  backrooms: { level: "0", name: "Threshold", line: "the page you wanted no-clipped out of reality." },
+  utility: { level: "2", name: "Abandoned Utility Halls", line: "the page you wanted no-clipped out of reality. don't touch the pipes." },
+  hotel: { level: "5", name: "Terror Hotel", line: "the page you wanted no-clipped out of reality. every door is locked." },
+  lightsout: { level: "6", name: "Lights Out", line: "the page you wanted no-clipped out of reality. save the batteries." },
+  neon: { level: "6.2", name: "The Neon Maze", line: "this one is classified. you weren't supposed to find the way in." },
+  cistern: { level: "34", name: "Sewer System", line: "the page you wanted no-clipped out of reality. it's deeper than it looks." },
+  garage: { level: "35", name: "An Empty Car Park", line: "the page you wanted no-clipped out of reality. the car isn't here." },
+  poolrooms: { level: "37", name: "Sublimity", line: "the page you wanted no-clipped out of reality. mind the water." },
 };
+const DRAW: Room[] = ["backrooms", "utility", "hotel", "lightsout", "cistern", "garage", "poolrooms"];
 
 const HOLD_MS = 5200;
 
 type Scene = { room: Room; seed: number; level: string; line: string };
 
-function roll(): Scene {
-  const r = Math.random;
-  const room = ROOMS[Math.floor(r() * ROOMS.length)];
-  const n = Math.floor(r() * 400);
-  const level = r() < 0.2 ? "LEVEL !" : r() < 0.3 ? "LEVEL ∞" : `LEVEL ${n}`;
-  return { room, seed: Math.floor(r() * 1e9), level, line: LINES[room] };
+// Deal the levels like a shuffled deck, so a run of clicks walks through all of them before any repeats.
+// Called from the click handler, not from render, so one click takes exactly one card.
+let deck: Room[] = [];
+export function nextLevel(): Room {
+  if (!deck.length) {
+    deck = [...DRAW];
+    for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; }
+  }
+  return deck.pop()!;
+}
+function roll(forced?: Room): Scene {
+  const room = forced ?? DRAW[Math.floor(Math.random() * DRAW.length)];
+  const L = LEVELS[room];
+  return { room, seed: Math.floor(Math.random() * 1e9), level: `LEVEL ${L.level} · ${L.name.toUpperCase()}`, line: L.line };
 }
 
-export default function ScreamGate({ mode, href, onClose }: { mode: "scream" | "liminal"; href?: string; onClose: () => void }) {
+export default function ScreamGate({ mode, href, room, onClose }: { mode: "scream" | "liminal"; href?: string; room?: Room; onClose: () => void }) {
   // Portal to <body>: the stage lives inside a z-index:1 wrapper, and the
   // dock sits above that, so the overlay has to escape the stacking context.
   const [host, setHost] = useState<HTMLElement | null>(null);
@@ -66,7 +85,7 @@ export default function ScreamGate({ mode, href, onClose }: { mode: "scream" | "
     return () => cancelAnimationFrame(id);
   }, []);
   if (!host) return null;
-  return createPortal(mode === "scream" ? <Scream href={href} onClose={onClose} /> : <Liminal onClose={onClose} />, host);
+  return createPortal(mode === "scream" ? <Scream href={href} onClose={onClose} /> : <Liminal room={room} onClose={onClose} />, host);
 }
 
 /* ── the one-time scare ── */
@@ -124,28 +143,45 @@ function Scream({ href, onClose }: { href?: string; onClose: () => void }) {
     <div className="sg sg-scream" data-phase={phase} data-leaving={leaving} onClick={finish} role="dialog" aria-label="A scary interlude">
       <div className="sg-dark">
         <div className="sg-dark-vignette" />
+        {/* letters are grouped into unbreakable words with real spaces
+            between, so on a narrow phone the line wraps at a space instead
+            of running off both edges (or splitting a word) */}
         <p className={`sg-line ${blood.className}`} aria-live="polite">
-          {LINE.split("").map((ch, i) => (
-            <span key={i} className="sg-ch" data-on={i < typed} style={{ ["--i" as string]: i }}>
-              {ch === " " ? "\u00a0" : ch}
-              {ch !== " " && i % 3 === 1 && <i className="sg-drip" aria-hidden="true" />}
+          {WORDS.map(({ word, start }, w) => (
+            <span key={w}>
+              {w > 0 && " "}
+              <span className="sg-word">
+                {word.split("").map((ch, k) => {
+                  const i = start + k;
+                  return (
+                    <span key={i} className="sg-ch" data-on={i < typed} style={{ ["--i" as string]: i }}>
+                      {ch}
+                      {i % 3 === 1 && <i className="sg-drip" aria-hidden="true" />}
+                    </span>
+                  );
+                })}
+                {w === WORDS.length - 1 && <span className="sg-caret" aria-hidden="true" />}
+              </span>
             </span>
           ))}
-          <span className="sg-caret" aria-hidden="true" />
         </p>
       </div>
       <div className="sg-wrong" aria-hidden={phase !== "wrong"}>
         <span className={`sg-wrong-word ${blood.className}`} data-text="WRONG">WRONG</span>
         <span className="sg-wrong-sub">someone&apos;s at the door.</span>
       </div>
-      <span className="sg-skip">click anywhere to leave</span>
+      <span className="sg-skip">
+        <span className="sg-skip-fine">click anywhere to leave</span>
+        <span className="sg-skip-touch">tap anywhere to leave</span>
+      </span>
     </div>
   );
 }
 
 /* ── every trip after that ── */
-function Liminal({ onClose }: { onClose: () => void }) {
-  const scene = useMemo(() => roll(), []);
+function Liminal({ room, onClose }: { room?: Room; onClose: () => void }) {
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const scene = useMemo(() => roll(room), []);
   const [leaving, setLeaving] = useState(false);
   const audio = useRef<ReturnType<typeof startAudio> | null>(null);
   const done = useRef(false);
@@ -180,13 +216,16 @@ function Liminal({ onClose }: { onClose: () => void }) {
       <div className="sg-vignette" />
 
       <div className="sg-404">
-        <span className="sg-404-eyebrow">{scene.level} · NO SIGNAL</span>
+        <span className="sg-404-eyebrow">{scene.level}</span>
         <span className="sg-404-code" data-text="ERROR 404">ERROR 404</span>
         <span className="sg-404-msg">{scene.line}</span>
         <span className="sg-404-count">finding your way back to the shelf…</span>
       </div>
 
-      <span className="sg-skip">click anywhere to leave</span>
+      <span className="sg-skip">
+        <span className="sg-skip-fine">click anywhere to leave</span>
+        <span className="sg-skip-touch">tap anywhere to leave</span>
+      </span>
     </div>
   );
 }

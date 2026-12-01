@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import "./dusk-intro.css";
 
 /*
@@ -38,6 +38,24 @@ let introSpent = false;
 
 export const REVEAL_EVENT = "bp:intro-reveal";
 
+/*
+  Reduced motion, read so hydration matches: the server can't know the
+  preference, so the first (hydrating) render assumes "no preference" and
+  React re-renders straight after with the real value. framer's
+  useReducedMotion reads it during that first render, which rendered the
+  still card where the server had sent the animated tree, and React threw
+  "Hydration failed" and rebuilt the page on every reduced-motion visit.
+*/
+const REDUCE_MQ = "(prefers-reduced-motion: reduce)";
+function subscribeReduce(cb: () => void) {
+  const mq = window.matchMedia(REDUCE_MQ);
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
+}
+function useReducedMotionSafe() {
+  return useSyncExternalStore(subscribeReduce, () => window.matchMedia(REDUCE_MQ).matches, () => false);
+}
+
 /* timeline (seconds) */
 const T_SEAM = 0.2;
 const T_OPEN = 0.9;
@@ -50,21 +68,21 @@ const SLIDE = 0.95;
 const T_FADE = 6.25;
 const T_DONE = 7.0;
 
-const WORDS: { text: string; font: "serif" | "mono" | "hand" | "anton" | "sans"; tone?: "ember" }[] = [
+const WORDS: { text: string; font: "serif" | "mono" | "roman" | "anton" | "sans"; tone?: "ember" }[] = [
   { text: "Biomedical Engineer", font: "mono" },
   { text: "Neurotech", font: "anton", tone: "ember" },
   { text: "Brain–Computer Interfaces", font: "serif" },
   { text: "AI / ML", font: "anton" },
   { text: "Embedded hardware", font: "sans", tone: "ember" },
   { text: "Rehab devices", font: "serif" },
-  { text: "Website building", font: "hand", tone: "ember" },
+  { text: "Website building", font: "roman", tone: "ember" },
   { text: "Hyderabad, India", font: "mono" },
 ];
 
 export default function DuskIntro() {
   const pathname = usePathname();
   const isHome = pathname === "/";
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionSafe();
 
   const [show, setShow] = useState(() => isHome && (typeof window === "undefined" || (LANDED_ON_HOME && !introSpent)));
   const [t, setT] = useState(0); // elapsed seconds, driven by rAF
@@ -78,15 +96,12 @@ export default function DuskIntro() {
     if (show) introSpent = true;
   }, [show]);
 
-  // lock scroll while up
-  useEffect(() => {
-    if (!show) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = prev;
-    };
-  }, [show]);
+  /*
+    No body scroll lock: "/" never scrolls the document (each scene is its own
+    scroller under a fixed stage), and the overlay itself refuses pan and
+    pinch gestures (touch-action: none in dusk-intro.css), so nothing under
+    it can move, and there is no inline overflow to forget to restore.
+  */
 
   // fonts first, so the wordmark never rises in a fallback face
   useEffect(() => {
@@ -135,7 +150,6 @@ export default function DuskIntro() {
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [show, reduce]);
 
   // reduced motion: a still card, then the plain reveal
@@ -143,7 +157,6 @@ export default function DuskIntro() {
     if (!show || !reduce) return;
     const a = setTimeout(() => finish("skip"), 1300);
     return () => clearTimeout(a);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [show, reduce]);
 
   // Esc skips
@@ -154,7 +167,6 @@ export default function DuskIntro() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [show]);
 
   // leaving "/" retires the intro (client-side navigation)

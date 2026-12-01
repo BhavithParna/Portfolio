@@ -145,26 +145,17 @@ export default function Balatro({
     const container = containerRef.current;
     // Render at device resolution (capped at 2x) — dpr 1 looks blocky on hiDPI.
     const renderer = new Renderer({ dpr: Math.min(window.devicePixelRatio || 1, 2) });
+    // reduced motion: one still frame of the swirl (redrawn on resize), no spin
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const gl = renderer.gl;
     gl.clearColor(0, 0, 0, 1);
 
-    let program: Program | undefined;
-
-    function resize() {
-      renderer.setSize(container.offsetWidth, container.offsetHeight);
-      if (program) {
-        program.uniforms.iResolution.value = [gl.canvas.width, gl.canvas.height, gl.canvas.width / gl.canvas.height];
-      }
-    }
-    window.addEventListener("resize", resize);
-    resize();
-
     const geometry = new Triangle(gl);
-    program = new Program(gl, {
+    const program = new Program(gl, {
       vertex: vertexShader,
       fragment: fragmentShader,
       uniforms: {
-        iTime: { value: 0 },
+        iTime: { value: still ? 40 : 0 },
         iResolution: {
           value: [gl.canvas.width, gl.canvas.height, gl.canvas.width / gl.canvas.height],
         },
@@ -185,18 +176,27 @@ export default function Balatro({
     });
 
     const mesh = new Mesh(gl, { geometry, program });
+
+    function resize() {
+      renderer.setSize(container.offsetWidth, container.offsetHeight);
+      program.uniforms.iResolution.value = [gl.canvas.width, gl.canvas.height, gl.canvas.width / gl.canvas.height];
+      if (still) renderer.render({ scene: mesh });
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
     let animationFrameId: number;
 
     function update(time: number) {
-      animationFrameId = requestAnimationFrame(update);
-      if (program) program.uniforms.iTime.value = time * 0.001;
+      if (!still) animationFrameId = requestAnimationFrame(update);
+      program.uniforms.iTime.value = still ? 40 : time * 0.001;
       renderer.render({ scene: mesh });
     }
     animationFrameId = requestAnimationFrame(update);
     container.appendChild(gl.canvas);
 
     function handleMouseMove(e: MouseEvent) {
-      if (!mouseInteraction || !program) return;
+      if (!mouseInteraction) return;
       const rect = container.getBoundingClientRect();
       const x = (e.clientX - rect.left) / rect.width;
       const y = 1.0 - (e.clientY - rect.top) / rect.height;

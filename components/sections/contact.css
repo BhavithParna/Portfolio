@@ -13,7 +13,6 @@
   --mono: 'JetBrains Mono', monospace;
   --serif: 'Playfair Display', serif;
   --type: 'Special Elite', 'Courier New', monospace;
-  --hand: 'Caveat', cursive;
   position: relative;
   min-height: 100%;
   display: flex; flex-direction: column;
@@ -100,10 +99,18 @@
   position: absolute; inset: 0; z-index: 0; background: var(--cream);
   transform: translateY(101%); transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.25, 1);
 }
-a.ct-row-link:hover .ct-row-fill, a.ct-row-link:focus-visible .ct-row-fill { transform: translateY(0); }
-a.ct-row-link:hover .ct-row-label, a.ct-row-link:focus-visible .ct-row-label { color: var(--night); transform: translateX(0.8rem); }
-a.ct-row-link:hover .ct-row-meta, a.ct-row-link:focus-visible .ct-row-meta { color: var(--terra); opacity: 1; }
-a.ct-row-link:hover .ct-row-arrow, a.ct-row-link:focus-visible .ct-row-arrow { color: var(--terra); transform: translate(0.2em, -0.15em); }
+/* the fill rides on hover (pointer devices only, so it can't stick after a
+   tap), keyboard focus, and the moment a finger is down */
+a.ct-row-link:focus-visible .ct-row-fill, a.ct-row-link:active .ct-row-fill { transform: translateY(0); }
+a.ct-row-link:focus-visible .ct-row-label, a.ct-row-link:active .ct-row-label { color: var(--night); transform: translateX(0.8rem); }
+a.ct-row-link:focus-visible .ct-row-meta, a.ct-row-link:active .ct-row-meta { color: var(--terra); opacity: 1; }
+a.ct-row-link:focus-visible .ct-row-arrow, a.ct-row-link:active .ct-row-arrow { color: var(--terra); transform: translate(0.2em, -0.15em); }
+@media (hover: hover) {
+  a.ct-row-link:hover .ct-row-fill { transform: translateY(0); }
+  a.ct-row-link:hover .ct-row-label { color: var(--night); transform: translateX(0.8rem); }
+  a.ct-row-link:hover .ct-row-meta { color: var(--terra); opacity: 1; }
+  a.ct-row-link:hover .ct-row-arrow { color: var(--terra); transform: translate(0.2em, -0.15em); }
+}
 a.ct-row-link:focus-visible { outline: none; }
 .ct-clock { display: inline-flex; align-items: center; gap: 0.45rem; }
 .ct-clock i { width: 6px; height: 6px; border-radius: 50%; background: var(--ember); box-shadow: 0 0 10px var(--ember); animation: ct-blink 2.2s ease-in-out infinite; }
@@ -120,9 +127,12 @@ a.ct-row-link:focus-visible { outline: none; }
   color: var(--cream); text-decoration: none; border: 1px solid rgba(244,236,216,0.45); border-radius: 999px;
   padding: 0.85rem 1.3rem 0.85rem 1.5rem; transition: background 0.3s, color 0.3s, border-color 0.3s;
 }
-.ct-cv:hover, .ct-cv:focus-visible { background: var(--cream); color: var(--night); border-color: var(--cream); outline: none; }
+.ct-cv:focus-visible, .ct-cv:active { background: var(--cream); color: var(--night); border-color: var(--cream); outline: none; }
 .ct-cv-arrow { display: inline-block; transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.25, 1); }
-.ct-cv:hover .ct-cv-arrow { transform: translateY(3px); }
+@media (hover: hover) {
+  .ct-cv:hover { background: var(--cream); color: var(--night); border-color: var(--cream); }
+  .ct-cv:hover .ct-cv-arrow { transform: translateY(3px); }
+}
 
 /* ── the envelope ── */
 .ct-right { display: flex; align-items: center; justify-content: center; min-height: 420px; }
@@ -198,11 +208,18 @@ a.ct-row-link:focus-visible { outline: none; }
   mix-blend-mode: multiply;
 }
 .ct-postmark::after { content: ""; position: absolute; inset: 14%; border-radius: 50%; border: 1px solid rgba(193,80,46,0.45); }
+/* the prompt under the envelope, in the rail's small mono caps; it says
+   "tap" to fingers and "click" to a mouse */
 .ct-env-cta {
-  position: absolute; left: 50%; bottom: -2.6rem; translate: -50% 0;
-  font-size: 1.3rem; color: var(--cream-2); opacity: 0.8; pointer-events: none; white-space: nowrap;
+  position: absolute; left: 50%; bottom: -2.4rem; translate: -50% 0;
+  font-family: var(--mono); font-size: 11px; letter-spacing: 0.24em; text-indent: 0.24em; text-transform: uppercase;
+  color: var(--cream-2); opacity: 0.72; pointer-events: none; white-space: nowrap;
 }
-.ct-hand { font-family: var(--hand); }
+.ct-cta-touch { display: none; }
+@media (hover: none) and (pointer: coarse) {
+  .ct-cta-fine { display: none; }
+  .ct-cta-touch { display: inline; }
+}
 
 /* the letter inside */
 .ct-letter {
@@ -222,18 +239,29 @@ a.ct-row-link:focus-visible { outline: none; }
 }
 .ct-letter-body::placeholder { color: rgba(29,23,18,0.4); }
 .ct-letter-foot { display: flex; justify-content: space-between; align-items: center; gap: 0.8rem; margin-top: 0.5rem; flex-wrap: wrap; }
-.ct-letter-from { font-family: var(--hand); font-size: 1.3rem; color: var(--ink); display: inline-flex; align-items: baseline; gap: 0.3rem; }
-.ct-letter-name { font: inherit; border: none; border-bottom: 1px dashed rgba(29,23,18,0.4); background: transparent; outline: none; width: 9em; color: var(--ink); }
+.ct-letter-from { font-family: var(--serif); font-style: italic; font-weight: 500; font-size: 1.15rem; color: var(--ink); display: inline-flex; align-items: baseline; gap: 0.3rem; }
+.ct-letter-name { font: inherit; border: none; border-bottom: 1px dashed rgba(29,23,18,0.4); background: transparent; outline: none; width: 9em; color: var(--ink); padding: 0.35rem 0 0.15rem; }
+.ct-letter-name:focus-visible { border-bottom: 1px solid var(--terra); }
 .ct-letter-name::placeholder { color: rgba(29,23,18,0.4); }
 .ct-letter-actions { display: inline-flex; gap: 0.6rem; align-items: center; }
 .ct-ghost { background: none; border: none; cursor: pointer; font-family: var(--mono); font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: inherit; opacity: 0.65; padding: 0.4rem; }
-.ct-ghost:hover { opacity: 1; }
+.ct-ghost:active { opacity: 1; }
 .ct-send {
   cursor: pointer; border: none; border-radius: 999px; background: var(--terra); color: #fff;
   font-family: var(--mono); font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; font-weight: 700;
   padding: 0.6rem 1.1rem; transition: transform 0.25s, background 0.25s;
 }
-.ct-send:hover { background: var(--ember); transform: translateY(-1px); }
+.ct-send:active { background: var(--ember); }
+@media (hover: hover) {
+  .ct-ghost:hover { opacity: 1; }
+  .ct-send:hover { background: var(--ember); transform: translateY(-1px); }
+}
+/* fingers: the letter's controls get full-size targets */
+@media (pointer: coarse) {
+  .ct-ghost, .ct-send { min-height: 44px; }
+  .ct-ghost { padding: 0.4rem 0.6rem; }
+  .ct-letter-name { min-height: 40px; }
+}
 .ct-send:focus-visible, .ct-ghost:focus-visible, .ct-letter-body:focus-visible { outline: 2px solid var(--terra); outline-offset: 2px; }
 
 /* z-order inside the envelope */
@@ -250,13 +278,15 @@ a.ct-row-link:focus-visible { outline: none; }
 .ct-trail path { fill: none; stroke: rgba(244,236,216,0.55); stroke-width: 1.2; stroke-dasharray: 5 7; }
 
 .ct-sent { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.8rem; text-align: center; }
-.ct-sent .ct-hand { font-size: 1.7rem; color: var(--cream-2); }
+.ct-sent-note { font-family: var(--serif); font-style: italic; font-weight: 500; font-size: clamp(1.25rem, 3vw, 1.6rem); color: var(--cream-2); padding: 0 1rem; text-wrap: balance; }
+.ct-sent .ct-ghost { min-height: 44px; }
 .ct-sent .ct-ghost { color: var(--cream); border: 1px solid rgba(244,236,216,0.4); border-radius: 999px; padding: 0.6rem 1rem; opacity: 0.9; }
 
+/* (the bottom padding used to clear a bottom dock; the nav is a top bar now) */
 .ct-foot {
   position: relative; z-index: 1;
-  display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
-  padding: 0 clamp(1.5rem, 6vw, 7rem) 7.5rem;
+  display: flex; justify-content: space-between; gap: 0.5rem 1rem; flex-wrap: wrap;
+  padding: 0 clamp(1.5rem, 6vw, 7rem) calc(clamp(1.75rem, 4vh, 3rem) + env(safe-area-inset-bottom, 0px));
   font-family: var(--mono); font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--cream-2); opacity: 0.55;
 }
 
@@ -275,11 +305,16 @@ a.ct-row-link:focus-visible { outline: none; }
   .ct-row-meta { grid-area: meta; justify-content: flex-start; text-align: left; font-size: 9px; letter-spacing: 0.16em; }
 }
 @media (max-width: 600px) {
+  /* the address scales with the envelope, so on a 320px phone it stays
+     clear of the stamp instead of running under it */
+  .ct-env-stage { container-type: inline-size; }
+  .ct-env-address b { font-size: clamp(0.8rem, 4.6cqw, 1.4rem); }
+  .ct-env-address i { font-size: clamp(0.6rem, 3.3cqw, 1rem); }
   .ct-h-main, .ct-h-echo { font-size: clamp(2.4rem, 12vw, 3.6rem); }
   .ct-letter { padding: 0.8rem 0.9rem; }
   .ct-env-stage[data-stage="open"] .ct-letter { top: -6%; bottom: 2%; }
-  .ct-letter-body { font-size: 0.9rem; }
-  .ct-foot { padding-bottom: 8.5rem; }
+  /* 16px: anything smaller and iOS zooms the page when the letter is focused */
+  .ct-letter-body { font-size: 16px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .ct-enter, .ct-clock i { animation: none !important; }

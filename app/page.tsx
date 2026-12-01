@@ -19,7 +19,7 @@ export default function Home() {
   const scene = useScene();
 
   return (
-    <div className="stage">
+    <main className="stage">
       <AnimatePresence mode="wait">
         <motion.div key={scene} className="scene" {...sceneFade}>
           {scene === "home" && <Hero />}
@@ -28,6 +28,6 @@ export default function Home() {
           {scene === "contact" && <Contact />}
         </motion.div>
       </AnimatePresence>
-    </div>
+    </main>
   );
 }

@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { shelveProjects, primaryCount, type Shelved } from "@/lib/projects";
 import BackLink from "@/components/BackLink";
@@ -43,10 +43,16 @@ export default function ProjectsPage() {
   // WebGL scroll, and the caption follows whatever poster ends up centred.
   const startIndex = useMemo(() => spendResume(entries), [entries]);
   const current = entries[active];
+  // The poster stack sizes and centres itself in the space these leave free
+  // wherever they cross its column (on a phone: under the heading, above the
+  // counter).
+  const mastRef = useRef<HTMLDivElement>(null);
+  const captionRef = useRef<HTMLDivElement>(null);
+  const keepClearOf = useCallback(() => [mastRef.current, captionRef.current], []);
 
   return (
     <main>
-      <section className="sb-page" data-dock-tone="light" style={{ padding: 0, height: "100vh", minHeight: 640, overflow: "hidden" }}>
+      <section className="sb-page wk-page" data-dock-tone="light">
         <span className="sb-deckle sb-deckle-bottom" />
 
         {/* Ferrofluid ink churning under the paper */}
@@ -62,14 +68,15 @@ export default function ProjectsPage() {
         />
 
         {/* Masthead */}
-        <div className={opening ? "wk-chrome wk-chrome-out" : "wk-chrome"} style={{ position: "absolute", top: "calc(54px + clamp(1.2rem, 3vh, 2.6rem))", left: "clamp(1.5rem, 5vw, 5.5rem)", zIndex: 5, pointerEvents: "none" }}>
-          <div style={{ pointerEvents: "auto" }}>
-            <BackLink href="/" label="Home" />
-          </div>
-          <p className="sb-eyebrow">All work</p>
-          <h1 className="sb-name" style={{ fontSize: "clamp(2.2rem, 5vw, 4rem)", marginBottom: "0.35rem" }}>The Workshop</h1>
-          <p style={{ fontFamily: "'EB Garamond', serif", fontStyle: "italic", fontSize: "1.05rem", color: "var(--sb-ink-soft)" }}>
-            scroll to rifle through · click one to open it
+        <div ref={mastRef} className={opening ? "wk-mast wk-chrome-out" : "wk-mast"}>
+          <BackLink href="/" label="Home" />
+          <h1 className="wk-h">
+            <span className="wk-h-echo" aria-hidden="true"><em>The</em> Workshop</span>
+            <span className="wk-h-main"><em>The</em> Workshop</span>
+          </h1>
+          <p className="wk-hint">
+            <span className="wk-hint-fine">scroll to rifle through · click one to open it</span>
+            <span className="wk-hint-touch">drag to rifle through · tap one to open it</span>
           </p>
         </div>
 
@@ -78,6 +85,7 @@ export default function ProjectsPage() {
           <ProjectPosters
             entries={entries}
             initialIndex={startIndex}
+            keepClearOf={keepClearOf}
             onActiveChange={setActive}
             onOpenStart={() => setOpening(true)}
             onSelect={i => {
@@ -92,34 +100,18 @@ export default function ProjectsPage() {
         <div className={opening ? "wk-veil wk-veil-in" : "wk-veil"} aria-hidden="true" />
 
         {/* Caption for the poster at center stage */}
-        <div
-          key={current?.project.slug}
-          className={opening ? "wk-caption wk-chrome-out" : "wk-caption"}
-          style={{
-            position: "absolute",
-            right: "clamp(1.5rem, 5vw, 5.5rem)",
-            bottom: "clamp(5.5rem, 12vh, 7.5rem)",
-            zIndex: 5,
-            maxWidth: 300,
-            textAlign: "right",
-            pointerEvents: "none",
-          }}
-        >
-          <p style={{ fontFamily: "'EB Garamond', serif", fontStyle: "italic", fontSize: "2rem", color: "var(--sb-terra)", lineHeight: 1 }}>
-            {current?.number}
-            <span style={{ fontSize: "1rem", color: "var(--sb-ink-soft)" }}> / {String(primaryCount).padStart(2, "0")}</span>
-          </p>
-          {current?.volume && (
-            <p style={{ fontFamily: "'Inter', sans-serif", fontSize: "0.58rem", fontWeight: 600, letterSpacing: "0.18em", textTransform: "uppercase", color: "var(--sb-teal)", marginTop: "0.3rem" }}>
-              Vol. {current.volume}
+        <div ref={captionRef} className="wk-caption-wrap">
+          <div key={current?.project.slug} className={opening ? "wk-caption wk-chrome-out" : "wk-caption"}>
+            <p className="wk-cap-num">
+              {current?.number}
+              <span> / {String(primaryCount).padStart(2, "0")}</span>
             </p>
-          )}
-          <p style={{ fontFamily: "'EB Garamond', serif", fontSize: "1.35rem", color: "var(--sb-ink)", lineHeight: 1.2, margin: "0.4rem 0 0.3rem" }}>
-            {current?.project.title}
-          </p>
-          <p style={{ fontFamily: "'Inter', sans-serif", fontSize: "0.6rem", fontWeight: 600, letterSpacing: "0.16em", textTransform: "uppercase", color: "var(--sb-ink-soft)" }}>
-            {current?.project.context} · {current?.project.dates}
-          </p>
+            {current?.volume && <p className="wk-cap-vol">Vol. {current.volume}</p>}
+            <p className="wk-cap-title">{current?.project.title}</p>
+            <p className="wk-cap-meta">
+              {current?.project.context} · {current?.project.dates}
+            </p>
+          </div>
         </div>
 
         <style>{`

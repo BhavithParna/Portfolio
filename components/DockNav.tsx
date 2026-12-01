@@ -19,6 +19,10 @@ import { setScene, useScene, type Scene } from "@/lib/sceneStore";
 
   Scene links swap the home stage (navigating home first if needed); the
   workshop link is a page link.
+
+  Phones: the wordmark and call cell drop out and the five links share the
+  bar edge to edge, so each one is a full-height tap target with no dead
+  gaps between them.
 */
 
 type Item = { id: string; label: string; scene?: Scene; href?: string };
@@ -59,7 +63,9 @@ export default function DockNav() {
   const router = useRouter();
   const scene = useScene();
   const wrapRef = useRef<HTMLElement>(null);
-  const [tone, setTone] = useState<Tone>("dark");
+  // Server-rendered with a best guess from the route so a paper page (the
+  // Workshop) doesn't open with a night bar that then fades to cream.
+  const [tone, setTone] = useState<Tone>(() => (pathname.startsWith("/projects") ? "light" : "dark"));
 
   // Re-read the backdrop on scroll (any scroller), resize, and page changes.
   useEffect(() => {
@@ -106,8 +112,10 @@ export default function DockNav() {
       <nav className="nav-links" aria-label="Site navigation">
         {ITEMS.map((item) => {
           const active = item.scene ? pathname === "/" && scene === item.scene : pathname.startsWith(item.href ?? "~");
+          // The label carries the marker, so the marker stays as wide as the
+          // word even when the link itself is stretched into a wide tap target.
           const inner = (
-            <>
+            <span className="nav-label">
               {item.label}
               {active && (
                 <motion.span
@@ -117,7 +125,7 @@ export default function DockNav() {
                   aria-hidden="true"
                 />
               )}
-            </>
+            </span>
           );
           return item.href ? (
             <Link key={item.id} href={item.href} className="nav-link" data-active={active} aria-current={active ? "page" : undefined}>

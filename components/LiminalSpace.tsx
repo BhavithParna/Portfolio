@@ -6,7 +6,7 @@ import * as THREE from "three";
 /*
   LiminalSpace — a procedural, infinite, empty place rendered in Three.js.
 
-  Five rooms, each built from repeating cells so the camera can drift
+  Eight rooms, each built from repeating cells so the camera can drift
   forward forever (its position wraps on the cell period), thick fog so the
   far end never resolves, and a handful of lights that flicker. Textures are
   painted on canvases at mount, so there's nothing to download.
@@ -17,12 +17,19 @@ import * as THREE from "three";
     cistern   — dark stone columns in black water, a vaulted lid, one far light
     hotel     — a corridor that keeps going: red runner, locked doors, sconces
     garage    — low concrete, sodium lamps, painted bays, no cars
+    utility   — a service corridor of hot pipes and red warning lamps
+    lightsout — a maze in total darkness; all you have is a failing torch
+    neon      — a black glass maze edged in neon, signals racing down the lane
+
+  Each stands in for a level of the Backrooms wiki (see LEVELS in ScreamGate):
+  Threshold, Sublimity, Sewer System, Terror Hotel, An Empty Car Park,
+  Abandoned Utility Halls, Lights Out, The Neon Maze.
 
   `seed` makes a visit reproducible; every mount with a new seed is a
   different layout, fog density and light colour.
 */
 
-export type Room = "backrooms" | "poolrooms" | "cistern" | "hotel" | "garage";
+export type Room = "backrooms" | "poolrooms" | "cistern" | "hotel" | "garage" | "utility" | "lightsout" | "neon";
 
 export default function LiminalSpace({ room, seed }: { room: Room; seed: number }) {
   const host = useRef<HTMLDivElement>(null);
@@ -159,6 +166,33 @@ function flicker(light: THREE.Light, base: number, rnd: () => number) {
     }
     light.intensity = base * mode * (0.96 + Math.sin(t * 57) * 0.04);
   };
+}
+
+
+/* many copies of one mesh in a single draw call */
+function instanced(geo: THREE.BufferGeometry, mat: THREE.Material, at: [number, number, number][]) {
+  const im = new THREE.InstancedMesh(geo, mat, at.length);
+  const m = new THREE.Matrix4();
+  at.forEach(([x, y, z], i) => im.setMatrixAt(i, m.makeTranslation(x, y, z)));
+  im.frustumCulled = false;
+  return im;
+}
+
+/* a periodic maze of wall slabs: one N×N tile repeated (2tx+1)×(2tz+1) times, with a lane kept clear for the camera */
+function maze(rnd: () => number, cell: number, N: number, _H: number, laneX: number, tx: number, tz: number) {
+  const period = cell * N;
+  const tile: { x: number; z: number; v: boolean; c: number; mid: boolean }[] = [];
+  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+    const r = rnd();
+    if (r < 0.58) tile.push({ x: i * cell, z: j * cell, v: r >= 0.3, c: Math.floor(rnd() * 3), mid: rnd() < 0.35 });
+  }
+  const slabs: typeof tile = [];
+  for (let a = -tx; a <= tx; a++) for (let b = -tz; b <= tz; b++) for (const w of tile) {
+    const x = w.x + a * period - period / 2 + cell / 2, z = w.z + b * period - period / 2 + cell / 2;
+    if (Math.abs(x - laneX) < (w.v ? 1.6 : cell / 2 + 1.4)) continue;
+    slabs.push({ ...w, x, z });
+  }
+  return { slabs, period };
 }
 
 /* ─── rooms ────────────────────────────────────────────────────────── */
@@ -575,6 +609,328 @@ const BUILDERS: Record<Room, Builder> = {
           l.position.set(2.4, H - 0.2, z);
           f(t);
         });
+      },
+    };
+  },
+
+  /* ── utility: Level 2, Abandoned Utility Halls ── */
+  utility(scene, rnd) {
+    const textures: THREE.Texture[] = [];
+    const H = 2.5, W = 2.3;
+    scene.background = new THREE.Color("#120a07");
+    scene.fog = new THREE.FogExp2("#1c0f0a", 0.1 + rnd() * 0.02);
+
+    const concTx = paint(512, "#4f4a44", 0.16, (c, s) => {
+      // water marks running down, and a painted dado line
+      for (let i = 0; i < 14; i++) {
+        const x = rnd() * s, w = 6 + rnd() * 26;
+        const g = c.createLinearGradient(0, 0, 0, s);
+        g.addColorStop(0, "rgba(20,12,6,0.45)");
+        g.addColorStop(1, "rgba(20,12,6,0)");
+        c.fillStyle = g;
+        c.fillRect(x, 0, w, s * (0.4 + rnd() * 0.6));
+      }
+      c.fillStyle = "rgba(150,40,24,0.55)";
+      c.fillRect(0, s * 0.62, s, 10);
+    }, [40, 1], rnd);
+    const floorTx = paint(512, "#3a3632", 0.2, (c, s) => {
+      c.fillStyle = "rgba(0,0,0,0.3)";
+      for (let i = 0; i < 9; i++) c.fillRect(0, (i * s) / 8, s, 3);
+      for (let i = 0; i < 10; i++) {
+        const g = c.createRadialGradient(rnd() * s, rnd() * s, 0, rnd() * s, rnd() * s, 30 + rnd() * 70);
+        g.addColorStop(0, "rgba(10,6,4,0.5)");
+        g.addColorStop(1, "rgba(10,6,4,0)");
+        c.fillStyle = g;
+        c.fillRect(0, 0, s, s);
+      }
+    }, [1, 60], rnd);
+    textures.push(concTx, floorTx);
+
+    const L = 260;
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, L), new THREE.MeshStandardMaterial({ map: floorTx, roughness: 0.55, metalness: 0.15 }));
+    floor.rotation.x = -Math.PI / 2;
+    scene.add(floor);
+    const ceil = new THREE.Mesh(new THREE.PlaneGeometry(W, L), new THREE.MeshStandardMaterial({ color: "#2a2623", roughness: 1 }));
+    ceil.rotation.x = Math.PI / 2;
+    ceil.position.y = H;
+    scene.add(ceil);
+    const wallMat = new THREE.MeshStandardMaterial({ map: concTx, roughness: 0.95 });
+    for (const side of [-1, 1]) {
+      const w = new THREE.Mesh(new THREE.PlaneGeometry(L, H), wallMat);
+      w.rotation.y = (side * Math.PI) / 2;
+      w.position.set((-side * W) / 2, H / 2, 0);
+      scene.add(w);
+    }
+
+    // pipe runs: a bundle on each wall and three overhead, different gauges
+    const rust = new THREE.MeshStandardMaterial({ color: "#6b3a22", roughness: 0.55, metalness: 0.7 });
+    const steel = new THREE.MeshStandardMaterial({ color: "#5d605f", roughness: 0.4, metalness: 0.8 });
+    const lag = new THREE.MeshStandardMaterial({ color: "#8d8672", roughness: 0.95 });
+    const runs: [number, number, number, THREE.Material][] = [
+      [-W / 2 + 0.14, 2.05, 0.11, rust], [-W / 2 + 0.1, 1.72, 0.07, steel], [-W / 2 + 0.2, 0.42, 0.16, lag],
+      [W / 2 - 0.12, 1.95, 0.09, steel], [W / 2 - 0.17, 1.55, 0.13, rust], [W / 2 - 0.09, 0.9, 0.05, rust],
+      [-0.45, H - 0.14, 0.1, lag], [0.1, H - 0.1, 0.06, steel], [0.5, H - 0.17, 0.13, rust],
+    ];
+    for (const [x, y, r, mat] of runs) {
+      const p = new THREE.Mesh(new THREE.CylinderGeometry(r, r, L, 10), mat);
+      p.rotation.x = Math.PI / 2;
+      p.position.set(x, y, 0);
+      scene.add(p);
+    }
+    // flanges, brackets and caged warning lamps on the cell period
+    const cell = 4, period = cell * 8;
+    const flangeGeo = new THREE.CylinderGeometry(0.17, 0.17, 0.06, 12);
+    const bracketGeo = new THREE.BoxGeometry(W, 0.05, 0.08);
+    const lampGeo = new THREE.SphereGeometry(0.07, 10, 10);
+    const lampMat = new THREE.MeshBasicMaterial({ color: "#ff5a36" });
+    const flanges = new THREE.InstancedMesh(flangeGeo, rust, Math.ceil(L / cell) * 2);
+    const brackets = new THREE.InstancedMesh(bracketGeo, steel, Math.ceil(L / cell));
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0)), one = new THREE.Vector3(1, 1, 1);
+    let fi = 0, bi = 0;
+    for (let z = -L / 2; z < L / 2; z += cell) {
+      flanges.setMatrixAt(fi++, m4.compose(new THREE.Vector3(-W / 2 + 0.14, 2.05, z + rnd() * 0.6), q, one));
+      flanges.setMatrixAt(fi++, m4.compose(new THREE.Vector3(W / 2 - 0.17, 1.55, z + 1.5 + rnd() * 0.6), q, one));
+      brackets.setMatrixAt(bi++, m4.makeTranslation(0, H - 0.28, z));
+      if (Math.round(z / cell) % 2 === 0) {
+        const l = new THREE.Mesh(lampGeo, lampMat);
+        l.position.set(W / 2 - 0.3, H - 0.32, z + cell / 2);
+        scene.add(l);
+      }
+    }
+    scene.add(flanges, brackets);
+
+    // steam: a few soft sprites drifting across the lane
+    const puffTx = paint(128, "rgba(0,0,0,0)", 0, (c, s) => {
+      c.clearRect(0, 0, s, s);
+      const g = c.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+      g.addColorStop(0, "rgba(255,230,210,0.5)");
+      g.addColorStop(1, "rgba(255,230,210,0)");
+      c.fillStyle = g;
+      c.fillRect(0, 0, s, s);
+    }, [1, 1], rnd);
+    textures.push(puffTx);
+    const puffs = Array.from({ length: 7 }, (_, i) => {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTx, transparent: true, opacity: 0.16, depthWrite: false }));
+      sp.scale.setScalar(1.6 + rnd() * 1.6);
+      scene.add(sp);
+      return { sp, off: i * 4.5 + rnd() * 3, x: (rnd() - 0.5) * 1.4, ph: rnd() * 6 };
+    });
+
+    scene.add(new THREE.AmbientLight("#6a3a2a", 0.55));
+    const lamps = [0, 1, 2].map(() => {
+      const l = new THREE.PointLight("#ff5a30", 7, 9, 1.7);
+      scene.add(l);
+      return { l, f: flicker(l, 7, rnd) };
+    });
+    const work = new THREE.PointLight("#ffd0a0", 2.2, 6, 2);
+    scene.add(work);
+
+    return {
+      start: { x: 0, z: 0 }, eye: 1.5, speed: 0.55, sway: 0.1, period, textures,
+      update(t, _dt, cam) {
+        lamps.forEach(({ l, f }, i) => {
+          const z = Math.floor(cam.position.z / (cell * 2)) * (cell * 2) - (i - 1) * cell * 2 + cell / 2;
+          l.position.set(W / 2 - 0.35, H - 0.4, z);
+          f(t);
+        });
+        work.position.set(cam.position.x, 1.7, cam.position.z - 1);
+        puffs.forEach(({ sp, off, x, ph }) => {
+          const k = (t * 0.35 + off) % 30;
+          sp.position.set(x + Math.sin(t * 0.4 + ph) * 0.3, 0.5 + (k / 30) * 1.6, cam.position.z - 2 - k);
+          (sp.material as THREE.SpriteMaterial).opacity = 0.2 * Math.sin((k / 30) * Math.PI);
+        });
+      },
+    };
+  },
+
+  /* ── lightsout: Level 6, Lights Out ── */
+  lightsout(scene, rnd) {
+    const textures: THREE.Texture[] = [];
+    const H = 2.8;
+    scene.background = new THREE.Color("#000000");
+    scene.fog = new THREE.FogExp2("#000000", 0.13 + rnd() * 0.02);
+
+    const wallTx = paint(512, "#8d8a80", 0.12, (c, s) => {
+      c.fillStyle = "rgba(0,0,0,0.25)";
+      for (let y = 0; y < s; y += 128) c.fillRect(0, y, s, 3);
+      for (let i = 0; i < 10; i++) {
+        const g = c.createRadialGradient(rnd() * s, rnd() * s, 0, rnd() * s, rnd() * s, 30 + rnd() * 90);
+        g.addColorStop(0, "rgba(30,26,20,0.4)");
+        g.addColorStop(1, "rgba(30,26,20,0)");
+        c.fillStyle = g;
+        c.fillRect(0, 0, s, s);
+      }
+    }, [2, 1], rnd);
+    const floorTx = paint(512, "#6f6c64", 0.2, (c, s) => {
+      c.strokeStyle = "rgba(0,0,0,0.4)";
+      c.lineWidth = 3;
+      for (let i = 0; i <= 4; i++) {
+        c.beginPath(); c.moveTo((i * s) / 4, 0); c.lineTo((i * s) / 4, s); c.stroke();
+        c.beginPath(); c.moveTo(0, (i * s) / 4); c.lineTo(s, (i * s) / 4); c.stroke();
+      }
+    }, [50, 50], rnd);
+    textures.push(wallTx, floorTx);
+
+    const S = 240;
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(S, S), new THREE.MeshStandardMaterial({ map: floorTx, roughness: 0.85 }));
+    floor.rotation.x = -Math.PI / 2;
+    scene.add(floor);
+    const ceil = new THREE.Mesh(new THREE.PlaneGeometry(S, S), new THREE.MeshStandardMaterial({ color: "#55534d", roughness: 1 }));
+    ceil.rotation.x = Math.PI / 2;
+    ceil.position.y = H;
+    scene.add(ceil);
+
+    const cell = 5, N = 8, period = cell * N, laneX = 0.4;
+    const { slabs } = maze(rnd, cell, N, H, laneX, 2, 2);
+    const wallMat = new THREE.MeshStandardMaterial({ map: wallTx, roughness: 0.95 });
+    scene.add(instanced(new THREE.BoxGeometry(cell, H, 0.3), wallMat, slabs.filter((w) => !w.v).map((w) => [w.x, H / 2, w.z])));
+    scene.add(instanced(new THREE.BoxGeometry(0.3, H, cell), wallMat, slabs.filter((w) => w.v).map((w) => [w.x, H / 2, w.z])));
+
+    // the torch: a spot riding the camera, a little late and never quite steady
+    const torch = new THREE.SpotLight("#fff1d6", 60, 26, 0.42, 0.55, 1.3);
+    scene.add(torch, torch.target);
+    const spill = new THREE.PointLight("#ffe9c8", 0.5, 3, 2);
+    scene.add(spill);
+    // an exit sign that keeps its distance
+    const sign = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.16, 0.04), new THREE.MeshBasicMaterial({ color: "#ff2616", fog: false }));
+    scene.add(sign);
+    const glow = new THREE.PointLight("#ff2616", 4, 9, 1.8);
+    scene.add(glow);
+    let until = 0, mode = 1;
+
+    return {
+      start: { x: laneX, z: 0 }, eye: 1.55, speed: 0.4, sway: 0.2, period, textures,
+      update(t, _dt, cam) {
+        if (t > until) {
+          const r = rnd();
+          mode = r < 0.07 ? 0 : r < 0.16 ? 0.35 : 1;      // sometimes it dies outright
+          until = t + (mode === 1 ? 1 + rnd() * 3 : mode === 0 ? 0.25 + rnd() * 0.5 : 0.05 + rnd() * 0.15);
+        }
+        torch.intensity = 60 * mode;
+        torch.position.set(cam.position.x + 0.22, cam.position.y - 0.25, cam.position.z + 0.1);
+        torch.target.position.set(cam.position.x + Math.sin(t * 0.6) * 1.1, 1.2 + Math.sin(t * 0.43) * 0.5, cam.position.z - 8);
+        spill.position.copy(cam.position);
+        spill.intensity = 0.5 * mode;
+        sign.position.set(laneX, H - 0.35, cam.position.z - 21);
+        glow.position.set(laneX, H - 0.5, cam.position.z - 20.5);
+      },
+    };
+  },
+
+  /* ── neon: Level 6.2, The Neon Maze ── */
+  neon(scene, rnd) {
+    const textures: THREE.Texture[] = [];
+    const H = 3.1;
+    scene.background = new THREE.Color("#05020d");
+    scene.fog = new THREE.FogExp2("#0c0424", 0.02 + rnd() * 0.005);
+
+    // black glass underfoot: see-through enough to carry a mirror of the tubes below it
+    const floorTx = paint(512, "#0a0714", 0.03, (c, s) => {
+      c.strokeStyle = "rgba(170,120,255,0.6)";
+      c.lineWidth = 3;
+      for (let i = 0; i <= 4; i++) {
+        c.beginPath(); c.moveTo((i * s) / 4, 0); c.lineTo((i * s) / 4, s); c.stroke();
+        c.beginPath(); c.moveTo(0, (i * s) / 4); c.lineTo(s, (i * s) / 4); c.stroke();
+      }
+    }, [80, 80], rnd);
+    textures.push(floorTx);
+    const S = 260;
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(S, S),
+      new THREE.MeshStandardMaterial({ map: floorTx, roughness: 0.12, metalness: 0.85, transparent: true, opacity: 0.78 }),
+    );
+    floor.rotation.x = -Math.PI / 2;
+    scene.add(floor);
+
+    const cell = 6, N = 8, period = cell * N, laneX = 0.4;
+    const { slabs } = maze(rnd, cell, N, H, laneX, 1, 2);
+    const glass = new THREE.MeshStandardMaterial({ color: "#161030", emissive: "#150b36", emissiveIntensity: 0.9, roughness: 0.3, metalness: 0.6 });
+    const hs = slabs.filter((w) => !w.v), vs = slabs.filter((w) => w.v);
+    scene.add(instanced(new THREE.BoxGeometry(cell, H, 0.3), glass, hs.map((w) => [w.x, H / 2, w.z])));
+    scene.add(instanced(new THREE.BoxGeometry(0.3, H, cell), glass, vs.map((w) => [w.x, H / 2, w.z])));
+
+    // every wall is edged in one of three colours; each tube is drawn again below the glass as its reflection
+    const COLORS = ["#27e8ff", "#ff2bd1", "#ff7a3a"];
+    const mats = COLORS.map((c) => new THREE.MeshBasicMaterial({ color: c, toneMapped: false }));
+    const ys = [H - 0.06, 0.07, 1.55, -0.07, -(H - 0.06), -1.55];
+    COLORS.forEach((_, ci) => {
+      const pick = (list: typeof slabs) => list.filter((w) => w.c === ci);
+      const tubeH = new THREE.BoxGeometry(cell - 0.1, 0.09, 0.07), tubeV = new THREE.BoxGeometry(0.07, 0.09, cell - 0.1);
+      const ph: [number, number, number][] = [], pv: [number, number, number][] = [];
+      for (const w of pick(hs)) for (const y of ys) for (const side of [-1, 1]) {
+        if (Math.abs(y) === 1.55 && !w.mid) continue;      // only some walls get the waist line
+        ph.push([w.x, y, w.z + side * 0.18]);
+      }
+      for (const w of pick(vs)) for (const y of ys) for (const side of [-1, 1]) {
+        if (Math.abs(y) === 1.55 && !w.mid) continue;
+        pv.push([w.x + side * 0.18, y, w.z]);
+      }
+      if (ph.length) scene.add(instanced(tubeH, mats[ci], ph));
+      if (pv.length) scene.add(instanced(tubeV, mats[ci], pv));
+    });
+
+    // gates over the lane, one every two cells, so the drift reads as speed
+    const gateN = Math.ceil(S / (cell * 2));
+    COLORS.forEach((_, ci) => {
+      const posts: [number, number, number][] = [], bars: [number, number, number][] = [];
+      for (let g = 0; g < gateN; g++) {
+        if (g % 3 !== ci) continue;
+        const z = -S / 2 + g * cell * 2;
+        for (const y of [1.5, -1.5]) { posts.push([laneX - 1.55, y, z], [laneX + 1.55, y, z]); }
+        bars.push([laneX, 3, z], [laneX, -3, z]);
+      }
+      scene.add(instanced(new THREE.BoxGeometry(0.07, 3, 0.07), mats[ci], posts));
+      scene.add(instanced(new THREE.BoxGeometry(3.17, 0.07, 0.07), mats[ci], bars));
+    });
+
+    // the lane: two rails, and signals that race down them like impulses along an axon
+    const railMat = new THREE.MeshBasicMaterial({ color: "#6a4be0", toneMapped: false });
+    for (const side of [-1, 1]) {
+      const r = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.02, S), railMat);
+      r.position.set(laneX + side * 1.15, 0.012, 0);
+      scene.add(r);
+    }
+    const pulseGeo = new THREE.BoxGeometry(0.05, 0.04, 1.6);
+    const pulses = Array.from({ length: 12 }, (_, i) => {
+      const m = new THREE.Mesh(pulseGeo, mats[i % 3]);
+      scene.add(m);
+      return { m, side: i % 2 ? 1 : -1, v: 9 + rnd() * 14, off: rnd() * 90 };
+    });
+    // motes hanging in the air
+    const dust = new THREE.BufferGeometry();
+    const P = new Float32Array(600 * 3);
+    for (let i = 0; i < 600; i++) { P[i * 3] = (rnd() - 0.5) * 30; P[i * 3 + 1] = rnd() * 6; P[i * 3 + 2] = -rnd() * period; }
+    dust.setAttribute("position", new THREE.BufferAttribute(P, 3));
+    const motes = [0, -period].map((dz) => {
+      const pts = new THREE.Points(dust, new THREE.PointsMaterial({ color: "#b9a4ff", size: 0.035, transparent: true, opacity: 0.7, depthWrite: false }));
+      pts.position.z = dz;
+      scene.add(pts);
+      return pts;
+    });
+
+    scene.add(new THREE.AmbientLight("#5a3fc0", 1.6));
+    const a = new THREE.PointLight("#27e8ff", 60, 34, 1.4);
+    const b = new THREE.PointLight("#ff2bd1", 60, 34, 1.4);
+    const c = new THREE.PointLight("#ff7a3a", 10, 16, 1.6);
+    scene.add(a, b, c);
+
+    return {
+      start: { x: laneX, z: 0 }, eye: 1.6, speed: 2.6, sway: 0.25, period, textures,
+      update(t, _dt, cam) {
+        a.position.set(cam.position.x - 5, 2.4, cam.position.z - 7);
+        b.position.set(cam.position.x + 5, 2.4, cam.position.z - 13);
+        c.position.set(cam.position.x, 0.6, cam.position.z - 3);
+        a.intensity = 60 * (0.8 + Math.sin(t * 1.3) * 0.2);
+        b.intensity = 60 * (0.8 + Math.sin(t * 1.1 + 2) * 0.2);
+        // the whole maze breathes; every few seconds one colour drops out for a beat
+        mats.forEach((m, i) => {
+          const dip = Math.sin(t * 0.9 + i * 2.1) > 0.985 ? 0.25 : 1;
+          m.color.set(COLORS[i]).multiplyScalar((0.85 + Math.sin(t * 2.2 + i * 2.1) * 0.15) * dip);
+        });
+        pulses.forEach(({ m, side, v, off }) => {
+          m.position.set(laneX + side * 1.15, 0.03, cam.position.z + 6 - ((t * v + off) % 90));
+        });
+        motes.forEach((pts, i) => { pts.position.z = Math.floor(cam.position.z / period) * period + (i ? 0 : period); });
       },
     };
   },

@@ -340,9 +340,12 @@ function Envelope() {
           <span className="ct-postmark" aria-hidden="true">
             <span>AFTER DARK · AFTER DARK ·</span>
           </span>
-          <span className="ct-env-cta ct-hand" aria-hidden="true">
-            {stage === "closed" ? "tap to open" : ""}
-          </span>
+          {stage === "closed" && (
+            <span className="ct-env-cta" aria-hidden="true">
+              <span className="ct-cta-fine">click to open</span>
+              <span className="ct-cta-touch">tap to open</span>
+            </span>
+          )}
         </div>
       </motion.div>
 
@@ -355,7 +358,7 @@ function Envelope() {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.5, ease }}
           >
-            <p className="ct-hand">off it goes. I usually reply after dark.</p>
+            <p className="ct-sent-note">off it goes. I usually reply after dark.</p>
             <button type="button" className="ct-ghost" onClick={reset}>
               write another
             </button>

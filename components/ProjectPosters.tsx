@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { Renderer, Camera, Transform, Plane, Program, Mesh, Texture, type OGLRenderingContext } from "ogl";
 import type { Shelved } from "@/lib/projects";
 
@@ -287,18 +287,24 @@ function letterSpace(s: string) {
 
 /* ─── ogl scene ──────────────────────────────────────────────── */
 
+/* Where the stack sits: poster size in px and how far below the container's
+   middle the flat (readable) poster is centred, in px. */
+type Frame = { w: number; h: number; shift: number; gap?: number };
+
 type MediaOpts = {
   gl: OGLRenderingContext;
   geometry: Plane;
   scene: Transform;
   screen: { width: number; height: number };
   viewport: { width: number; height: number };
+  frame: Frame;
   poster: HTMLCanvasElement;
   length: number;
   index: number;
-  planeWidth: number;
   planeHeight: number;
   distortion: number;
+  /** stack runs top-down (02 below 01) — touch screens, where a swipe up brings the next one */
+  topDown: boolean;
 };
 
 class Media {
@@ -308,17 +314,22 @@ class Media {
   scene: Transform;
   screen: MediaOpts["screen"];
   viewport: MediaOpts["viewport"];
+  frame: Frame;
   length: number;
   index: number;
-  planeWidth: number;
   planeHeight: number;
   distortion: number;
+  topDown: boolean;
   program!: Program;
   plane!: Mesh;
   padding = 1.8;
   height = 0;
   heightTotal = 0;
   y = 0;
+  /** world-space offset of the whole stack (the frame's shift) */
+  shiftY = 0;
+  /** position relative to the reading spot: 0 = centred and flat */
+  base = 0;
 
   constructor(opts: MediaOpts) {
     this.gl = opts.gl;
@@ -326,11 +337,12 @@ class Media {
     this.scene = opts.scene;
     this.screen = opts.screen;
     this.viewport = opts.viewport;
+    this.frame = opts.frame;
     this.length = opts.length;
     this.index = opts.index;
-    this.planeWidth = opts.planeWidth;
     this.planeHeight = opts.planeHeight;
     this.distortion = opts.distortion;
+    this.topDown = opts.topDown;
 
     const texture = new Texture(this.gl, { generateMipmaps: false });
     texture.image = opts.poster;
@@ -360,19 +372,26 @@ class Media {
   }
 
   setScale() {
-    this.plane.scale.x = (this.viewport.width * this.planeWidth) / this.screen.width;
-    this.plane.scale.y = (this.viewport.height * this.planeHeight) / this.screen.height;
+    this.plane.scale.x = (this.viewport.width * this.frame.w) / this.screen.width;
+    this.plane.scale.y = (this.viewport.height * this.frame.h) / this.screen.height;
     this.plane.position.x = 0;
     this.program.uniforms.uPlaneSize.value = [this.plane.scale.x, this.plane.scale.y];
   }
 
-  onResize(dims?: { screen?: MediaOpts["screen"]; viewport?: MediaOpts["viewport"] }) {
+  onResize(dims?: { screen?: MediaOpts["screen"]; viewport?: MediaOpts["viewport"]; frame?: Frame }) {
     if (dims?.screen) this.screen = dims.screen;
     if (dims?.viewport) this.viewport = dims.viewport;
+    if (dims?.frame) this.frame = dims.frame;
     this.setScale();
+    // the gap shrinks with the poster, unless the frame asks for a set one (px)
+    this.padding = this.frame.gap !== undefined
+      ? (this.frame.gap * this.viewport.height) / this.screen.height
+      : 1.8 * (this.frame.h / this.planeHeight);
+    this.shiftY = -(this.frame.shift * this.viewport.height) / this.screen.height;
     this.height = this.plane.scale.y + this.padding;
     this.heightTotal = this.height * this.length;
-    this.y = -this.heightTotal / 2 + (this.index + 0.5) * this.height;
+    const slot = this.topDown ? this.length - 1 - this.index : this.index;
+    this.y = -this.heightTotal / 2 + (slot + 0.5) * this.height;
   }
 
   /* Opening: the chosen poster rides toward the camera (z 0 → 14, camera at
@@ -385,9 +404,11 @@ class Media {
   }
 
   update(scroll: { current: number }) {
-    this.plane.position.y = this.y - scroll.current - this.extra;
+    this.base = this.y - scroll.current - this.extra;
+    this.plane.position.y = this.base + this.shiftY;
 
-    const position = map(this.plane.position.y, -this.viewport.height, this.viewport.height, 5, 15);
+    // the twist is measured from the reading spot, so the centred poster lies flat
+    const position = map(this.base, -this.viewport.height, this.viewport.height, 5, 15);
     this.program.uniforms.uPosition.value = position;
 
     const planeHeight = this.plane.scale.y;
@@ -412,6 +433,10 @@ type PostersProps = {
   onOpenStart?: (index: number) => void;
   /** fired once the open animation has finished — navigate here */
   onSelect?: (index: number) => void;
+  /** page chrome (heading, caption) the readable poster must not sit under:
+      where one crosses the poster column it trims the space top or bottom */
+  keepClearOf?: () => (Element | null)[];
+  /** largest poster size in px; it shrinks to fit narrow or short screens */
   planeWidth?: number;
   planeHeight?: number;
   distortion?: number;
@@ -428,6 +453,7 @@ export default function ProjectPosters({
   onActiveChange,
   onOpenStart,
   onSelect,
+  keepClearOf,
   planeWidth = 400,
   planeHeight = 500,
   distortion = 3,
@@ -439,8 +465,11 @@ export default function ProjectPosters({
 }: PostersProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const activeRef = useRef(-1);
-  const callbacksRef = useRef({ onActiveChange, onOpenStart, onSelect });
-  callbacksRef.current = { onActiveChange, onOpenStart, onSelect };
+  const callbacksRef = useRef({ onActiveChange, onOpenStart, onSelect, keepClearOf });
+  // latest callbacks for the long-lived scene (updated after render, before effects)
+  useLayoutEffect(() => {
+    callbacksRef.current = { onActiveChange, onOpenStart, onSelect, keepClearOf };
+  });
   // Read at build time only — a later change shouldn't yank the stack around.
   const initialIndexRef = useRef(initialIndex);
 
@@ -481,6 +510,65 @@ export default function ProjectPosters({
     const scene = new Transform();
     const geometry = new Plane(gl, { heightSegments: 1, widthSegments: 100 });
 
+    /*
+      Size the poster to the room it has. Desktop keeps the full 400×500,
+      centred. On a phone the heading and the counter cross the poster
+      column, so the poster shrinks to the space between them (and the nav
+      bar) and centres there instead of underneath the heading.
+    */
+    const ratio = planeHeight / planeWidth;
+    const fit = (W: number, H: number, top0: number): Frame => {
+      const GAP = 14;
+      const box = container.getBoundingClientRect();
+      const chrome = (callbacksRef.current.keepClearOf?.() ?? [])
+        .map(el => el?.getBoundingClientRect())
+        .filter((r): r is DOMRect => !!r && r.width > 0 && r.height > 0)
+        .map(r => ({ l: r.left - box.left, r: r.right - box.left, t: r.top - box.top, b: r.bottom - box.top }));
+      // free band for a column of width w: chrome beside it doesn't count;
+      // chrome over it trims from the top (upper half) or bottom (lower half)
+      const band = (w: number) => {
+        let top = top0 + GAP;
+        let bottom = GAP;
+        for (const c of chrome) {
+          if (c.r <= W / 2 - w / 2 - GAP || c.l >= W / 2 + w / 2 + GAP) continue;
+          if (c.t + c.b < H) top = Math.max(top, c.b + GAP);
+          else bottom = Math.max(bottom, H - c.t + GAP);
+        }
+        return { top, bottom };
+      };
+      // the largest poster that fits its own band (a narrower poster can slip
+      // between a heading and a caption that a wide one would have to sit under)
+      const hMax = Math.min(planeHeight, W * 0.8 * ratio, H - top0 - 2 * GAP);
+      let h = 160;
+      let { top, bottom } = band(h / ratio);
+      for (let c = Math.floor(hMax); c >= 160; c -= 4) {
+        const b = band(c / ratio);
+        if (c <= H - b.top - b.bottom) { h = c; ({ top, bottom } = b); break; }
+      }
+      const w = h / ratio;
+      const cy = Math.min(Math.max(H / 2, top + h / 2), H - bottom - h / 2);
+      // When the heading sits over the column, space the stack out so the
+      // poster above tucks under the nav bar instead of showing through the
+      // heading: one poster at a time, the rest arrive as you drag.
+      const gap = top > top0 + GAP ? cy - h / 2 - top0 + 10 : undefined;
+      return { w, h, shift: cy - H / 2, gap };
+    };
+    let frame: Frame = { w: planeWidth, h: planeHeight, shift: 0 };
+
+    /* A mouse rifles the stack the way it always has (wheel or drag; the
+       stack runs past the cursor). A finger gets direct manipulation: the
+       stack stays under it, 02 sits below 01 so a swipe up brings the next
+       one, and each swipe pages to a whole poster. */
+    const topDown = window.matchMedia("(pointer: coarse)").matches;
+
+    /* Opening a poster: it snaps to dead center, swells toward the camera and
+       the rest of the stack dissolves. The page navigates when it's done.
+       Driven by elapsed time, not frame count, so the dive stays locked to the
+       page's CSS veil whatever the refresh rate. */
+    const OPEN_MS = 750;
+    const open = { index: -1, t: 0, start: 0, done: false };
+    const isOpening = () => open.index >= 0;
+
     const onResize = () => {
       const rect = container.getBoundingClientRect();
       screen = { width: rect.width, height: rect.height };
@@ -489,7 +577,16 @@ export default function ProjectPosters({
       const fov = (camera.fov * Math.PI) / 180;
       const height = 2 * Math.tan(fov / 2) * camera.position.z;
       viewport = { height, width: height * camera.aspect };
-      medias.forEach(m => m.onResize({ screen, viewport }));
+      const navBottom = document.querySelector(".nav-wrap")?.getBoundingClientRect().bottom ?? 0;
+      frame = fit(screen.width, screen.height, Math.max(0, navBottom - rect.top));
+      // the stack re-spaces: drop the old wrap offsets and re-centre whichever
+      // poster was being read (the wrap pass puts the rest back next frame)
+      medias.forEach(m => {
+        m.extra = 0;
+        m.onResize({ screen, viewport, frame });
+      });
+      const keep = medias[activeRef.current];
+      if (keep && !isOpening()) scroll.current = scroll.target = keep.y;
     };
     onResize();
 
@@ -499,11 +596,12 @@ export default function ProjectPosters({
         await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1500))]);
       } catch {}
       if (destroyed) return;
+      onResize(); // the heading has its real font now, so measure around it again
       medias = entries.map((entry, index) => new Media({
-        gl, geometry, scene, screen, viewport,
+        gl, geometry, scene, screen, viewport, frame,
         poster: drawPoster(entry),
         length: entries.length,
-        index, planeWidth, planeHeight, distortion,
+        index, planeHeight, distortion, topDown,
       }));
       // Centre the poster we're resuming on (01 by default) rather than
       // whatever happens to sit in the middle of the stack.
@@ -511,14 +609,6 @@ export default function ProjectPosters({
       scroll.current = scroll.target = medias[start].y;
     };
     build();
-
-    /* Opening a poster: it snaps to dead center, swells toward the camera and
-       the rest of the stack dissolves. The page navigates when it's done.
-       Driven by elapsed time, not frame count, so the dive stays locked to the
-       page's CSS veil whatever the refresh rate. */
-    const OPEN_MS = 750;
-    const open = { index: -1, t: 0, start: 0, done: false };
-    const isOpening = () => open.index >= 0;
 
     const startOpen = (index: number) => {
       const m = medias[index];
@@ -533,8 +623,8 @@ export default function ProjectPosters({
 
     const update = () => {
       raf = requestAnimationFrame(update);
-      // snap harder to center once we're diving in
-      scroll.current = lerp(scroll.current, scroll.target, isOpening() ? 0.14 : scrollEase);
+      // snap harder to center once we're diving in; a finger's page settles briskly
+      scroll.current = lerp(scroll.current, scroll.target, isOpening() ? 0.14 : topDown ? 0.11 : scrollEase);
       medias.forEach(m => m.update(scroll));
 
       if (isOpening()) {
@@ -554,7 +644,7 @@ export default function ProjectPosters({
         let best = 0;
         let bestDist = Infinity;
         medias.forEach((m, i) => {
-          const d = Math.abs(m.plane.position.y);
+          const d = Math.abs(m.base);
           if (d < bestDist) { bestDist = d; best = i; }
         });
         if (best !== activeRef.current) {
@@ -571,6 +661,43 @@ export default function ProjectPosters({
     let startY = 0;
     let downAt: [number, number] | null = null;
     let scrollPos = 0;
+    let lastY = 0;
+    let lastT = 0;
+    let vel = 0;          // finger speed, px per ms (smoothed)
+    let touchedAt = -1e9; // a tap also fires mouse events afterwards; ignore those
+    let touchDrag = false;
+    let pageFrom = 0;     // scroll value of the poster that was centred when the finger landed
+
+    const MOUSE_DRAG = 0.05; // world units per px: the mouse rifles faster than the hand
+    const touchDragK = () => -viewport.height / screen.height; // 1:1 with the finger
+    const wrapTotal = () => medias[0]?.heightTotal ?? 1;
+    const wrapNear = (d: number) => {
+      const total = wrapTotal();
+      return ((((d % total) + total * 1.5) % total) - total / 2);
+    };
+    /* scroll value that centres the poster nearest to `t` */
+    const nearest = (t: number) => {
+      let best = Infinity;
+      for (const m of medias) {
+        const d = wrapNear(m.y - m.extra - t);
+        if (Math.abs(d) < Math.abs(best)) best = d;
+      }
+      return Number.isFinite(best) ? t + best : t;
+    };
+
+    /* Which poster is under a point? The centred one opens; a neighbour
+       peeking above or below is brought to the centre instead. */
+    const posterAt = (x: number, y: number) => {
+      const rect = container.getBoundingClientRect();
+      const px = x - rect.left, py = y - rect.top;
+      if (Math.abs(px - screen.width / 2) > frame.w / 2) return -1;
+      const k = screen.height / viewport.height;
+      for (let i = 0; i < medias.length; i++) {
+        const cy = screen.height / 2 - medias[i].plane.position.y * k;
+        if (Math.abs(py - cy) <= frame.h / 2) return i;
+      }
+      return -1;
+    };
 
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
@@ -581,27 +708,64 @@ export default function ProjectPosters({
       const t = "touches" in e ? e.touches[0] ?? (e as TouchEvent).changedTouches[0] : e;
       return [t.clientX, t.clientY];
     };
+    const isEchoedMouse = (e: MouseEvent | TouchEvent) => !("touches" in e) && performance.now() - touchedAt < 800;
     const onDown = (e: MouseEvent | TouchEvent) => {
-      if (isOpening()) return;
+      touchDrag = "touches" in e;
+      if (touchDrag) touchedAt = performance.now();
+      if (isOpening() || isEchoedMouse(e)) return;
       isDown = true;
+      if (touchDrag) {
+        // catch a stack that's still paging, and stay on the finger 1:1
+        scroll.target = scroll.current;
+        pageFrom = nearest(scroll.current);
+      }
       scrollPos = scroll.current;
       const [x, y] = pointOf(e);
-      startY = y;
+      startY = lastY = y;
+      lastT = performance.now();
+      vel = 0;
       downAt = [x, y];
     };
     const onMove = (e: MouseEvent | TouchEvent) => {
-      if (!isDown || isOpening()) return;
+      if (!isDown || isOpening() || isEchoedMouse(e)) return;
       const [, y] = pointOf(e);
-      scroll.target = scrollPos + (startY - y) * 0.05;
+      const now = performance.now();
+      const dt = Math.max(1, now - lastT);
+      vel = vel * 0.6 + ((y - lastY) / dt) * 0.4;
+      lastY = y;
+      lastT = now;
+      scroll.target = scrollPos + (startY - y) * (touchDrag ? touchDragK() : MOUSE_DRAG);
+      if (touchDrag) scroll.current = scroll.target; // no lag under a finger
     };
     const onUp = (e: MouseEvent | TouchEvent) => {
-      if (!isDown) return;
+      if ("touches" in e) touchedAt = performance.now();
+      if (!isDown || isEchoedMouse(e)) return;
       isDown = false;
       const [x, y] = pointOf(e);
-      if (downAt && Math.hypot(x - downAt[0], y - downAt[1]) < 8 && activeRef.current >= 0 && !isOpening()) {
-        startOpen(activeRef.current);
-      }
+      const tap = downAt && Math.hypot(x - downAt[0], y - downAt[1]) < 8;
       downAt = null;
+      if (isOpening() || !medias.length) return;
+      if (tap) {
+        const i = posterAt(x, y);
+        if (i < 0) {
+          if (touchDrag) scroll.target = pageFrom;
+          return;
+        }
+        const m = medias[i];
+        // open the one that's centred; bring a peeking neighbour to the centre
+        if (i === activeRef.current && Math.abs(m.base) < m.height * 0.25) startOpen(i);
+        else scroll.target = scroll.current + m.base;
+        return;
+      }
+      if (!touchDrag) return; // the mouse leaves the stack where it was dropped, as before
+      // Page: a swipe a third of the way to the next poster, or a flick,
+      // moves one poster (a long hard flick, two); anything less springs back.
+      const step = medias[0].height;
+      const fresh = performance.now() - lastT < 90;
+      const thrown = scroll.target - (fresh ? vel : 0) * 220 * touchDragK();
+      const n = (thrown - pageFrom) / step;
+      const k = Math.sign(n) * Math.min(2, Math.floor(Math.abs(n) + 0.65));
+      scroll.target = nearest(pageFrom + k * step);
     };
     const onTouchMove = (e: TouchEvent) => {
       e.preventDefault();
@@ -631,7 +795,6 @@ export default function ProjectPosters({
       gl.getExtension("WEBGL_lose_context")?.loseContext();
       canvasEl.remove();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [entries, planeWidth, planeHeight, distortion, scrollEase, cameraFov, cameraZ]);
 
   return (

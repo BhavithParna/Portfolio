@@ -19,7 +19,13 @@
   inset: 0;
   transform-style: preserve-3d;
   will-change: transform;
+  /* The tiles near the middle sit behind the wall's own z=0 plane (the wall
+     curves away from you there), so this layer won the 3D hit test and those
+     photos couldn't be clicked or tapped. Let it pass through to the tiles;
+     drags still reach the stage, which listens for them. */
+  pointer-events: none;
 }
+.lw-tile { pointer-events: auto; }
 
 .lw-tile {
   position: absolute;
@@ -66,7 +72,7 @@
 .lw-tile:focus-visible .lw-tile-in { box-shadow: 0 0 0 3px #f4ecd8; }
 .lw-tile:focus-visible { outline: none; }
 
-/* darkens the top-left so the name reads, and the bottom so the dock sits on it */
+/* darkens the top-left so the name reads, and the bottom under the hint */
 .lw-scrim {
   position: absolute;
   inset: 0;
@@ -100,7 +106,7 @@
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 5.4rem;
+  bottom: calc(1.4rem + env(safe-area-inset-bottom, 0px));
   text-align: center;
   font-family: 'Inter', sans-serif;
   font-size: 0.76rem;
@@ -108,6 +114,11 @@
   color: rgba(244, 236, 216, 0.85);
   text-shadow: 0 2px 12px rgba(4, 9, 18, 0.95);
   pointer-events: none;
+}
+.lw-hint-touch { display: none; }
+@media (hover: none) and (pointer: coarse) {
+  .lw-hint-fine { display: none; }
+  .lw-hint-touch { display: inline; }
 }
 .lw-stage[data-open="true"] .lw-title,
 .lw-stage[data-open="true"] .lw-hint { opacity: 0; transition: opacity 0.3s; }
@@ -150,15 +161,25 @@
   cursor: pointer;
   transition: background 0.2s, color 0.2s, transform 0.2s;
 }
-.lw-nav:hover, .lw-close:hover { background: #e0622b; color: #0b1a2e; transform: scale(1.08); }
+.lw-nav:active, .lw-close:active { background: #e0622b; color: #0b1a2e; }
+@media (hover: hover) {
+  .lw-nav:hover, .lw-close:hover { background: #e0622b; color: #0b1a2e; transform: scale(1.08); }
+}
+.lw-nav:focus-visible, .lw-close:focus-visible { outline: 2px solid #f4ecd8; outline-offset: 3px; }
 .lw-nav { top: 50%; margin-top: -1.5rem; }
 .lw-prev { left: clamp(0.8rem, 2.5vw, 2.5rem); }
 .lw-next { right: clamp(0.8rem, 2.5vw, 2.5rem); }
-.lw-close { top: calc(54px + clamp(0.8rem, 2.5vh, 2rem)); right: clamp(0.8rem, 2.5vw, 2.5rem); font-size: 1.6rem; }
+.lw-close { top: calc(54px + env(safe-area-inset-top, 0px) + clamp(0.8rem, 2.5vh, 2rem)); right: clamp(0.8rem, 2.5vw, 2.5rem); font-size: 1.6rem; }
 
+/* phones: the arrows drop to thumb height at the bottom (you can also swipe) */
 @media (max-width: 700px) {
-  .lw-nav { top: auto; bottom: 5.4rem; margin: 0; }
+  .lw-nav { top: auto; bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px)); margin: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .lw-stage[data-ready="true"] .lw-tile-in { animation: none; opacity: 1; }
+}
+
+/* phones: the tagline wraps inside the dark corner instead of running out over the photos */
+@media (max-width: 600px) {
+  .lw-title p { max-width: 15em; line-height: 1.6; }
 }

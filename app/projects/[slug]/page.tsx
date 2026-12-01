@@ -24,19 +24,24 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
 
   return (
     <main>
-      <section className="sb-page" data-dock-tone="light" style={{ minHeight: "100vh", display: "flex", alignItems: "center", padding: "6rem 0" }}>
+      <section className="sb-page pj-page" data-dock-tone="light">
         <span className="sb-deckle sb-deckle-bottom" />
         <div className="sb-wrap pj-enter" style={{ width: "100%", textAlign: "center" }}>
           <div style={{ marginBottom: "2rem" }}>
             <BackLink href="/projects" label="All Projects" />
           </div>
 
-          <p className="sb-eyebrow">
-            No. {number}{volume && ` · Vol. ${volume}`} — {project.context} · {project.dates}
-          </p>
-          <h1 className="sb-name" style={{ fontSize: "clamp(2.4rem, 6vw, 4.5rem)", marginBottom: "2.5rem" }}>
-            {project.title}
+          <h1 className="wk-h pj-h">
+            <span className="wk-h-echo" aria-hidden="true">{project.title}</span>
+            <span className="wk-h-main">{project.title}</span>
           </h1>
+          <p className="pj-meta">
+            <span>No. {number}{volume && ` · Vol. ${volume}`}</span>
+            <span className="pj-sep" aria-hidden="true"> · </span>
+            <span>{project.context}</span>
+            <span className="pj-sep" aria-hidden="true"> · </span>
+            <span>{project.dates}</span>
+          </p>
 
           {project.classified ? (
             <>
