@@ -8,7 +8,7 @@ import { Stepper, surfaceAt } from '../lib/room/sound/steps.ts';
 import { CityClock, MIN_GAP, isCityEvent, nextSecond } from '../lib/room/sound/city.ts';
 import { SOUNDS, FILES, LEVEL } from '../lib/room/sound/catalog.ts';
 import { SampleBank } from '../lib/room/sound/bank.ts';
-import { distanceGain, panFor, shouldRun, parseStored } from '../lib/room/engine/audio.ts';
+import { distanceGain, panFor, shouldRun, parseStored, nearGain, LEAVE_FADE } from '../lib/room/engine/audio.ts';
 
 test('round robin never repeats a take and uses them all', () => {
   for (const n of [2, 3, 5, 8]) {
@@ -111,8 +111,9 @@ test('window filter opens with proximity; air dulls distance; far sources get mo
   assert.ok(windowOpenness(1.5) > windowOpenness(2.5));
   const shut = windowFilter(0);
   const open = windowFilter(1);
-  assert.ok(shut.cutoff > 900 && shut.cutoff < 1400);
-  assert.ok(open.cutoff > 6000);
+  assert.ok(shut.cutoff >= 500 && shut.cutoff <= 800, 'shut: a dark wash');
+  assert.ok(open.cutoff > 4000);
+  assert.equal(windowOpenness(2), 0, 'opens only right at the glass');
   assert.ok(open.gain > shut.gain);
   assert.ok(airCutoff(0) > airCutoff(3) && airCutoff(3) > airCutoff(6));
   assert.ok(reverbSend(0.2) > reverbSend(1));
@@ -146,24 +147,24 @@ test('footsteps: one per stride, alternating feet, rug and wood, a creaky board,
   assert.equal(surfaceAt(2, 0.5, null), 'wood');
 });
 
-test('city: sparse own events, never two within MIN_GAP, quiet while the window drives', () => {
+test('outside: rare soft gusts only, never two within MIN_GAP, quiet while the window drives', () => {
   const c = new CityClock(seeded(3), 0);
   const times = [];
   for (let t = 0; t < 3600; t += 0.5) if (c.tick(t)) times.push(t);
-  assert.ok(times.length > 30 && times.length < 140, `${times.length} events an hour`);
+  assert.ok(times.length > 5 && times.length < 30, `${times.length} events an hour`);
   for (let i = 1; i < times.length; i++) assert.ok(times[i] - times[i - 1] >= MIN_GAP);
   const w = new CityClock(seeded(4), 0);
   let own = 0;
   for (let t = 0; t < 600; t += 0.5) {
-    if (t % 30 === 0) w.heard(t, 'car');
+    if (t % 30 === 0) w.heard(t, 'gust');
     if (w.tick(t)) own++;
   }
   assert.equal(own, 0, 'no own events while the window sends its own');
   const k = new CityClock(seeded(5), 0);
-  assert.equal(k.heard(100, 'car'), true);
-  assert.equal(k.heard(104, 'car'), false, 'a second car within the cooldown is left to the bed');
-  assert.equal(k.heard(105, 'dog'), true);
-  assert.equal(k.heard(112, 'car'), true);
+  for (const kind of ['car', 'siren', 'train', 'plane', 'dog', 'horn']) assert.equal(k.heard(50, kind), false, `${kind} is never played`);
+  assert.equal(k.heard(100, 'gust'), true);
+  assert.equal(k.heard(150, 'gust'), false, 'gusts at least two minutes apart');
+  assert.equal(k.heard(221, 'gust'), true);
   assert.ok(isCityEvent({ kind: 'car', pan: 0, distance: 0.5 }));
   assert.ok(!isCityEvent({ phase: 'start', seconds: 1 }));
   assert.deepEqual(nextSecond(12_250), { at: 750, second: 13 });
@@ -177,7 +178,7 @@ test('catalog: every sound has takes in a known file; loops have regions; levels
     for (const t of d.takes) assert.ok(t.dur > 0 && t.start >= 0);
     assert.ok(LEVEL[name] > 0 && LEVEL[name] <= 1);
   }
-  for (const n of ['room-tone', 'city', 'hum', 'fan', 'rain']) assert.ok(SOUNDS[n].loop && SOUNDS[n].loop.end > SOUNDS[n].loop.start);
+  for (const n of ['room-tone', 'wind', 'hum', 'fan', 'rain']) assert.ok(SOUNDS[n].loop && SOUNDS[n].loop.end > SOUNDS[n].loop.start);
   // the bank's pick honours round robin per sound
   const bank = new SampleBank('/x/', FILES, SOUNDS, seeded(9));
   bank.put('foley.m4a', { duration: 60 });
@@ -188,7 +189,8 @@ test('catalog: every sound has takes in a known file; loops have regions; levels
     assert.notEqual(p.take, last);
     last = p.take;
   }
-  assert.equal(bank.pick('car'), null, 'not loaded yet: null, so the caller falls back');
+  assert.equal(bank.pick('gust'), null, 'not loaded yet: null, so the caller falls back');
+  for (const n of ['car', 'siren', 'train', 'plane', 'dog', 'horn', 'city']) assert.equal(SOUNDS[n], undefined, `${n} no longer ships`);
 });
 
 test('positional maths unchanged', () => {
@@ -197,4 +199,13 @@ test('positional maths unchanged', () => {
   assert.ok(panFor([0, 0, 0], [1, 0, 0], [3, 0, 0]) > 0.5);
   assert.equal(shouldRun({ entered: true, enabled: true, hidden: false }), true);
   assert.equal(parseStored('0'), false);
+});
+
+test('leaving the room stops the sound; small sources are heard only close', () => {
+  assert.equal(shouldRun({ entered: true, enabled: true, hidden: false, away: true }), false);
+  assert.equal(shouldRun({ entered: true, enabled: true, hidden: false, away: false }), true);
+  assert.ok(LEAVE_FADE >= 0.8 && LEAVE_FADE <= 1.2);
+  assert.equal(nearGain(0.3), 1);
+  assert.ok(nearGain(1.4) < 0.25);
+  assert.ok(nearGain(3) < 0.06);
 });

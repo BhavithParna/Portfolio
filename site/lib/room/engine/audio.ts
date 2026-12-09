@@ -1,5 +1,5 @@
 import type { RoomEvents } from './events';
-import { FILES, SFX_BASE, SOUNDS, peakOf, type SoundName } from '../sound/catalog';
+import { FILES, SFX_BASE, SOUNDS, type SoundName } from '../sound/catalog';
 import { SampleBank, type Picked } from '../sound/bank';
 import { buildGraph, glide, type BusName, type RoomGraph } from '../sound/graph';
 import { CityClock, nextSecond, type CityEvent } from '../sound/city';
@@ -13,7 +13,7 @@ const IR_FILE = 'ir-bedroom.wav';
 /**
  * Room sound (plan/reviews/reference-felix.md S1-S10). Recorded CC0 foley and beds (public/room/sfx,
  * sources and licences in plan/LICENSES.md) through a small mixing graph (sound/graph.ts): buses for
- * the ambience, the city outside (behind a "window" filter that opens as you near the glass), props,
+ * the ambience, the night wind outside (behind a "window" filter that opens as you near the glass), props,
  * UI and the TV tape; a convolution reverb from a synthesised small-bedroom impulse response; a gentle
  * master compressor. Synthesized recipes (sound/recipes.ts) stand in while recordings load.
  *
@@ -32,8 +32,8 @@ const IR_FILE = 'ir-bedroom.wav';
 // pure logic
 
 export const SOUND_KEY = 'bp.sound';
-/** Master level once running. Modest: the room is a quiet place. */
-export const MASTER_LEVEL = 1;
+/** Master level once running. Low: a quiet room at night you barely notice (idle about -29 LUFS). */
+export const MASTER_LEVEL = 0.6;
 
 export type Vec3 = readonly [number, number, number];
 
@@ -51,9 +51,20 @@ export function encodeChoice(on: boolean): string {
 }
 
 /** Sound runs only when the visitor has come in, wants it, and the tab is visible. */
-export function shouldRun(s: { entered: boolean; enabled: boolean; hidden: boolean }): boolean {
-  return s.entered && s.enabled && !s.hidden;
+export function shouldRun(s: { entered: boolean; enabled: boolean; hidden: boolean; away?: boolean }): boolean {
+  return s.entered && s.enabled && !s.hidden && !s.away;
 }
+
+/**
+ * Falloff for small sources (a bulb's hum, a fan, the clock): full within 0.4 m, a fifth at 1.4 m,
+ * nearly gone across the room.
+ */
+export function nearGain(distance: number): number {
+  return distanceGain(distance, 0.4, 3, 0);
+}
+
+/** Seconds the room's sound takes to fade out when the visitor leaves the room. */
+export const LEAVE_FADE = 1.0;
 
 /**
  * Inverse-distance gain: 1 within `ref` metres, then falling off, never below `floor` (a prop on the
@@ -126,6 +137,8 @@ interface CueSample {
   rate?: number;
   /** Play it again this many seconds later (two beeps). */
   again?: number;
+  /** A small sound: heard only close to (falls off fast, to nothing across the room). */
+  near?: boolean;
 }
 
 /** Cue names (props, books, the timer, the lamp) to recordings. Missing or not loaded: the recipe. */
@@ -194,7 +207,7 @@ export class RoomAudio {
   private ctx: AudioContext | null = null;
   private graph: RoomGraph | null = null;
   private noise: AudioBuffer | null = null;
-  private beds: { tone: AudioScheduledSourceNode[]; city: AudioScheduledSourceNode[]; rain: { src: AudioBufferSourceNode; gain: GainNode } | null } = { tone: [], city: [], rain: null };
+  private beds: { tone: AudioScheduledSourceNode[]; wind: AudioScheduledSourceNode[]; rain: { src: AudioBufferSourceNode; gain: GainNode } | null } = { tone: [], wind: [], rain: null };
   private emitters: Emitter[] = [];
   private sources: AudioScheduledSourceNode[] = [];
   private voices = new Set<Voice>();
@@ -218,6 +231,10 @@ export class RoomAudio {
   private windowOverride: number | null = null;
   private windowOpen = 0;
   private weather: { rain: boolean; until: number } = { rain: false, until: 0 };
+  /** Off '/' (a route away). */
+  private away = false;
+  /** Going out through the window: from its cover (the hand-off) until it comes back in. */
+  private leaving = false;
   private city = new CityClock();
   private clockScheduled = 0;
 
@@ -290,7 +307,7 @@ export class RoomAudio {
   }
 
   get running(): boolean {
-    return !!this.ctx && this.ctx.state === 'running' && shouldRun({ entered: this.entered, enabled: this.enabled, hidden: document.hidden });
+    return !!this.ctx && this.ctx.state === 'running' && this.wanted();
   }
 
   /** Subscribe to state changes (the chrome's switch). Returns an unsubscribe function. */
@@ -325,7 +342,7 @@ export class RoomAudio {
   }
 
   /**
-   * How open the window is acoustically, 0 (shut, the city a muffled wash) .. 1 (face at the
+   * How open the window is acoustically, 0 (shut, the wind a muffled wash) .. 1 (face at the
    * glass). null: follow the camera's distance to the window (the default).
    */
   setWindowOpenness(k: number | null): void {
@@ -341,18 +358,68 @@ export class RoomAudio {
     this.applyWeather();
   }
 
+  /**
+   * The room is (not) on screen: false on a route away from '/' (nav links, the back button), true
+   * on coming back. Away, every bus fades out over LEAVE_FADE, then the context suspends and every
+   * timer and scheduled voice stops; back, the same beds carry on (they are never started twice).
+   */
+  setInRoom(on: boolean): void {
+    if (this.away === !on) return;
+    this.away = !on;
+    this.sync();
+  }
+
+  /** Timers still scheduled (tooling and tests: 0 once the visitor has left the room). */
+  get scheduled(): number {
+    return this.intervals.length + this.timers.size + this.voices.size;
+  }
+
+  private wanted(): boolean {
+    return shouldRun({ entered: this.entered, enabled: this.enabled, hidden: document.hidden, away: this.away || this.leaving });
+  }
+
+  private startTimers(): void {
+    if (this.intervals.length) return;
+    this.clockScheduled = Math.floor(Date.now() / 1000);
+    this.intervals.push(
+      window.setInterval(() => this.clockTick(), CLOCK_EVERY),
+      window.setInterval(() => this.cityTick(), 500),
+    );
+  }
+
+  private stopTimers(): void {
+    for (const id of this.intervals) window.clearInterval(id);
+    this.intervals = [];
+  }
+
+  /** Stop every one-shot and tick already scheduled (they would play on resume). */
+  private stopVoices(): void {
+    for (const v of [...this.voices]) {
+      try {
+        v.src.stop();
+      } catch {
+        /* not started or stopped */
+      }
+    }
+    this.voices.clear();
+    for (const id of this.timers) window.clearTimeout(id);
+    this.timers.clear();
+    this.recipeVoices = 0;
+  }
+
   // --- context lifecycle ---------------------------------------------------------------------
   /** Bring the context in line with shouldRun(): create lazily, ramp, suspend. */
   private sync(): void {
     if (this.disposed) return;
-    const want = shouldRun({ entered: this.entered, enabled: this.enabled, hidden: document.hidden });
+    const want = this.wanted();
     if (want) {
       window.clearTimeout(this.suspendTimer);
       const c = this.ensure();
       if (!c || !this.graph) return;
+      this.startTimers();
       void c.resume().then(
         () => {
-          if (this.disposed || !this.graph || !shouldRun({ entered: this.entered, enabled: this.enabled, hidden: document.hidden })) return;
+          if (this.disposed || !this.graph || !this.wanted()) return;
           glide(this.graph.master.gain, MASTER_LEVEL, c.currentTime, 0.12);
           this.emit();
         },
@@ -365,11 +432,17 @@ export class RoomAudio {
       }, 400);
     } else if (this.ctx && this.graph) {
       const c = this.ctx;
-      glide(this.graph.master.gain, 0, c.currentTime, 0.04);
+      // leaving the room: a slow fade (the window's hand-off, a link); the switch or a hidden tab: quick
+      const leave = this.away || this.leaving;
+      const fade = leave ? LEAVE_FADE : 0.12;
+      this.stopTimers();
+      glide(this.graph.master.gain, 0, c.currentTime, fade / 4);
       window.clearTimeout(this.suspendTimer);
       this.suspendTimer = window.setTimeout(() => {
-        if (!this.disposed && this.ctx && !shouldRun({ entered: this.entered, enabled: this.enabled, hidden: document.hidden })) void this.ctx.suspend();
-      }, 220);
+        if (this.disposed || !this.ctx || this.wanted()) return;
+        this.stopVoices();
+        void this.ctx.suspend();
+      }, fade * 1000 + 100);
     }
   }
 
@@ -410,14 +483,10 @@ export class RoomAudio {
     this.lamp = this.lightOn();
     c.addEventListener('statechange', () => {
       // iOS 'interrupted' (a call, Siri) or any other stop while we want sound: resume on the next tap
-      if (c.state !== 'running' && c.state !== 'closed' && shouldRun({ entered: this.entered, enabled: this.enabled, hidden: document.hidden })) this.armGesture();
+      if (c.state !== 'running' && c.state !== 'closed' && this.wanted()) this.armGesture();
       this.emit();
     });
     this.startEmitters(c);
-    this.intervals.push(
-      window.setInterval(() => this.clockTick(), CLOCK_EVERY),
-      window.setInterval(() => this.cityTick(), 500),
-    );
     void this.loadAll(c);
     return c;
   }
@@ -473,15 +542,15 @@ export class RoomAudio {
       const s = this.loopFrom(c, 'room-tone', g.bus.ambience, ROOM_TONE_FADE);
       if (s) this.beds.tone.push(s);
     }
-    if (!this.beds.city.length && this.bank.has('city')) {
-      // one mono recording twice, half a loop apart and spread left/right: a wide, decorrelated city
+    if (!this.beds.wind.length && this.bank.has('wind')) {
+      // one mono recording twice, half a loop apart and spread left/right: a wide, decorrelated wash
       const f = Math.random();
       for (const [pan, off] of [[-0.55, 0], [0.55, 0.5]] as const) {
         const p = c.createStereoPanner();
         p.pan.value = pan;
         p.connect(g.bus.outside);
-        const s = this.loopFrom(c, 'city', p, 3, 1, (f + off) % 1);
-        if (s) this.beds.city.push(s);
+        const s = this.loopFrom(c, 'wind', p, 3, 1, (f + off) % 1);
+        if (s) this.beds.wind.push(s);
       }
     }
   }
@@ -546,7 +615,7 @@ export class RoomAudio {
       e.nodes = { gain, lp, pan, send };
       if (e.sound === 'crt') {
         // an old set on: its 15.7 kHz line whine (few adults hear it, but the air changes) and mains buzz
-        for (const [f, a] of [[15734, 0.004], [60, 0.006], [120, 0.004], [180, 0.002]] as const) {
+        for (const [f, a] of [[15734, 0.0015], [60, 0.002], [120, 0.0013], [180, 0.0007]] as const) {
           const o = c.createOscillator();
           o.frequency.value = f;
           const og = c.createGain();
@@ -581,7 +650,7 @@ export class RoomAudio {
     if (!at) return 0;
     const L = this.listener();
     const d = Math.hypot(at[0] - L.position[0], at[1] - L.position[1], at[2] - L.position[2]);
-    return e.level * distanceGain(d, 0.6, 1.6, 0.05);
+    return e.level * nearGain(d);
   }
 
   /** Per frame (cheap: self-throttled to ~8 Hz). Places emitters and opens the window. */
@@ -603,7 +672,7 @@ export class RoomAudio {
       }
       const d = Math.hypot(at[0] - L.position[0], at[1] - L.position[1], at[2] - L.position[2]);
       // hum and whine are tiny: they fall off faster than one-shots and vanish across the room
-      const k = e.level * distanceGain(d, 0.6, 1.6, 0.05);
+      const k = e.level * nearGain(d);
       glide(e.nodes.gain.gain, k, t, 0.12);
       glide(e.nodes.pan.pan, panFor(L.position, L.right, at), t, 0.12);
       glide(e.nodes.lp.frequency, airCutoff(d), t, 0.12);
@@ -629,7 +698,17 @@ export class RoomAudio {
     if (phase === 'start') {
       this.sample({ sound: 'latch' }, 'props', this.locate('window'), seconds * 0.35);
       this.setWindowOpenness(1);
-    } else if (phase === 'inside') this.setWindowOpenness(null);
+    } else if (phase === 'cover') {
+      // the portfolio takes over: the room goes quiet with the hand-off
+      this.leaving = true;
+      this.sync();
+    } else if (phase === 'return' || phase === 'inside') {
+      if (phase === 'inside') this.setWindowOpenness(null);
+      if (this.leaving) {
+        this.leaving = false;
+        this.sync();
+      }
+    }
   }
 
   private setReading(on: boolean): void {
@@ -666,11 +745,11 @@ export class RoomAudio {
       if (when - c.currentTime > CLOCK_AHEAD) break;
       this.clockScheduled = n.second;
       if (when < c.currentTime + 0.005) continue; // late: skip
-      this.sample({ sound: 'tick' }, 'props', at, 0, when);
+      this.sample({ sound: 'tick', near: true }, 'props', at, 0, when);
     }
   }
 
-  // --- the city (S3) -------------------------------------------------------------------------
+  // --- outside (S3): rare soft gusts ---------------------------------------------------------
   private cityTick(): void {
     const c = this.ctx;
     if (!c || !this.running) return;
@@ -690,43 +769,19 @@ export class RoomAudio {
       this.setWeather('rain', e.duration ?? 180);
       return;
     }
-    if (!c || !g || !this.running) return;
-    const name = e.kind as SoundName;
-    const p = this.bank.pick(name);
+    // only the wind's own gusts are heard out there now (the window shows sky, not a city)
+    if (e.kind !== 'gust' || !c || !g || !this.running) return;
+    const p = this.bank.pick('gust');
     if (!p) return;
-    if (this.played.samples.length < 400) this.played.samples.push(name);
-    const far = clamp(e.distance, 0, 1);
-    const pan = clamp(e.pan, -1, 1) * 0.8;
-    // line the recording's peak (the car passing) up with the middle of the window's event
-    const peak = peakOf(name, p.take);
-    let offset = 0;
-    let delay = 0;
-    if (peak !== null && e.duration) {
-      const mid = e.duration / 2;
-      if (peak > mid) offset = peak - mid;
-      else delay = mid - peak;
-    }
-    // a car seen crossing quickly is a fast car: a touch higher and shorter
-    const rate = e.kind === 'car' && e.duration ? clamp(Math.pow(6 / e.duration, 0.12), 0.9, 1.1) : 1;
-    const v = this.play(p, 'outside', {
-      rate,
+    if (this.played.samples.length < 400) this.played.samples.push('gust');
+    // far and soft: nothing out there should startle
+    const far = clamp(Math.max(e.distance, 0.6), 0, 1);
+    this.play(p, 'outside', {
       gain: (1 - 0.55 * far) * p.jitter.gain,
-      pan,
+      pan: clamp(e.pan, -1, 1) * 0.8,
       lowpass: 9000 * Math.pow(0.35, far),
       send: 0.04,
-      offset,
-      delay,
     });
-    if (!v) return;
-    if (e.kind === 'car' || e.kind === 'train' || e.kind === 'plane' || e.kind === 'siren') {
-      // it travels across the window: the pan moves through its position over the take
-      const dir = pan > 0.05 ? -1 : pan < -0.05 ? 1 : Math.random() < 0.5 ? -1 : 1;
-      const span = e.kind === 'car' ? 0.9 : 0.6;
-      const len = Math.max(0.5, (p.dur - offset) / p.jitter.rate);
-      const t0 = v.end - len;
-      v.pan.pan.setValueAtTime(clamp(pan - (dir * span) / 2, -0.9, 0.9), t0);
-      v.pan.pan.linearRampToValueAtTime(clamp(pan + (dir * span) / 2, -0.9, 0.9), v.end);
-    }
   }
 
   // --- footsteps (S5) ------------------------------------------------------------------------
@@ -738,7 +793,7 @@ export class RoomAudio {
     // slower walking lands softer; the stopping step softer still
     const k = (s.last ? 0.6 : 1) * clamp(0.65 + 0.35 * (s.speed / 1.5), 0.6, 1.05);
     this.sample({ sound: name, gain: k }, 'props', null, 0, undefined, s.foot ? 0.07 : -0.07, 0.05);
-    if (s.creak) this.sample({ sound: 'creak', gain: 0.9 }, 'props', null, 0.04, undefined, s.foot ? 0.1 : -0.1, 0.08);
+    if (s.creak) this.sample({ sound: 'creak', gain: 0.7 }, 'props', null, 0.04, undefined, s.foot ? 0.1 : -0.1, 0.08);
   }
 
   // --- the TV tape (lib/room/horror) --------------------------------------------------------
@@ -789,7 +844,7 @@ export class RoomAudio {
     if (at) {
       const L = this.listener();
       const d = Math.hypot(at[0] - L.position[0], at[1] - L.position[1], at[2] - L.position[2]);
-      const g = distanceGain(d);
+      const g = s.near ? nearGain(d) : distanceGain(d);
       gain *= g;
       pan = panFor(L.position, L.right, at);
       lowpass = airCutoff(d);

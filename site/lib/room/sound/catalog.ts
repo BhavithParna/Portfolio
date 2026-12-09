@@ -12,7 +12,7 @@ export const SFX_BASE = '/room/sfx/';
 export type SoundName =
   // beds and emitters (loops)
   | 'room-tone'
-  | 'city'
+  | 'wind'
   | 'rain'
   | 'hum'
   | 'fan'
@@ -38,25 +38,19 @@ export type SoundName =
   | 'step-rug'
   | 'creak'
   | 'tick'
-  // the city (outside the window)
-  | 'car'
-  | 'siren'
-  | 'train'
-  | 'plane'
-  | 'dog'
-  | 'gust'
-  | 'horn';
+  // outside the window
+  | 'gust';
 
 /**
  * Levels (linear, before distance, bus and master). The files are loudness-normalised (beds to
  * -20 LUFS, one-shots to -18 LUFS short-term), so these are mix decisions, not corrections.
  */
 export const LEVEL: Record<SoundName, number> = {
-  'room-tone': 0.55,
-  city: 0.65,
-  rain: 0.6,
-  hum: 0.09,
-  fan: 0.07,
+  'room-tone': 0.45,
+  wind: 0.4,
+  rain: 0.25,
+  hum: 0.05,
+  fan: 0.035,
   'switch-on': 0.6,
   'switch-off': 0.6,
   drawer: 0.55,
@@ -74,30 +68,24 @@ export const LEVEL: Record<SoundName, number> = {
   envelope: 0.45,
   latch: 0.55,
   cloth: 0.16,
-  'step-wood': 0.28,
-  'step-rug': 0.22,
-  creak: 0.26,
-  tick: 0.22,
-  car: 0.8,
-  siren: 0.45,
-  train: 0.7,
-  plane: 0.5,
-  dog: 0.35,
-  gust: 0.6,
-  horn: 0.4,
+  'step-wood': 0.22,
+  'step-rug': 0.17,
+  creak: 0.12,
+  tick: 0.18,
+  gust: 0.3,
 };
 
 /** Variation per sound where the default (±3 % speed, ±7 % level) is wrong. */
 const VARY: Partial<Record<SoundName, { rate: number; gain: number }>> = {
   'room-tone': { rate: 0, gain: 0 },
-  city: { rate: 0, gain: 0 },
+  wind: { rate: 0, gain: 0 },
   rain: { rate: 0, gain: 0 },
   hum: { rate: 0, gain: 0 },
   fan: { rate: 0, gain: 0 },
   tick: { rate: 0.01, gain: 0.05 },
   beep: { rate: 0, gain: 0.03 },
-  'step-wood': { rate: 0.04, gain: 0.1 },
-  'step-rug': { rate: 0.04, gain: 0.1 },
+  'step-wood': { rate: 0.015, gain: 0.08 },
+  'step-rug': { rate: 0.015, gain: 0.08 },
 };
 
 export const FILES: readonly FileDef[] = GEN_FILES;
@@ -109,8 +97,3 @@ export const SOUNDS = Object.fromEntries(
     return [n, def];
   }),
 ) as Record<SoundName, SoundDef>;
-
-/** Where in a take the event peaks (the car passing the window), seconds; for syncing to pictures. */
-export function peakOf(n: SoundName, take: number): number | null {
-  return SPRITES[n].takes[take]?.peak ?? null;
-}

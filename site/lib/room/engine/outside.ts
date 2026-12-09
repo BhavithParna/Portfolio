@@ -1,7 +1,6 @@
 import { Matrix4, PerspectiveCamera, Quaternion, Vector3, type BufferAttribute, type Mesh, type Object3D } from 'three';
 import { effectiveFov, type CameraFrame } from './camera';
 import { fitSkyToHero } from './skyfit';
-import { HERO_IN_SKY } from '../outside/hero';
 
 /**
  * The window (direction 2): the camera goes to the `window` frame, pushes on through the glass
@@ -32,14 +31,15 @@ export const OUTSIDE = {
    */
   focusY: 0.42,
   /**
-   * Where the portfolio's hero picture (public/images/hero-night.jpg, 2400 x 1600) sits on the dome,
-   * in the dome's uv (outside/city.ts rewrites it to a map of direction from the dome's centre):
-   * the hero is the same night over these directions (outside/hero.ts), so the hand-over to /home
-   * lines up (moon on moon).
+   * Where the portfolio's hero photo (site/public/images/hero-bg.jpg, 2400 x 1600) sits inside the
+   * room's sky texture (public/room/tex/sky.jpg, 2560 x 1747), in the texture's uv (v = 0 at the
+   * top row). Measured by image registration (RMS error about 4 grey levels): the hero is a centred
+   * crop. The camera lands on this crop, so the hand-over to /home lines up (moon on moon).
+   * Use [0, 1] for both if room-src ever makes sky.jpg the hero file itself.
    */
-  /** Aspect (width / height) of the hero picture (2400 x 1600). */
+  /** Aspect (width / height) of the photo inside the padded sky texture (hero-bg.jpg: 2400 x 1600). */
   photoAspect: 1.5,
-  heroInSky: HERO_IN_SKY,
+  heroInSky: { u: [261 / 2560, 2301 / 2560], v: [194 / 1747, 1554 / 1747] },
 } as const;
 
 export type OutsidePhase = 'start' | 'cover' | 'arrived' | 'return' | 'inside';
@@ -151,8 +151,6 @@ export class Outside {
   private via = new Vector3();
   /** Worst pixel error of the end pose against the hero (a 900 px tall viewport); NaN without a fit. Tooling. */
   fitError = NaN;
-  /** How far the picture has eased onto the dome for the hand-off, 0..1 (the city's layers follow it). */
-  skyK = 0;
 
   constructor(private readonly deps: OutsideDeps) {}
 
@@ -221,7 +219,7 @@ export class Outside {
         cam.fov = f.fov;
         cam.aspect = f.aspect;
         cam.updateProjectionMatrix();
-        this.match(0);
+        this.deps.skyMatch(0);
         this.state = 'room';
         this.deps.emit('inside', 0);
       }
@@ -240,14 +238,9 @@ export class Outside {
       cam.aspect = f.aspect;
       cam.updateProjectionMatrix();
     }
-    this.match(0);
+    this.deps.skyMatch(0);
     this.state = 'room';
     this.deps.emit('inside', 0);
-  }
-
-  private match(k: number): void {
-    this.skyK = k;
-    this.deps.skyMatch(k);
   }
 
   private progress(): number {
@@ -280,9 +273,9 @@ export class Outside {
       // the push: slow off the mark, quick through the glass (and the mirror image coming back)
       k = returning ? smooth(s) : smoother(s);
       // the picture's grade eases to the hero photo's colour over the second half of the push
-      this.match(smoother((s - 0.35) / 0.65));
+      this.deps.skyMatch(smoother((s - 0.35) / 0.65));
     }
-    if (u < w) this.match(0);
+    if (u < w) this.deps.skyMatch(0);
     if (u < w) cam.position.lerpVectors(x.p, y.p, k);
     else {
       // out through the pane first (a curve by way of `via`), not through the wall beside it

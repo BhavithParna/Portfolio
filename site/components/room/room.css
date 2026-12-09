@@ -206,53 +206,96 @@
   border-width: 0 1.5px 1.5px 0;
 }
 
-/* ── foot: quiet controls, bottom right ── */
+/* ── foot: the room's settings (Tour, Sound, Detail) on a small dark pill that reads on any part
+   of the picture, then the credits, quieter but legible ── */
 .room-host .foot {
   position: absolute;
-  right: 28px;
-  bottom: 22px;
+  right: 20px;
+  bottom: 18px;
   z-index: 11;
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 10px;
   transition: opacity 0.6s var(--ease-out);
+}
+
+.room-host .foot-controls,
+.room-host .foot-credits {
+  display: flex;
+  align-items: center;
+  background: rgba(8, 12, 20, 0.66);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(244, 236, 216, 0.16);
+  border-radius: 999px;
+}
+
+.room-host .foot-controls {
+  gap: 2px;
+  padding: 3px;
+}
+
+.room-host .foot-credits {
+  gap: 4px;
+  padding: 3px 6px;
+  background: rgba(8, 12, 20, 0.5);
+  border-color: rgba(244, 236, 216, 0.1);
 }
 
 .room-host .foot button,
 .room-host .foot a {
-  font-size: 10px;
-  padding: 6px 0;
-  opacity: 0.38;
-  transition: opacity 0.2s;
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  border-radius: 999px;
+  transition:
+    background-color 0.2s,
+    color 0.2s;
 }
 
-.room-host .foot button:hover,
-.room-host .foot a:hover,
-.room-host .foot button:focus-visible,
-.room-host .foot a:focus-visible {
-  opacity: 1;
+.room-host .foot-controls button {
+  min-height: 34px;
+  padding: 0 14px;
+  font-size: 13.5px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--cream);
+}
+
+.room-host .foot-controls button:hover,
+.room-host .foot-controls button:focus-visible {
+  background: rgba(244, 236, 216, 0.14);
+}
+
+.room-host .foot-controls button:active {
+  background: rgba(244, 236, 216, 0.22);
+}
+
+/* sound off reads as off: the same text, a step down */
+.room-host .foot .sound-switch[aria-pressed='false'] {
+  color: rgba(244, 236, 216, 0.72);
+}
+
+.room-host .foot-credits a {
+  min-height: 28px;
+  padding: 0 8px;
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: rgba(244, 236, 216, 0.74);
+}
+
+.room-host .foot-credits a:hover,
+.room-host .foot-credits a:focus-visible {
+  color: var(--cream);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 /* with a sheet open the foot would sit under it, and the sound switch must stay reachable:
    slide the foot to the sheet's left edge (desktop) or just under the top bar (narrow screens) */
 .room-host[data-sheet] .foot {
   right: calc(28px + min(500px, 40vw) + 24px);
-}
-
-/* sound switch: the word says the state; "on" sits a little brighter than the other foot controls */
-.room-host .foot .sound-switch[aria-pressed='true'] {
-  opacity: 0.62;
-}
-
-.room-host .foot .sound-switch[aria-pressed='true']:hover,
-.room-host .foot .sound-switch[aria-pressed='true']:focus-visible {
-  opacity: 1;
-}
-
-.room-host .foot i {
-  width: 1px;
-  height: 12px;
-  background: var(--hair);
 }
 
 /* ── first-visit hint ── */
@@ -736,17 +779,16 @@
   }
 
 .room-host .foot {
-    left: 16px;
-    right: 16px;
-    bottom: 12px;
+    left: 12px;
+    right: 12px;
+    bottom: 10px;
     flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 2px 12px;
+    justify-content: flex-start;
+    gap: 6px;
   }
 
-.room-host .foot button,
-.room-host .foot a {
-    white-space: nowrap;
+.room-host .foot-controls button {
+    padding: 0 12px;
   }
 
 /* a sheet covers the screen here and the foot's words (sound / detail / sky credit) would sit over

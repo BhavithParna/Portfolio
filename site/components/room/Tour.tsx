@@ -6,27 +6,23 @@ import { TOUR, TOUR_HANDOFF, rememberTour, tourOffered } from "@/lib/room/tour";
 import "./intro-tour.css";
 
 /*
-  The guided tour. On a first visit, once the entrance has handed the room over, a small card
-  pinned beside the desk lamp offers it ("Take the tour" / "Explore on my own"); the answer is
-  kept in localStorage (lib/room/tour.ts). The foot's "Tour" button starts it again any time.
+  The guided tour. On a first visit it starts by itself the moment the entrance hands the room
+  over; finishing or skipping it (Skip on every card, or Escape) is kept in localStorage
+  (lib/room/tour.ts), so a returning visitor is not toured again. The foot's "Tour" button starts
+  it any time.
 
-  At each stop the camera flies to the object's own frame (cameras.json, through core.show: the
-  ordinary flight, nothing opened) and a caption appears pinned beside the object on screen, with
-  corner marks round it: a title and one sentence, Back / Next, a dot per stop. Arrow keys step,
-  Escape leaves. Clicking an object in the scene also ends the tour (the visitor has taken over).
-  The last step flies home and leaves one line on how to move.
-
-  The card and the marks are moved from the engine's per-frame callback through refs, as the
-  hover label is (Chrome.tsx).
+  Each stop is a note in the room (engine/tour-note.ts): a small paper card set down beside the
+  object, pinned to the wall or standing on the desk, with the stop's title and one sentence,
+  pencil dots for the progress and hand-drawn "back" / "next" marks in its corners. The camera
+  flies to a view that shows the card and the object together (the ordinary flight, nothing
+  opened); the card comes up when it lands. The marks on the card are clicked like buttons; the
+  arrow keys step and Escape leaves; a quiet "skip tour" stays at the foot of the screen. Clicking
+  an object in the scene also ends the tour (the visitor has taken over). The last step flies home
+  and leaves one line on how to move. For assistive technology the card's words and its two marks
+  are also in the DOM, visually hidden.
 */
 
-type Phase = "off" | "offer" | "on";
-
-const PAD = 10;
-const GAP = 22;
-const EDGE = 16;
-const TOP = 84;
-const BOTTOM = 64;
+type Phase = "off" | "on";
 
 function storage(): Storage | null {
   try {
@@ -49,31 +45,19 @@ export default function Tour({
   entered: boolean;
   /** Filled with "start the tour" once the room is handed over (the foot's Tour button calls it). */
   startRef: MutableRefObject<(() => void) | null>;
-  /** The offer or the tour is up (the chrome holds its own first-visit hint meanwhile). */
+  /** The tour is up or about to start (the chrome holds its own first-visit hint meanwhile). */
   onBusy: (busy: boolean, took: boolean) => void;
 }) {
   const [phase, setPhase] = useState<Phase>("off");
   const [index, setIndex] = useState(0);
   const [arrived, setArrived] = useState(false);
   const [handoff, setHandoff] = useState(false);
-  // a first visit: the offer is coming (the chrome holds its own hint from the start, not 0.9 s late)
+  // a first visit: the tour is coming (the chrome holds its own hint from the start)
   const [willOffer, setWillOffer] = useState(() => tourOffered(storage()));
-  const card = useRef<HTMLDivElement>(null);
-  const mark = useRef<HTMLDivElement>(null);
   const nextBtn = useRef<HTMLButtonElement>(null);
-  const offerBtn = useRef<HTMLButtonElement>(null);
   const flightId = useRef(0);
 
   const stop = TOUR[index]!;
-  const anchor = phase === "offer" ? "lamp" : phase === "on" ? stop.anchor : null;
-  const shown = phase === "offer" || (phase === "on" && arrived);
-
-  // first visit: the offer, a moment after the room is handed over
-  useEffect(() => {
-    if (!entered || !willOffer) return;
-    const t = window.setTimeout(() => setPhase((p) => (p === "off" ? "offer" : p)), 900);
-    return () => window.clearTimeout(t);
-  }, [entered, willOffer]);
 
   useEffect(() => {
     onBusy(willOffer || phase !== "off", phase === "on");
@@ -82,17 +66,22 @@ export default function Tour({
   const go = useCallback(
     (i: number) => {
       const id = ++flightId.current;
+      const s = TOUR[i]!;
       setIndex(i);
       setArrived(false);
-      void core.show(TOUR[i]!.frame).then(() => {
-        if (flightId.current === id) setArrived(true);
+      const note = core.tourNote;
+      const frame = note?.place(s, { title: s.title, text: s.text, index: i, count: TOUR.length }) ?? null;
+      const flight = frame ? core.show(`tour:${i}`, undefined, { frame, propId: s.anchor }) : core.show(s.frame);
+      void flight.then(() => {
+        if (flightId.current !== id) return;
+        note?.reveal();
+        setArrived(true);
       });
     },
     [core],
   );
 
   const start = useCallback(() => {
-    rememberTour(storage(), "taken");
     setWillOffer(false);
     setHandoff(false);
     setPhase("on");
@@ -101,7 +90,10 @@ export default function Tour({
 
   const end = useCallback(
     (flyHome: boolean) => {
+      // finished, skipped or taken over: either way, not again on the next visit
+      rememberTour(storage(), "taken");
       flightId.current++;
+      core.tourNote?.hide();
       setPhase("off");
       setArrived(false);
       if (flyHome) {
@@ -112,11 +104,12 @@ export default function Tour({
     [core],
   );
 
-  const decline = useCallback(() => {
-    rememberTour(storage(), "declined");
-    setWillOffer(false);
-    setPhase("off");
-  }, []);
+  // first visit: straight into stop 1 as soon as the room is handed over (a beat for the fade)
+  useEffect(() => {
+    if (!entered || !willOffer) return;
+    const t = window.setTimeout(start, 350);
+    return () => window.clearTimeout(t);
+  }, [entered, willOffer, start]);
 
   // the foot's button
   useEffect(() => {
@@ -133,11 +126,59 @@ export default function Tour({
     return () => window.clearTimeout(t);
   }, [handoff]);
 
-  // keyboard focus onto the card's main button when it appears
+  // keyboard focus onto the (visually hidden) next mark when the card comes up
   useEffect(() => {
-    if (phase === "offer") offerBtn.current?.focus({ preventScroll: true });
-    else if (phase === "on" && arrived) nextBtn.current?.focus({ preventScroll: true });
+    if (phase === "on" && arrived) nextBtn.current?.focus({ preventScroll: true });
   }, [phase, arrived, index]);
+
+  // the marks on the card, clicked: caught before the room's own drag and pick
+  useEffect(() => {
+    const host = hostRef.current;
+    if (phase === "off" || !host) return;
+    let pressed: string | null = null;
+    const at = (e: PointerEvent | MouseEvent) => {
+      const r = host.getBoundingClientRect();
+      return core.tourNote?.hit(e.clientX - r.left, e.clientY - r.top) ?? null;
+    };
+    const onDown = (e: PointerEvent) => {
+      const h = at(e);
+      pressed = h;
+      if (h) {
+        e.stopPropagation();
+        e.preventDefault();
+      }
+    };
+    const onUp = (e: PointerEvent) => {
+      const h = at(e);
+      const was = pressed;
+      pressed = null;
+      if (!h && !was) return;
+      e.stopPropagation();
+      if (h !== was) return;
+      if (h === "next") {
+        if (index + 1 < TOUR.length) go(index + 1);
+        else end(true);
+      } else if (h === "back" && index > 0) go(index - 1);
+    };
+    const swallow = (e: MouseEvent) => {
+      if (at(e)) e.stopPropagation();
+    };
+    const onMove = (e: PointerEvent) => {
+      const h = at(e);
+      host.style.cursor = h === "next" || h === "back" ? "pointer" : "";
+    };
+    window.addEventListener("pointerdown", onDown, true);
+    window.addEventListener("pointerup", onUp, true);
+    window.addEventListener("click", swallow, true);
+    window.addEventListener("pointermove", onMove, true);
+    return () => {
+      window.removeEventListener("pointerdown", onDown, true);
+      window.removeEventListener("pointerup", onUp, true);
+      window.removeEventListener("click", swallow, true);
+      window.removeEventListener("pointermove", onMove, true);
+      host.style.cursor = "";
+    };
+  }, [core, hostRef, phase, index, go, end]);
 
   // keys: arrows step, Escape leaves; caught before the walk (arrows) and the engine (Escape)
   useEffect(() => {
@@ -148,9 +189,8 @@ export default function Tour({
       if (e.key === "Escape") {
         e.preventDefault();
         e.stopPropagation();
-        if (phase === "offer") decline();
-        else end(true);
-      } else if (phase === "on" && (e.key === "ArrowRight" || e.key === "ArrowLeft")) {
+        end(true);
+      } else if ((e.key === "ArrowRight" || e.key === "ArrowLeft")) {
         e.preventDefault();
         e.stopPropagation();
         if (e.repeat) return;
@@ -169,134 +209,42 @@ export default function Tour({
       window.removeEventListener("keydown", onKey, true);
       window.removeEventListener("keyup", onKeyUp, true);
     };
-  }, [phase, index, go, end, decline, hostRef]);
+  }, [phase, index, go, end, hostRef]);
 
   // the visitor takes over: a click on an object, the window, the TV
   useEffect(() => {
     if (phase === "off") return;
     const offs = [
-      core.events.on("select", () => window.setTimeout(() => (phase === "offer" ? decline() : end(false)), 0)),
+      core.events.on("select", () => window.setTimeout(() => end(false), 0)),
       core.events.on("outside", (e) => {
         if ("phase" in e && e.phase === "start") window.setTimeout(() => end(false), 0);
       }),
     ];
     return () => offs.forEach((off) => off());
-  }, [core, phase, end, decline]);
-
-  // pin the card and the marks beside the object, every frame
-  useEffect(() => {
-    const host = hostRef.current;
-    const c = card.current;
-    const m = mark.current;
-    if (!host || !c || !m || !anchor) return;
-    const place = () => {
-      const W = host.clientWidth;
-      const H = host.clientHeight;
-      const cw = c.offsetWidth;
-      const ch = c.offsetHeight;
-      const b = core.screenBox(anchor);
-      const box = b && b.x1 > 0 && b.x0 < W && b.y1 > 0 && b.y0 < H ? b : null;
-      let x: number;
-      let y: number;
-      if (box) {
-        const x0 = Math.max(EDGE, box.x0 - PAD);
-        const y0 = Math.max(TOP - 10, box.y0 - PAD);
-        const x1 = Math.min(W - EDGE, box.x1 + PAD);
-        const y1 = Math.min(H - BOTTOM + 10, box.y1 + PAD);
-        const big = x1 - x0 > W * 0.7 && y1 - y0 > H * 0.6;
-        m.dataset.on = big ? "0" : "1";
-        m.style.transform = `translate3d(${Math.round(x0)}px, ${Math.round(y0)}px, 0)`;
-        m.style.width = `${Math.round(x1 - x0)}px`;
-        m.style.height = `${Math.round(y1 - y0)}px`;
-        const cy = (y0 + y1) / 2 - ch / 2;
-        if (x1 + GAP + cw <= W - EDGE) {
-          x = x1 + GAP;
-          y = cy;
-        } else if (x0 - GAP - cw >= EDGE) {
-          x = x0 - GAP - cw;
-          y = cy;
-        } else {
-          // no room at either side (a close-up): under the object if it fits, else low on the left
-          x = (x0 + x1) / 2 - cw / 2;
-          y = y1 + GAP + ch <= H - BOTTOM ? y1 + GAP : H - BOTTOM - ch;
-        }
-      } else {
-        m.dataset.on = "0";
-        x = 28;
-        y = H - BOTTOM - ch;
-      }
-      x = Math.max(EDGE, Math.min(W - cw - EDGE, x));
-      y = Math.max(TOP, Math.min(H - ch - BOTTOM, y));
-      c.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0)`;
-    };
-    place();
-    const off = core.onFrame(place);
-    window.addEventListener("resize", place);
-    return () => {
-      off();
-      window.removeEventListener("resize", place);
-    };
-  }, [core, hostRef, anchor, index, phase, arrived]);
+  }, [core, phase, end]);
 
   const last = index === TOUR.length - 1;
   return (
     <>
-      <div ref={mark} className="tour-mark" data-on="0" data-shown={phase === "on" && arrived ? "1" : "0"} aria-hidden="true">
-        <i />
-        <i />
-        <i />
-        <i />
-      </div>
-      <div
-        ref={card}
-        className="tour-card"
-        data-shown={shown ? "1" : "0"}
-        data-kind={phase}
-        role="group"
-        aria-label={phase === "offer" ? "Tour of the room" : `Tour, stop ${index + 1} of ${TOUR.length}`}
-        hidden={phase === "off"}
-      >
-        {phase === "offer" ? (
-          <>
-            <p className="tour-text">First time here? I can show you round. It takes about a minute.</p>
-            <div className="tour-actions">
-              <button ref={offerBtn} type="button" className="tour-primary" onClick={start}>
-                Take the tour
-              </button>
-              <button type="button" onClick={decline}>
-                Explore on my own
-              </button>
-            </div>
-          </>
-        ) : phase === "on" ? (
-          <>
+      {phase === "on" && (
+        <>
+          <div className="tour-sr" role="group" aria-label={`Tour, stop ${index + 1} of ${TOUR.length}`}>
             <div aria-live="polite">
-              <h2 className="tour-title">{stop.title}</h2>
-              <p className="tour-text">{stop.text}</p>
+              <h2>{stop.title}</h2>
+              <p>{stop.text}</p>
             </div>
-            <div className="tour-actions">
-              <ol className="tour-dots" aria-label={`Stop ${index + 1} of ${TOUR.length}`}>
-                {TOUR.map((s, i) => (
-                  <li key={s.frame} data-on={i === index ? "1" : undefined} data-past={i < index ? "1" : undefined}>
-                    <button type="button" aria-label={s.title} aria-current={i === index ? "step" : undefined} tabIndex={-1} onClick={() => go(i)} />
-                  </li>
-                ))}
-              </ol>
-              <span className="tour-steps">
-                <button type="button" onClick={() => go(index - 1)} disabled={index === 0}>
-                  Back
-                </button>
-                <button ref={nextBtn} type="button" className="tour-primary" onClick={() => (last ? end(true) : go(index + 1))}>
-                  {last ? "Done" : "Next"}
-                </button>
-              </span>
-            </div>
-            <button type="button" className="tour-close" aria-label="Leave the tour" onClick={() => end(true)}>
-              ×
+            <button type="button" onClick={() => go(index - 1)} disabled={index === 0}>
+              Back
             </button>
-          </>
-        ) : null}
-      </div>
+            <button ref={nextBtn} type="button" onClick={() => (last ? end(true) : go(index + 1))}>
+              {last ? "Done" : "Next"}
+            </button>
+          </div>
+          <button type="button" className="tour-skip-link" onClick={() => end(true)}>
+            skip tour
+          </button>
+        </>
+      )}
       <p className="tour-handoff" data-on={handoff ? "1" : "0"} aria-live="polite">
         {handoff ? TOUR_HANDOFF : ""}
       </p>

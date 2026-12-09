@@ -35,6 +35,7 @@ import { createAmbient, type Ambient } from './ambient';
 import { createVisuals, type VisualLevel, type Visuals } from '../visual';
 import { Bookshelf, tagBooks } from './books';
 import { Reading } from './reading';
+import { TourNote } from './tour-note';
 import { HOME_FRAME, defaultHomeFor, effectiveFov, frameAround, normalizeCameras, type CameraFrame, type CamerasFile, type Vec3 } from './camera';
 import { buildOccupancy } from './clearance';
 import { FALLBACK_COLLISION, normalizeCollision, type CollisionMap } from './collision';
@@ -47,7 +48,6 @@ import { Lattice, clipSkyToWindow, dissolveWalls, latticeConfigFromUrl, openShel
 import { disposeObject3D, loadGLB, prepareRoom, releaseBitmaps, type PreparedRoom } from './loader';
 import { fetchBytes, fetchJSON, isAbortError, mimeFromUrl } from './net';
 import { Outside } from './outside';
-import { CitySky, loadCity, outsideModeFromUrl, type CityAssets } from '../outside/city';
 import { HoverFx, Picker, resolvePropId, type PickResult } from './picking';
 import { AUTO_STEPS, QualityGovernor, cappedPixelRatio, readStoredTier, type QualityTier } from './quality';
 import { RoomRenderer, type RenderStats } from './renderer';
@@ -130,7 +130,9 @@ export interface RoomCore {
    * Fly to a frame without opening anything (the entrance and the tour). Whatever is open closes.
    * `seconds` overrides the move's length; reduced motion still cuts.
    */
-  show(frameId: string, seconds?: number): Promise<boolean>;
+  show(frameId: string, seconds?: number, at?: { frame: CameraFrame; propId: string }): Promise<boolean>;
+  /** The guided tour's card in the room (tour-note.ts); null until the room has loaded. */
+  readonly tourNote: TourNote | null;
   attract(): void;
   screenBox(propId: string): { x0: number; y0: number; x1: number; y1: number } | null;
   /**
@@ -313,6 +315,7 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
   let bookshelf: Bookshelf | null = null;
   /** Reading in the room: pages, paper, screens and cards (reading.ts); null until the room has loaded. */
   let reading: Reading | null = null;
+  let tourNote: TourNote | null = null;
   let loopHeld = false;
   let loadHeld = true;
   let redNow = 0;
@@ -322,8 +325,6 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
   const latticeConfig = latticeConfigFromUrl(typeof location === 'undefined' ? '' : location.search);
   /** The window's glass in world space (the sky is clipped to it while the walls are open). */
   let windowRect: Box3 | null = null;
-  /** The night city behind the window (lib/room/outside); null until the room has loaded. */
-  let citySky: CitySky | null = null;
   const modules = new Map<string, PropModule>();
   const frameListeners = new Set<(frameMs: number, cpuMs: number) => void>();
   const computedFrames = new Map<string, CameraFrame | null>();
@@ -1048,7 +1049,6 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
       // the lattice drifts: full rate while it is on screen, except at the landing view, where it is
       // only a strip along the top edge (latticeAtHome: LATTICE.homeFps)
       (lattice?.animating === true && !latticeAtHome()) ||
-      (citySky?.animating === true && citySky.inView(camera)) ||
       (bookshelf?.moving ?? false) ||
       (reading?.moving ?? false) ||
       awaitingFirstFrame
@@ -1096,7 +1096,6 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
     });
     for (const id of [...modules.keys()]) callModule(id, (m) => m.frame(dt));
     lattice?.update(dt, camera, view.h * pixelRatioNow, 1 - lightMaps.mix.value);
-    citySky?.update(dt, outside.skyK, 1 - lightMaps.mix.value);
 
     // Auto: one ladder step down while the camera moves, back up once it rests
     const moving = rig.flying || rig.dragging || rig.walking || outside.driving;
@@ -1212,7 +1211,7 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
     rig.setCollision(collision);
 
     const envOn = loadEnv('on');
-    const sky = loadCity(base, signal);
+    const sky = loadSkyBitmap();
 
     for (const def of normalizeBakeManifest(bakeJson)) lightMaps.add(fileAtlas(def, `${base}bake/`));
     const atlasBytes = new Map<string, { loaded: number; total: number | null }>();
@@ -1230,7 +1229,7 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
       }),
     ]);
     if (!root) {
-      void sky.then(closeCity);
+      void sky.then((b) => b?.close());
       throw new Error('the room file is missing');
     }
     cameras = normalizeCameras(camerasJson) ?? cameras;
@@ -1238,7 +1237,7 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
 
     if (disposed) {
       disposeObject3D(root);
-      void sky.then(closeCity);
+      void sky.then((b) => b?.close());
       return false;
     }
 
@@ -1315,13 +1314,35 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
       propMeshes: (id) => room.props.get(id)?.meshes ?? [],
       frameFor: (id) => cameras.frames[id] ?? null,
       home: () => new Vector3(...cameras.home.position),
-      occluders: room.occluders,
+      solids: [...room.occluders, ...room.pickables],
+      isFree: (x, y, z, r) => (occupancy ? occupancy.isFree(x, y, z, r) : true),
       anisotropy: maxAniso,
       reducedMotion,
       flying: () => rig.flying,
       viewport: () => ({ w: view.w, h: view.h }),
       cue: (name, propId, volume) => events.emit('cue', { name, propId, volume }),
       wake: () => wake(),
+    });
+    tourNote?.dispose();
+    tourNote = new TourNote({
+      scene,
+      camera,
+      probe: { solids: [...room.occluders, ...room.pickables], isFree: (x, y, z, r) => (occupancy ? occupancy.isFree(x, y, z, r) : true) },
+      object: (id) => {
+        const meshes = room.props.get(id)?.meshes ?? [];
+        const shape = propShape(id);
+        return shape && meshes.length ? { box: shape.box, meshes } : null;
+      },
+      frameFor: (id) => cameras.frames[id] ?? null,
+      aspect: () => camera.aspect,
+      viewport: () => ({ w: view.w, h: view.h }),
+      anisotropy: maxAniso,
+      reducedMotion,
+      wake: () => wake(),
+      onFrame: (cb) => {
+        frameListeners.add(cb);
+        return () => frameListeners.delete(cb);
+      },
     });
 
     if (!normalizeCameras(camerasJson)) cameras = { home: defaultHomeFor(room.bounds), frames: {} };
@@ -1376,13 +1397,8 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
       focusItems.splice(at, 0, ...bookItems);
     }
 
-    const [, cityAssets] = await Promise.race([Promise.all([envOn, sky]), aborted]);
-    if (cityAssets) applyCity(room.root, cityAssets);
-    else {
-      // no city: the old daylit photo, so the window is never empty
-      const skyBitmap = await loadSkyBitmap();
-      if (skyBitmap) applySkyBackdrop(room.root, skyBitmap);
-    }
+    const [, skyBitmap] = await Promise.race([Promise.all([envOn, sky]), aborted]);
+    if (skyBitmap) applySkyBackdrop(room.root, skyBitmap);
     updateEnv();
 
     progress('compile', 0, 1, 'items');
@@ -1550,35 +1566,6 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
     }
   }
 
-  function closeCity(c: CityAssets | null): void {
-    for (const b of c ? [c.far, c.near, c.clouds] : []) b.close();
-  }
-
-  function applyCity(root: Object3D, assets: CityAssets): void {
-    const meshes: Mesh[] = [];
-    root.traverse((o) => {
-      if (o.name === 'sky_backdrop' || o.userData?.name === 'sky_backdrop') o.traverse((c) => (c as Mesh).isMesh && meshes.push(c as Mesh));
-    });
-    if (!meshes.length) return closeCity(assets);
-    const pane = root.getObjectByName('window__glass') ?? root.getObjectByName('window_glass');
-    let lamp: Object3D | null = null;
-    root.traverse((o) => {
-      if (!lamp && /^lamp__shade/.test(o.name)) lamp = o;
-    });
-    citySky?.dispose();
-    citySky = new CitySky({
-      assets,
-      meshes,
-      glass: pane ? new Box3().setFromObject(pane) : windowRect,
-      lamp,
-      reducedMotion,
-      mode: outsideModeFromUrl(typeof location === 'undefined' ? '' : location.search),
-      emit: (e) => events.emit('outside', e),
-    });
-    if (lattice && windowRect && !windowRect.isEmpty()) clipSkyToWindow(citySky.material, windowRect);
-    if (!contextLost) for (const t of citySky.textureList) gl.initTexture(t);
-  }
-
   function applySkyBackdrop(root: Object3D, bitmap: ImageBitmap): void {
     const targets: Mesh[] = [];
     root.traverse((o) => {
@@ -1633,6 +1620,8 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
     scare.dispose();
     reading?.dispose();
     reading = null;
+    tourNote?.dispose();
+    tourNote = null;
     bookshelf?.dispose();
     audio.dispose();
     for (const m of modules.values()) {
@@ -1647,8 +1636,6 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
     visuals?.dispose();
     visuals = null;
     lattice?.dispose();
-    citySky?.dispose();
-    citySky = null;
     if (prepared) {
       for (const list of [prepared.pickables, prepared.occluders]) {
         for (const mesh of list) (mesh.geometry as BufferGeometry & { disposeBoundsTree?: () => void }).disposeBoundsTree?.();
@@ -1693,6 +1680,7 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
     },
     setActive(on) {
       active = on;
+      audio.setInRoom(on);
       rig.enabled = on && !outside.driving;
       if (!on) {
         picker.pointerLeave();
@@ -1730,10 +1718,21 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
       rig.placeAt(frame);
       wake();
     },
-    show(frameId, seconds) {
+    get tourNote() {
+      return tourNote;
+    },
+    show(frameId, seconds, at) {
       if (disposed) return Promise.resolve(false);
       hoverFx.cancelSweep();
       closeActive();
+      if (at) {
+        // a computed view (the tour's card beside its object): flown to like any frame
+        computedFrames.set(frameId, at.frame);
+        setZone(manifest[at.propId]?.zone);
+        events.emit('frame', { frameId, propId: at.propId });
+        wake();
+        return rig.flyToFrame(frameId, seconds);
+      }
       const home = frameId === HOME_FRAME;
       if (home) place = { kind: 'walk', pose: { position: cameras.home.position, yaw: 0, pitch: 0, fov: cameras.home.fov }, home: true };
       setZone(home || isZone(frameId) ? frameId : manifest[frameId]?.zone);

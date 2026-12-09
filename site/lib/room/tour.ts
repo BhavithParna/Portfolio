@@ -5,6 +5,28 @@
  */
 import { manifest } from './manifest';
 
+type V3 = [number, number, number];
+
+/**
+ * How a stop's note and camera are set (engine/tour-note.ts). All optional: without them the note
+ * goes where notes.ts finds room beside the anchor and the camera frames the whole prop.
+ */
+export interface TourHint {
+  /** Meshes the camera must show whole (name prefixes, any prop); default the anchor's meshes. */
+  aim?: string[];
+  /**
+   * The note's own spot, so it is the same every visit: on a wall or a window frame, its centre;
+   * on the desk, where its foot stands (it leans back a little). `facing`: level, toward the reader.
+   */
+  note?: { at: V3; facing: V3; mount: 'wall' | 'desk' | 'frame' };
+  /** Card width in metres (a 13 cm card by default; bigger things get a bigger sheet). */
+  size?: number;
+  /** The direction the camera looks from (toward the camera); default the stop's own frame's. */
+  from?: V3;
+  /** The camera's field of view (default 36). Narrower stands further back: through the window, the sky photo then fills the glass. */
+  fov?: number;
+}
+
 export interface TourStop {
   /** The camera frame to fly to (cameras.json: a prop id or a zone). */
   frame: string;
@@ -13,6 +35,7 @@ export interface TourStop {
   title: string;
   /** One sentence: what it is and what clicking it does. */
   text: string;
+  hint?: TourHint;
 }
 
 export const TOUR: readonly TourStop[] = [
@@ -21,54 +44,61 @@ export const TOUR: readonly TourStop[] = [
     anchor: 'window',
     title: 'The window',
     text: 'Click it to go out through the glass to the plain portfolio pages.',
+    hint: { aim: ['window__glass'], size: 0.36, fov: 22, from: [0.52, 0, -0.85], note: { at: [1.92, 1.2, 0.024], facing: [0, 0, -1], mount: 'frame' } },
   },
   {
     frame: 'lamp',
     anchor: 'lamp',
     title: 'Desk lamp',
     text: 'It lights the room; click it and the room goes to dusk.',
+    hint: { aim: ['lamp'], size: 0.24, note: { at: [0.6, 0.75, -0.8], facing: [0.97, 0, 0.23], mount: 'desk' } },
   },
   {
     frame: 'workshop',
     anchor: 'laptop',
     title: 'The workbench',
     text: 'Everything on this desk is something I built, and clicking one opens its project.',
+    hint: { aim: ['laptop'], size: 0.3, note: { at: [0.004, 1.18, -1.42], facing: [1, 0, 0], mount: 'wall' } },
   },
   {
     frame: 'books',
     anchor: 'books',
     title: 'Bookshelf',
     text: 'The project library: eleven projects, one book each, and you pull one out to read it.',
+    hint: { aim: ['books_'], size: 0.28, note: { at: [0.004, 1.6, -0.64], facing: [1, 0, 0], mount: 'wall' } },
   },
   {
     frame: 'tv',
     anchor: 'tv',
     title: 'Television',
     text: 'Horror films at 2am, and yes, you can click it, but I wouldn’t.',
+    hint: { aim: ['tv_'], size: 0.3, note: { at: [2.72, 0.995, -0.004], facing: [0, 0, -1], mount: 'wall' } },
   },
   {
     frame: 'luca_bed',
     anchor: 'luca_bed',
     title: 'Luca’s corner',
     text: 'Luca is the dog; his bed or his pinboard opens a wall of photos of him.',
-  },
-  {
-    frame: 'photo_frame',
-    anchor: 'photo_frame',
-    title: 'Framed photo',
-    text: 'Me, roughly: click it for the short version of who I am.',
+    hint: {
+      aim: ['luca_bed_1', 'luca_bed_5'],
+      size: 0.3,
+      from: [-0.9, 0.32, -0.25],
+      note: { at: [3.896, 0.385, -0.86], facing: [-1, 0, 0], mount: 'wall' },
+    },
   },
   {
     frame: 'cv_clipboard',
     anchor: 'cv_clipboard',
     title: 'Clipboard',
     text: 'My CV lives on this clipboard.',
+    hint: { aim: ['cv_clipboard'], size: 0.14, note: { at: [1.865, 0.75, -0.38], facing: [0.25, 0, -0.97], mount: 'desk' } },
   },
   {
     frame: 'envelope',
     anchor: 'envelope',
     title: 'Envelope',
     text: 'Email, GitHub and LinkedIn are in here if you want to say hello.',
+    hint: { aim: ['envelope'], size: 0.14, note: { at: [1.96, 0.75, -0.4], facing: [0.25, 0, -0.97], mount: 'desk' } },
   },
 ];
 

@@ -12,7 +12,7 @@ export const FILES: readonly FileDef[] = [
     "group": "first"
   },
   {
-    "file": "city.m4a",
+    "file": "wind.m4a",
     "group": "second",
     "rate": 22050
   },
@@ -25,7 +25,7 @@ export const FILES: readonly FileDef[] = [
     "group": "second"
   },
   {
-    "file": "city-events.m4a",
+    "file": "gusts.m4a",
     "group": "outside",
     "rate": 22050
   },
@@ -50,17 +50,17 @@ export const SPRITES: Record<SoundName, { file: string; takes: readonly Take[]; 
       "end": 24.25
     }
   },
-  "city": {
-    "file": "city.m4a",
+  "wind": {
+    "file": "wind.m4a",
     "takes": [
       {
         "start": 0.25,
-        "dur": 40.0
+        "dur": 30.0
       }
     ],
     "loop": {
       "start": 0.25,
-      "end": 40.25
+      "end": 30.25
     }
   },
   "hum": {
@@ -112,10 +112,6 @@ export const SPRITES: Record<SoundName, { file: string; takes: readonly Take[]; 
       {
         "start": 1.5198,
         "dur": 0.1054
-      },
-      {
-        "start": 1.7152,
-        "dur": 0.0864
       }
     ]
   },
@@ -123,16 +119,12 @@ export const SPRITES: Record<SoundName, { file: string; takes: readonly Take[]; 
     "file": "foley.m4a",
     "takes": [
       {
-        "start": 1.8916,
+        "start": 1.7152,
         "dur": 0.1308
       },
       {
-        "start": 2.1124,
+        "start": 1.9359,
         "dur": 0.181
-      },
-      {
-        "start": 2.3833,
-        "dur": 0.0907
       }
     ]
   },
@@ -140,20 +132,16 @@ export const SPRITES: Record<SoundName, { file: string; takes: readonly Take[]; 
     "file": "foley.m4a",
     "takes": [
       {
-        "start": 2.5641,
+        "start": 2.2069,
         "dur": 0.346
       },
       {
-        "start": 3.0,
+        "start": 2.6429,
         "dur": 0.2847
       },
       {
-        "start": 3.3747,
+        "start": 3.0175,
         "dur": 0.1953
-      },
-      {
-        "start": 3.66,
-        "dur": 0.3651
       }
     ]
   },
@@ -161,19 +149,19 @@ export const SPRITES: Record<SoundName, { file: string; takes: readonly Take[]; 
     "file": "foley.m4a",
     "takes": [
       {
-        "start": 4.1151,
+        "start": 3.3028,
         "dur": 0.739
       },
       {
-        "start": 4.9442,
+        "start": 4.1319,
         "dur": 0.3772
       },
       {
-        "start": 5.4114,
+        "start": 4.5991,
         "dur": 0.3093
       },
       {
-        "start": 5.8107,
+        "start": 4.9984,
         "dur": 0.3044
       }
     ]
@@ -182,15 +170,11 @@ export const SPRITES: Record<SoundName, { file: string; takes: readonly Take[]; 
     "file": "foley.m4a",
     "takes": [
       {
-        "start": 6.2052,
+        "start": 5.3929,
         "dur": 0.3088
       },
       {
-        "start": 6.6039,
-        "dur": 0.6266
-      },
-      {
-        "start": 7.3206,
+        "start": 5.7917,
         "dur": 0.3273
       }
     ]
@@ -199,19 +183,19 @@ export const SPRITES: Record<SoundName, { file: string; takes: readonly Take[]; 
     "file": "foley.m4a",
     "takes": [
       {
-        "start": 7.7379,
+        "start": 6.209,
         "dur": 1.03
       },
       {
-        "start": 8.8579,
+        "start": 7.329,
         "dur": 1.03
       },
       {
-        "start": 9.9779,
+        "start": 8.449,
         "dur": 1.03
       },
       {
-        "start": 11.0979,
+        "start": 9.569,
         "dur": 0.506
       }
     ]
@@ -220,15 +204,11 @@ export const SPRITES: Record<SoundName, { file: string; takes: readonly Take[]; 
     "file": "foley.m4a",
     "takes": [
       {
-        "start": 11.6939,
+        "start": 10.165,
         "dur": 0.451
       },
       {
-        "start": 12.235,
-        "dur": 0.4411
-      },
-      {
-        "start": 12.766,
+        "start": 10.706,
         "dur": 0.4411
       }
     ]
@@ -237,19 +217,19 @@ export const SPRITES: Record<SoundName, { file: string; takes: readonly Take[]; 
     "file": "foley.m4a",
     "takes": [
       {
-        "start": 13.2971,
+        "start": 11.2371,
         "dur": 0.2784
       },
       {
-        "start": 13.6655,
+        "start": 11.6055,
         "dur": 0.4071
       },
       {
-        "start": 14.1626,
+        "start": 12.1026,
         "dur": 0.4001
       },
       {
-        "start": 14.6527,
+        "start": 12.5927,
         "dur": 0.3692
       }
     ]
@@ -258,19 +238,11 @@ export const SPRITES: Record<SoundName, { file: string; takes: readonly Take[]; 
     "file": "foley.m4a",
     "takes": [
       {
-        "start": 15.112,
+        "start": 13.052,
         "dur": 0.1533
       },
       {
-        "start": 15.3553,
-        "dur": 0.1642
-      },
-      {
-        "start": 15.6095,
-        "dur": 0.3453
-      },
-      {
-        "start": 16.0448,
+        "start": 13.2953,
         "dur": 0.2598
       }
     ]
@@ -279,17 +251,17 @@ export const SPRITES: Record<SoundName, { file: string; takes: readonly Take[]; 
     "file": "foley.m4a",
     "takes": [
       {
-        "start": 16.3946,
+        "start": 13.6451,
         "dur": 1.13,
         "peak": 0.4
       },
       {
-        "start": 17.6146,
+        "start": 14.8651,
         "dur": 0.97,
         "peak": 0.44
       },
       {
-        "start": 18.6746,
+        "start": 15.9251,
         "dur": 1.13,
         "peak": 0.44
       }
@@ -299,19 +271,19 @@ export const SPRITES: Record<SoundName, { file: string; takes: readonly Take[]; 
     "file": "foley.m4a",
     "takes": [
       {
-        "start": 19.8946,
+        "start": 17.1451,
         "dur": 0.4458
       },
       {
-        "start": 20.4304,
+        "start": 17.6809,
         "dur": 0.4483
       },
       {
-        "start": 20.9687,
+        "start": 18.2192,
         "dur": 0.2805
       },
       {
-        "start": 21.3392,
+        "start": 18.5897,
         "dur": 0.2882
       }
     ]
@@ -320,24 +292,16 @@ export const SPRITES: Record<SoundName, { file: string; takes: readonly Take[]; 
     "file": "foley.m4a",
     "takes": [
       {
-        "start": 21.7173,
+        "start": 18.9678,
         "dur": 0.1466
       },
       {
-        "start": 21.954,
+        "start": 19.2045,
         "dur": 0.1387
       },
       {
-        "start": 22.1827,
+        "start": 19.4332,
         "dur": 0.1096
-      },
-      {
-        "start": 22.3822,
-        "dur": 0.1043
-      },
-      {
-        "start": 22.5766,
-        "dur": 0.1516
       }
     ]
   },
@@ -345,7 +309,7 @@ export const SPRITES: Record<SoundName, { file: string; takes: readonly Take[]; 
     "file": "foley.m4a",
     "takes": [
       {
-        "start": 22.8181,
+        "start": 19.6327,
         "dur": 0.82
       }
     ]
@@ -354,7 +318,7 @@ export const SPRITES: Record<SoundName, { file: string; takes: readonly Take[]; 
     "file": "foley.m4a",
     "takes": [
       {
-        "start": 23.7281,
+        "start": 20.5427,
         "dur": 2.63
       }
     ]
@@ -363,7 +327,7 @@ export const SPRITES: Record<SoundName, { file: string; takes: readonly Take[]; 
     "file": "foley.m4a",
     "takes": [
       {
-        "start": 26.4481,
+        "start": 23.2627,
         "dur": 1.18
       }
     ]
@@ -372,11 +336,11 @@ export const SPRITES: Record<SoundName, { file: string; takes: readonly Take[]; 
     "file": "foley.m4a",
     "takes": [
       {
-        "start": 27.7181,
+        "start": 24.5327,
         "dur": 0.1873
       },
       {
-        "start": 27.9954,
+        "start": 24.81,
         "dur": 0.1871
       }
     ]
@@ -385,19 +349,19 @@ export const SPRITES: Record<SoundName, { file: string; takes: readonly Take[]; 
     "file": "foley.m4a",
     "takes": [
       {
-        "start": 28.2725,
+        "start": 25.0871,
         "dur": 0.479
       },
       {
-        "start": 28.8415,
+        "start": 25.6561,
         "dur": 0.4191
       },
       {
-        "start": 29.3506,
+        "start": 26.1652,
         "dur": 0.3872
       },
       {
-        "start": 29.8278,
+        "start": 26.6424,
         "dur": 0.5368
       }
     ]
@@ -406,35 +370,31 @@ export const SPRITES: Record<SoundName, { file: string; takes: readonly Take[]; 
     "file": "foley.m4a",
     "takes": [
       {
-        "start": 30.4547,
+        "start": 27.2693,
         "dur": 0.3105
       },
       {
-        "start": 30.8552,
+        "start": 27.6698,
         "dur": 0.3211
       },
       {
-        "start": 31.2662,
+        "start": 28.0808,
         "dur": 0.2172
       },
       {
-        "start": 31.5735,
+        "start": 28.3881,
         "dur": 0.1502
       },
       {
-        "start": 31.8136,
+        "start": 28.6282,
         "dur": 0.2995
       },
       {
-        "start": 32.2031,
+        "start": 29.0177,
         "dur": 0.2777
       },
       {
-        "start": 32.5708,
-        "dur": 0.3538
-      },
-      {
-        "start": 33.0147,
+        "start": 29.3854,
         "dur": 0.2814
       }
     ]
@@ -443,31 +403,23 @@ export const SPRITES: Record<SoundName, { file: string; takes: readonly Take[]; 
     "file": "foley.m4a",
     "takes": [
       {
-        "start": 33.3861,
+        "start": 29.7569,
         "dur": 0.1504
       },
       {
-        "start": 33.6265,
-        "dur": 0.1602
-      },
-      {
-        "start": 33.8767,
+        "start": 29.9973,
         "dur": 0.3407
       },
       {
-        "start": 34.3074,
+        "start": 30.428,
         "dur": 0.2554
       },
       {
-        "start": 34.6528,
+        "start": 30.7734,
         "dur": 0.1604
       },
       {
-        "start": 34.9032,
-        "dur": 0.2213
-      },
-      {
-        "start": 35.2145,
+        "start": 31.0238,
         "dur": 0.1947
       }
     ]
@@ -476,15 +428,11 @@ export const SPRITES: Record<SoundName, { file: string; takes: readonly Take[]; 
     "file": "foley.m4a",
     "takes": [
       {
-        "start": 35.4992,
-        "dur": 0.72
-      },
-      {
-        "start": 36.3091,
+        "start": 31.3085,
         "dur": 0.3652
       },
       {
-        "start": 36.7644,
+        "start": 31.7637,
         "dur": 0.326
       }
     ]
@@ -493,123 +441,48 @@ export const SPRITES: Record<SoundName, { file: string; takes: readonly Take[]; 
     "file": "foley.m4a",
     "takes": [
       {
-        "start": 37.1804,
+        "start": 32.1797,
         "dur": 0.156
       },
       {
-        "start": 37.4264,
+        "start": 32.4257,
         "dur": 0.156
       },
       {
-        "start": 37.6724,
+        "start": 32.6717,
         "dur": 0.1414
       },
       {
-        "start": 37.9038,
+        "start": 32.9031,
         "dur": 0.119
       },
       {
-        "start": 38.1128,
+        "start": 33.1121,
         "dur": 0.1484
       },
       {
-        "start": 38.3512,
+        "start": 33.3505,
         "dur": 0.1213
       }
     ]
   },
-  "car": {
-    "file": "city-events.m4a",
+  "gust": {
+    "file": "gusts.m4a",
     "takes": [
       {
         "start": 0.1,
-        "dur": 5.63,
-        "peak": 2.5
-      },
-      {
-        "start": 5.82,
-        "dur": 9.03,
-        "peak": 4.5
-      }
-    ]
-  },
-  "siren": {
-    "file": "city-events.m4a",
-    "takes": [
-      {
-        "start": 14.94,
-        "dur": 12.03,
-        "peak": 6.0
-      }
-    ]
-  },
-  "train": {
-    "file": "city-events.m4a",
-    "takes": [
-      {
-        "start": 27.06,
-        "dur": 14.13,
-        "peak": 7.2
-      }
-    ]
-  },
-  "plane": {
-    "file": "city-events.m4a",
-    "takes": [
-      {
-        "start": 41.28,
-        "dur": 18.03,
-        "peak": 9.0
-      }
-    ]
-  },
-  "dog": {
-    "file": "city-events.m4a",
-    "takes": [
-      {
-        "start": 59.4,
-        "dur": 4.03,
-        "peak": 1.2
-      },
-      {
-        "start": 63.52,
-        "dur": 4.03,
-        "peak": 1.2
-      }
-    ]
-  },
-  "gust": {
-    "file": "city-events.m4a",
-    "takes": [
-      {
-        "start": 67.64,
         "dur": 7.03,
         "peak": 3.5
       },
       {
-        "start": 74.76,
+        "start": 7.22,
         "dur": 7.03,
         "peak": 0.85
       },
       {
-        "start": 81.88,
+        "start": 14.34,
         "dur": 7.03,
         "peak": 3.5
-      }
-    ]
-  },
-  "horn": {
-    "file": "city-events.m4a",
-    "takes": [
-      {
-        "start": 89.0,
-        "dur": 2.53,
-        "peak": 0.75
-      },
-      {
-        "start": 91.62,
-        "dur": 2.53,
-        "peak": 0.75
       }
     ]
   }

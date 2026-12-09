@@ -145,3 +145,48 @@ export function docFor(propId: string, m: Manifest = defaultManifest): ReadDoc |
   }
   return aboutDoc(propId);
 }
+
+/**
+ * What a prop without a surface of its own shows (reading.ts): a short note set beside it, with a
+ * photograph print where the project has one, or, for a single line, just that line by the object.
+ * Built from the same copy as docFor, only fewer blocks of it.
+ */
+export type PropNote =
+  | { kind: 'note'; doc: ReadDoc; image?: { src: string; w: number; h: number; alt: string } }
+  | { kind: 'caption'; line: string; title: string; link?: { label: string; href: string } };
+
+/** Luca's own line, as the portfolio's Luca page has it. */
+const LUCA_LINE = 'Luca, the greatest dog to ever exist.';
+
+export function noteFor(propId: string, m: Manifest = defaultManifest): PropNote | null {
+  const entry = m[propId];
+  const full = docFor(propId, m);
+  if (!entry || !full) return null;
+  const project = entry.projectSlug ? projects.find((p) => p.slug === entry.projectSlug) : undefined;
+  if (project) {
+    const blocks: Block[] = [
+      { t: 'title', text: project.title },
+      { t: 'para', text: project.summary },
+    ];
+    if (project.classified) blocks.push({ t: 'redact', widths: [100, 86, 64] });
+    return {
+      kind: 'note',
+      doc: { id: propId, title: project.title, blocks, link: project.classified ? undefined : { label: 'The full page', href: projectUrl(project.slug) } },
+      image: project.classified ? undefined : PROJECT_IMAGES[project.slug],
+    };
+  }
+  if (entry.kind === 'contact') {
+    const links = full.blocks.find((b) => b.t === 'links');
+    return { kind: 'note', doc: { id: propId, title: full.title, blocks: [{ t: 'title', text: full.title }, ...(links ? [links] : [])] } };
+  }
+  if (/^luca_/.test(propId)) {
+    const title = entry.note?.title ?? 'Luca';
+    return { kind: 'note', doc: { id: propId, title, blocks: [{ t: 'title', text: title }, { t: 'para', text: LUCA_LINE }], link: entry.note?.link } };
+  }
+  if (entry.note) {
+    const line = entry.note.body[0] ?? entry.label;
+    return { kind: 'caption', line, title: entry.note.title, link: entry.note.link };
+  }
+  // the framed photo: who he is, in his own opening lines
+  return { kind: 'note', doc: { id: propId, title: OWNER, blocks: [{ t: 'title', text: OWNER }, { t: 'para', text: ABOUT.lead }] } };
+}

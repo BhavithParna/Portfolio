@@ -5,13 +5,13 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type R
 import type { RoomCore } from "@/lib/room/engine/core";
 import type { ReadFace, ReadState, Reading } from "@/lib/room/engine/reading";
 import type { Block, ReadDoc } from "@/lib/room/reading/content";
-import { INK, PAGE_H, fontFamily, type Page, type Run } from "@/lib/room/reading/layout";
+import { INK, fontFamily, type Page, type Run } from "@/lib/room/reading/layout";
 import "./reader.css";
 
 /*
   Reading in the room (the overlay half of engine/reading.ts). Nothing opens over the room: a book
   opens with the project on its pages, the CV is on the clipboard, a screen shows its own words,
-  anything else stands a card beside itself. While a page moves it is a texture; at rest this
+  anything else has a small note beside it in the room, or a single line by it. While a page moves it is a texture; at rest this
   component lays the same lines (one layout, reading/layout.ts) over it as real DOM text, mapped
   onto the page's projected corners with a matrix3d. So the type is as sharp as the screen, and
   the links in it are real links.
@@ -192,17 +192,16 @@ function DocText({ doc, tabbable }: { doc: ReadDoc; tabbable: boolean }) {
 }
 
 interface FaceProps {
-  face: Pick<ReadFace, "key" | "pages" | "w" | "cols" | "theme">;
+  face: Pick<ReadFace, "key" | "pages" | "w" | "h" | "cols" | "theme">;
   view: number;
   edge: "prev" | "next" | "both" | null;
   canPrev: boolean;
   canNext: boolean;
   onTurn: (dir: 1 | -1) => void;
-  close: ReactNode;
   register: (key: string, el: HTMLDivElement | null) => void;
 }
 
-function Face({ face, view, edge, canPrev, canNext, onTurn, close, register }: FaceProps) {
+function Face({ face, view, edge, canPrev, canNext, onTurn, register }: FaceProps) {
   const colW = face.w / face.cols;
   const ink = INK[face.theme];
   return (
@@ -215,6 +214,7 @@ function Face({ face, view, edge, canPrev, canNext, onTurn, close, register }: F
       style={
         {
           "--w": face.w,
+          "--h": face.h,
           "--ink-ink": ink.ink,
           "--ink-soft": ink.soft,
           "--ink-accent": ink.accent,
@@ -235,10 +235,11 @@ function Face({ face, view, edge, canPrev, canNext, onTurn, close, register }: F
           <span aria-hidden="true">›</span>
         </button>
       )}
-      {close}
     </div>
   );
 }
+
+const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
 export default function Sheet({ core, hostRef }: { core: RoomCore; hostRef: RefObject<HTMLDivElement | null> }) {
   const [reading, setReading] = useState<Reading | null>(core.reading);
@@ -247,6 +248,8 @@ export default function Sheet({ core, hostRef }: { core: RoomCore; hostRef: RefO
   const rootRef = useRef<HTMLDivElement>(null);
   const lastFocus = useRef<Element | null>(null);
   const shown = useRef<number>(-1);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const captionRef = useRef<HTMLDivElement>(null);
 
   // the reading controller exists once the room has loaded
   useEffect(() => {
@@ -301,14 +304,14 @@ export default function Sheet({ core, hostRef }: { core: RoomCore; hostRef: RefO
         const [tl, tr, br, bl] = f.corners as [[number, number], [number, number], [number, number], [number, number]];
         // units to CSS pixels at about the size it is drawn: the text rasterises near scale 1
         const hPx = (Math.hypot(bl[0] - tl[0], bl[1] - tl[1]) + Math.hypot(br[0] - tr[0], br[1] - tr[1])) / 2;
-        const unit = Math.max(0.05, hPx / PAGE_H);
+        const unit = Math.max(0.05, hPx / f.h);
         const prev = Number(el.dataset.u ?? 0);
         if (Math.abs(prev - unit) / unit > 0.04) {
           el.dataset.u = String(unit);
           el.style.setProperty("--u", `${unit}px`);
         }
         const k = Number(el.dataset.u);
-        const m = quadMatrix(f.w * k, PAGE_H * k, f.corners);
+        const m = quadMatrix(f.w * k, f.h * k, f.corners);
         if (!m) {
           el.dataset.on = "0";
           continue;
@@ -317,6 +320,53 @@ export default function Sheet({ core, hostRef }: { core: RoomCore; hostRef: RefO
         if (el.dataset.on !== "1") el.dataset.on = "1";
       }
       const v = showing ? want : -1;
+      // the close chip below the lower right of what is being read, the caption by its object;
+      // both screen-sized and kept inside the window
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const chip = closeRef.current;
+      const cap = captionRef.current;
+      const at = reading.anchor();
+      let corner: [number, number] | null = null;
+      if (showing) {
+        let x = -Infinity;
+        let y = -Infinity;
+        for (const f of faces) for (const [cx, cy] of f.corners) {
+          x = Math.max(x, cx);
+          y = Math.max(y, cy);
+        }
+        corner = [x, y];
+      }
+      if (cap) {
+        if (at && reading.state().kind === "caption") {
+          const cw = cap.offsetWidth || 240;
+          const ch = cap.offsetHeight || 30;
+          // beside the object where there is room, else under it (over it at the foot of the window)
+          let cx: number;
+          let cy = (at.y0 + at.y1) / 2 - ch / 2;
+          if (at.x1 + 18 + cw < vw - 16) cx = at.x1 + 18;
+          else if (at.x0 - 18 - cw > 16) cx = at.x0 - 18 - cw;
+          else {
+            cx = (at.x0 + at.x1) / 2 - cw / 2;
+            cy = at.y1 + 16 + ch < vh - 90 ? at.y1 + 16 : at.y0 - 16 - ch;
+          }
+          cx = clamp(cx, 16, vw - cw - 16);
+          cy = clamp(cy, 84, vh - ch - 90);
+          cap.style.transform = `translate3d(${Math.round(cx)}px, ${Math.round(cy)}px, 0)`;
+          corner = [cx + cw, cy + ch];
+          if (cap.dataset.on !== "1") cap.dataset.on = "1";
+        } else if (cap.dataset.on !== "0") cap.dataset.on = "0";
+      }
+      if (chip) {
+        if (corner && !reading.state().narrow) {
+          const w = chip.offsetWidth || 90;
+          const h = chip.offsetHeight || 28;
+          const x = clamp(corner[0] - w, 16, vw - w - 16);
+          const y = clamp(corner[1] + 14, 84, vh - h - 84);
+          chip.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0)`;
+          if (chip.dataset.on !== "1") chip.dataset.on = "1";
+        } else if (chip.dataset.on !== "0") chip.dataset.on = "0";
+      }
       if (v !== shown.current) {
         shown.current = v;
         reading.setOverlay(v);
@@ -414,9 +464,26 @@ export default function Sheet({ core, hostRef }: { core: RoomCore; hostRef: RefO
         if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(e.clientY - s.y) * 1.4) reading.turn(dx < 0 ? 1 : -1);
       }}
     >
+      {!narrow && st.caption && (
+        <div ref={captionRef} className="reader-caption" data-on="0">
+          <p className="reader-caption-line" aria-hidden="true">
+            {st.caption.line}
+          </p>
+          {st.caption.link && (
+            <Link className="reader-caption-link" href={st.caption.link.href}>
+              {st.caption.link.label} →
+            </Link>
+          )}
+        </div>
+      )}
+      {!narrow && (
+        <button ref={closeRef} type="button" className="reader-close reader-float" data-on="0" onClick={onBack}>
+          Close <kbd>Esc</kbd>
+        </button>
+      )}
       {!narrow && (
         <div className="reader-faces">
-          {plan.map((f, i) => (
+          {plan.map((f) => (
             <Face
               key={f.key}
               face={f}
@@ -425,7 +492,6 @@ export default function Sheet({ core, hostRef }: { core: RoomCore; hostRef: RefO
               canPrev={canPrev}
               canNext={canNext}
               onTurn={onTurn}
-              close={i === plan.length - 1 ? close : null}
               register={register}
             />
           ))}

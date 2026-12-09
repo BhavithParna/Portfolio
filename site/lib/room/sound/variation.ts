@@ -67,15 +67,15 @@ const smooth = (e0: number, e1: number, x: number) => {
  * How far the window "opens" acoustically, 0..1, from the listener's distance to the glass:
  * closed beyond `far` metres, fully open at `near`.
  */
-export function windowOpenness(distance: number, near = 0.7, far = 3.2): number {
+export function windowOpenness(distance: number, near = 0.5, far = 1.6): number {
   return smooth(far, near, distance);
 }
 
 /** The outside's window filter for an openness: lowpass cutoff (Hz) and level. */
 export function windowFilter(open: number): { cutoff: number; gain: number } {
   const k = clamp(open, 0, 1);
-  // exponential in frequency: 1.1 kHz shut, ~7 kHz with your face at the glass
-  return { cutoff: 1100 * Math.pow(7000 / 1100, k), gain: 0.55 + 0.45 * k };
+  // exponential in frequency: a dark 600 Hz wash shut, ~4.5 kHz with your face at the glass
+  return { cutoff: 600 * Math.pow(4500 / 600, k), gain: 0.35 + 0.45 * k };
 }
 
 /** Air: far sources are duller as well as quieter. Lowpass cutoff (Hz) for a distance (m). */

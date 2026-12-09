@@ -23,7 +23,7 @@
   left: 0;
   top: 0;
   width: calc(var(--w) * var(--u));
-  height: calc(1000 * var(--u));
+  height: calc(var(--h, 1000) * var(--u));
   transform-origin: 0 0;
   opacity: 0;
   visibility: hidden;
@@ -135,25 +135,72 @@
 }
 
 /* the way out: small, just above the page's top corner */
-.room-host .reader-face .reader-close {
+.room-host .reader-float {
+  /* the close chip: screen-sized, set by the page's (or object's) lower corner each frame */
   position: absolute;
-  right: 0;
-  top: 100%;
-  margin-top: calc(22 * var(--u));
-  border: 0;
-  background: rgba(14, 12, 10, 0.55);
+  left: 0;
+  top: 0;
+  z-index: 1;
+  border: 1px solid rgba(241, 233, 216, 0.16);
+  background: rgba(14, 12, 10, 0.62);
   color: #f1e9d8;
   border-radius: 999px;
-  padding: 0.35em 0.5em 0.35em 0.9em;
+  padding: 7px 8px 7px 13px;
   font-family: var(--font-ui, var(--font-geist-sans), system-ui, sans-serif);
-  font-size: max(12px, calc(17 * var(--u)));
+  font-size: 13px;
   line-height: 1;
+  white-space: nowrap;
   cursor: pointer;
   display: inline-flex;
-  gap: 0.6em;
+  gap: 8px;
   align-items: center;
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
+  box-shadow: 0 6px 20px rgba(4, 6, 10, 0.35);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.22s;
+  will-change: transform;
+}
+.room-host .reader-float[data-on="1"] {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* a single line by the object, as the hover caption sets its name */
+.room-host .reader-caption {
+  position: absolute;
+  left: 0;
+  top: 0;
+  max-width: min(420px, 60vw);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.22s;
+  will-change: transform;
+}
+.room-host .reader-caption[data-on="1"] {
+  opacity: 1;
+  visibility: visible;
+}
+.room-host .reader-caption-line {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: 23px;
+  line-height: 1.15;
+  color: var(--cream);
+  text-shadow:
+    0 1px 2px rgba(4, 9, 18, 0.9),
+    0 2px 18px rgba(4, 9, 18, 0.85);
+}
+.room-host .reader-caption-link {
+  display: inline-block;
+  margin-top: 6px;
+  font-family: var(--font-ui, var(--font-geist-sans), system-ui, sans-serif);
+  font-size: 13px;
+  color: var(--cream);
+  text-underline-offset: 0.25em;
+  text-shadow: 0 1px 2px rgba(4, 9, 18, 0.9), 0 2px 12px rgba(4, 9, 18, 0.8);
 }
 .room-host .reader-close kbd {
   font: inherit;

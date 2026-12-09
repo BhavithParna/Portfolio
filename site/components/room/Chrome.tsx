@@ -165,7 +165,7 @@ export default function Chrome({
     const learned = (part: HTMLElement | null) => {
       if (!part || part.dataset.done) return;
       part.dataset.done = "1";
-      if (look?.dataset.done && open?.dataset.done) hideHint();
+      if (look?.dataset.done && (!open || open.dataset.done)) hideHint();
       else if (hintEl) hintEl.dataset.half = "1";
     };
     const keyboardHint = () => {
@@ -314,39 +314,35 @@ export default function Chrome({
       </div>
 
       <div className="foot">
-        {onTour && (
-          <>
+        <div className="foot-controls" role="group" aria-label="Room settings">
+          {onTour && (
             <button type="button" onClick={onTour}>
               Tour
             </button>
-            <i />
-          </>
-        )}
-        <button type="button" className="sound-switch" aria-label="Sound" aria-pressed={sound} onClick={() => core.audio.setEnabled(!core.audio.state.enabled)}>
-          {`Sound: ${sound ? "on" : "off"}`}
-        </button>
-        <i />
-        <button
-          type="button"
-          onClick={() => {
-            const i = QUALITY_TIERS.indexOf(core.quality().tier);
-            const next = QUALITY_TIERS[(i + 1) % QUALITY_TIERS.length]!;
-            core.setQuality(next);
-            setTier(next);
-          }}
-        >
-          {`Detail: ${tier}`}
-        </button>
-        <i />
-        <a href={SKY_CREDIT.href} target="_blank" rel="noopener">{`Sky: ${SKY_CREDIT.author}, ${SKY_CREDIT.source}`}</a>
-        <i />
-        <a href={DOG_CREDIT.href} target="_blank" rel="noopener">{`Dog: ${DOG_CREDIT.author}, ${DOG_CREDIT.licence}`}</a>
+          )}
+          <button type="button" className="sound-switch" aria-label="Sound" aria-pressed={sound} onClick={() => core.audio.setEnabled(!core.audio.state.enabled)}>
+            {`Sound: ${sound ? "on" : "off"}`}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              const i = QUALITY_TIERS.indexOf(core.quality().tier);
+              const next = QUALITY_TIERS[(i + 1) % QUALITY_TIERS.length]!;
+              core.setQuality(next);
+              setTier(next);
+            }}
+          >
+            {`Detail: ${tier}`}
+          </button>
+        </div>
+        <div className="foot-credits">
+          <a href={SKY_CREDIT.href} target="_blank" rel="noopener">{`Sky: ${SKY_CREDIT.author}, ${SKY_CREDIT.source}`}</a>
+          <a href={DOG_CREDIT.href} target="_blank" rel="noopener">{`Dog: ${DOG_CREDIT.author}, ${DOG_CREDIT.licence}`}</a>
+        </div>
       </div>
 
       <div ref={hint} className="hint" aria-hidden="true">
         <span ref={hintLook}>Drag to look, WASD to walk</span>
-        <i>·</i>
-        <span ref={hintOpen}>everything here opens</span>
       </div>
     </>
   );

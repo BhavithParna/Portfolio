@@ -129,10 +129,10 @@ export function paintInk(g: CanvasRenderingContext2D, page: Page, theme: Theme, 
 /** Pixel height of a page texture: enough for type to stay readable while the page moves. */
 export const TEXTURE_PX = 1280;
 
-export function pageCanvas(wUnits: number): { canvas: HTMLCanvasElement; g: CanvasRenderingContext2D; scale: number } {
+export function pageCanvas(wUnits: number, hUnits = PAGE_H): { canvas: HTMLCanvasElement; g: CanvasRenderingContext2D; scale: number } {
   const canvas = document.createElement('canvas');
   const scale = TEXTURE_PX / PAGE_H;
   canvas.width = Math.round(wUnits * scale);
-  canvas.height = TEXTURE_PX;
+  canvas.height = Math.round(hUnits * scale);
   return { canvas, g: canvas.getContext('2d')!, scale };
 }

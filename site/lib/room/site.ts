@@ -8,8 +8,7 @@ export const CONTACT = [
   { label: 'LinkedIn', value: 'in/bhavith-parna', href: 'https://www.linkedin.com/in/bhavith-parna-2920b0178/' },
 ] as const;
 
-/** The night sky's clouds outside the window (and in the portfolio's hero): a CC0 photo; the city is our own render. */
-export const SKY_CREDIT = { author: 'Greg Zaal', href: 'https://polyhaven.com/a/kloppenheim_07_puresky', source: 'Poly Haven' } as const;
+export const SKY_CREDIT = { author: 'Ivan Levy', href: 'https://unsplash.com/@ilevyv', source: 'Unsplash' } as const;
 /** CC BY 4.0: the sleeping dog scan ("Rocco Sleeping" by jtressle) must be credited wherever the room is shown. */
 export const DOG_CREDIT = { author: 'jtressle', href: 'https://sketchfab.com/3d-models/rocco-sleeping-aa1b62997735447099132d491ea90aeb', licence: 'CC BY 4.0' } as const;
 

@@ -237,7 +237,7 @@ export default function RoomApp({ active }: { active: boolean }) {
       </Canvas>
       {heroLayer && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img ref={heroSky} className="handoff-sky" src="/images/hero-night.jpg" alt="" aria-hidden="true" decoding="async" draggable={false} />
+        <img ref={heroSky} className="handoff-sky" src="/images/hero-bg.jpg" alt="" aria-hidden="true" decoding="async" draggable={false} />
       )}
       <div ref={veil} className="handoff-veil" aria-hidden="true" />
       {core && <Chrome core={core} hostRef={hostRef} entered={entered && !tourBusy && !tourTaken} ready={ready} onTour={startTour} />}

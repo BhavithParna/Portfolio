@@ -23,7 +23,7 @@ export const BUS_LEVEL: Record<BusName, number> = {
   ambience: 1,
   outside: 0.9,
   // the takes are levelled at -20 LUFS; the room's touches should sit clearly over its tone
-  props: 2.5,
+  props: 2.3,
   ui: 0.6,
   // the TV tape was mixed against the old master level (0.5); keep it where it was
   horror: 0.5,
@@ -79,13 +79,13 @@ export function buildGraph(c: BaseAudioContext, out: AudioNode, ir: AudioBuffer 
   // outside: bus -> window lowpass -> low shelf -> window gain -> ducks -> master
   const lowpass = c.createBiquadFilter();
   lowpass.type = 'lowpass';
-  lowpass.frequency.value = 1100;
+  lowpass.frequency.value = 600;
   lowpass.Q.value = 0.4;
   const shelf = c.createBiquadFilter();
   shelf.type = 'lowshelf';
   shelf.frequency.value = 180;
   shelf.gain.value = -3;
-  const windowGain = gain(0.55);
+  const windowGain = gain(0.35);
   bus.outside.connect(lowpass);
   lowpass.connect(shelf);
   shelf.connect(windowGain);
