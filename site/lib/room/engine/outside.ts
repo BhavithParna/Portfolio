@@ -32,7 +32,7 @@ export const OUTSIDE = {
    */
   focusY: 0.42,
   /**
-   * Where the portfolio's hero picture (public/images/hero-bg.jpg, 2400 x 1600) sits on the dome,
+   * Where the portfolio's hero picture (public/images/hero-night.jpg, 2400 x 1600) sits on the dome,
    * in the dome's uv (outside/city.ts rewrites it to a map of direction from the dome's centre):
    * the hero is the same night over these directions (outside/hero.ts), so the hand-over to /home
    * lines up (moon on moon).

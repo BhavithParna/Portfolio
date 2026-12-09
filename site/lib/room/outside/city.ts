@@ -39,7 +39,7 @@ import {
  * The dome's uv is rewritten to a map of direction from its centre (hero.ts skyUv), so the
  * window's hand-off fit (outside.ts OUTSIDE.heroInSky, skyfit.ts) registers the dome with the
  * portfolio's hero, which is the same night seen over the same directions
- * (public/images/hero-bg.jpg, made by scripts/city/hero.py).
+ * (public/images/hero-night.jpg, made by scripts/city/hero.py).
  */
 
 export const CITY_DIR = 'tex/city/';

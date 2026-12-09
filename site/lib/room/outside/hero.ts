@@ -1,5 +1,5 @@
 /**
- * The portfolio's hero (public/images/hero-bg.jpg, 2400 x 1600) is a plain perspective picture of
+ * The portfolio's hero (public/images/hero-night.jpg, 2400 x 1600) is a plain perspective picture of
  * the night outside the window, taken from the dome's centre toward `az`, `el` (degrees; az from
  * straight out toward +x, which is picture-left, el up) with no roll, `tan` the tangent of half its
  * width (scripts/city/: build_city.py --hero, hero.py). The window's fly-through lands on it.

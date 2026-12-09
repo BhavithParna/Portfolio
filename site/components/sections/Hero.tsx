@@ -11,7 +11,7 @@ export default function Hero() {
   return (
     <section className="hs-hero" id="hero">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className="hs-bg" src="/images/hero-bg.jpg" alt="" aria-hidden="true" fetchPriority="high" decoding="sync" draggable={false} />
+      <img className="hs-bg" src="/images/hero-night.jpg" alt="" aria-hidden="true" fetchPriority="high" decoding="sync" draggable={false} />
       <div className="hs-overlay" />
 
       <div className="hs-content">
