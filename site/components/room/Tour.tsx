@@ -176,8 +176,8 @@ export default function Tour({
     if (phase === "off") return;
     const offs = [
       core.events.on("select", () => window.setTimeout(() => (phase === "offer" ? decline() : end(false)), 0)),
-      core.events.on("outside", ({ phase: p }) => {
-        if (p === "start") window.setTimeout(() => end(false), 0);
+      core.events.on("outside", (e) => {
+        if ("phase" in e && e.phase === "start") window.setTimeout(() => end(false), 0);
       }),
     ];
     return () => offs.forEach((off) => off());

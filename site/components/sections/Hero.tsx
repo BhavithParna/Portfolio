@@ -34,7 +34,7 @@ export default function Hero() {
       </div>
 
       <p className="hs-credit hero-item" style={{ animationDelay: "0.6s" }}>
-        Photo &mdash; <a href="https://unsplash.com/@ilevyv" target="_blank" rel="noopener noreferrer">Ivan Levy</a> / Unsplash
+        Sky &mdash; <a href="https://polyhaven.com/a/kloppenheim_07_puresky" target="_blank" rel="noopener noreferrer">Greg Zaal</a> / Poly Haven
       </p>
     </section>
   );

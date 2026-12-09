@@ -396,7 +396,7 @@ body {
   padding: 10vh 5vw 6vh;
   /* the photo's own average under the overlay, so the frame before the photo
      decodes is dusk, not black (the room hands off to this page mid-sky) */
-  background: #483f3e;
+  background: #252530;
 }
 
 .hs-bg {

@@ -125,7 +125,9 @@ export default function RoomApp({ active }: { active: boolean }) {
     };
     const offs = [
       core.events.on("ready", () => later(() => setReady(true))),
-      core.events.on("outside", ({ phase, seconds }) => {
+      core.events.on("outside", (e) => {
+        if ("kind" in e) return; // a city event seen through the window, not the flight
+        const { phase, seconds } = e;
         if (phase === "start") {
           router.prefetch("/home");
           if (host) host.dataset.outside = "1";

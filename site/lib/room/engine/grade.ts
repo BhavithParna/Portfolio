@@ -28,12 +28,20 @@ export const GRADE = {
   vignetteStart: 0.5,
   /** Warm highlights (adds amber to bright areas). */
   warmHighlights: 0.045,
-  /** Green-brown shadows (instead of the blue the dusk bake leaves). */
-  shadowTint: 0.028,
-  /** Overall warmth: red up, blue down, as a white-balance shift. */
-  warmth: 0.035,
-  /** Lifted blacks: the darkest value on screen (0.03 = code 8 of 255), tinted warm brown. */
+  /**
+   * Cool shadows (reference review V7): the shadows and the window side lean blue-teal, like
+   * moonlight, so the lamp's warm pool reads warm against something instead of the whole frame
+   * being one amber band. Was green-brown (0.028) before 2026-12-09.
+   */
+  shadowTint: 0.05,
+  /** Shadow tint colour (display-referred offset direction; blue-teal, red pulled down). */
+  shadowColor: [-0.5, 0.06, 0.9] as readonly [number, number, number],
+  /** Overall warmth: red up, blue down, as a white-balance shift (was 0.035). */
+  warmth: 0.022,
+  /** Lifted blacks: the darkest value on screen (0.03 = code 8 of 255), tinted cool slate. */
   blackLift: 0.014,
+  /** Tint of the lifted blacks (was warm brown 1, 0.82, 0.62). */
+  blackColor: [0.78, 0.86, 1.0] as readonly [number, number, number],
   /** Crushed blacks: how hard the toe pulls shadow detail together before the lift (0..1). */
   blackCrush: 0.16,
   /** Slight desaturation, like faded print (0..1). */
@@ -136,16 +144,16 @@ const FINISH = `
 		// faded print, overall warmth
 		c = mix( c, vec3( l ), ${f(GRADE.fade)} );
 		c *= vec3( 1.0 + ${f(GRADE.warmth)}, 1.0, 1.0 - ${f(GRADE.warmth)} * 1.4 );
-		// split tone: green-brown shadows, amber highlights
+		// split tone: cool shadows, amber highlights
 		float sh = ( 1.0 - smoothstep( 0.0, 0.45, l ) );
 		float hi = smoothstep( 0.45, 1.0, l );
-		vec3 shadowTint = mix( vec3( 0.55, 0.62, -0.9 ), vec3( 1.0, -0.2, -0.4 ), uGradeRed );
+		vec3 shadowTint = mix( vec3( ${GRADE.shadowColor.map(f).join(', ')} ), vec3( 1.0, -0.2, -0.4 ), uGradeRed );
 		c += shadowTint * ${f(GRADE.shadowTint)} * sh * ( 0.25 + l );
 		c += vec3( 1.0, 0.42, -0.75 ) * ${f(GRADE.warmHighlights)} * hi;
 		// crushed toe, then lifted blacks
 		vec3 toe = c * c * ( 3.0 - 2.0 * c );
 		c = mix( c, toe, ${f(GRADE.blackCrush)} * ( 1.0 - smoothstep( 0.0, 0.5, l ) ) );
-		vec3 lift = mix( vec3( 1.0, 0.82, 0.62 ), vec3( 1.0, 0.25, 0.2 ), uGradeRed ) * ${f(GRADE.blackLift)};
+		vec3 lift = mix( vec3( ${GRADE.blackColor.map(f).join(', ')} ), vec3( 1.0, 0.25, 0.2 ), uGradeRed ) * ${f(GRADE.blackLift)};
 		c = lift + c * ( 1.0 - lift );
 		// vignette
 		float vg = smoothstep( ${f(GRADE.vignetteStart)}, 1.05, gR );

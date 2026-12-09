@@ -1,0 +1,15 @@
+{
+  "_": "The night outside the window: one set of numbers for the packer (pack_city.py) and the runtime (site/lib/room/outside/). Colours are linear.",
+  "zenith": [0.0016, 0.0024, 0.0058],
+  "horizon": [0.05, 0.026, 0.014],
+  "glowEl": 5.5,
+  "cloudHi": [0.010, 0.012, 0.018],
+  "cloudLow": [0.11, 0.062, 0.038],
+  "cloudU0": 0.0,
+  "moon": { "az": -30.5, "el": 13.8, "r": 0.3, "i": 1.6 },
+  "haze": 4200,
+  "hazeGain": 1.0,
+  "cityGain": 0.2,
+  "dFar": 700,
+  "dNear": 60
+}

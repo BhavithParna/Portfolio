@@ -1,7 +1,8 @@
 """Luca's bed on the floor, his lead and collar on a hook on the back wall above it, a rope chew
 toy on the floor. Look pass 11 (owner): Luca himself asleep in it, curled on the cushion: a
-CC BY 4.0 scan of a curly-coated dog (props via tools/prep_look11.py, luca_dog; credit in
-plan/LICENSES.md), bent into a curl and re-tinted to his apricot-brown coat. The bed is a soft round bolster bed: a plump bolster,
+CC BY 4.0 scan of a curly doodle asleep, head on his paws ("Rocco Sleeping" by jtressle; look
+pass 12, cut from its bedding by tools/prep_look12.py --as luca_dog; credit in plan/LICENSES.md
+and the room footer), re-tinted to his apricot-brown coat, the throw over his rump. The bed is a soft round bolster bed: a plump bolster,
 lower at the front where he steps in and a little uneven all round, a domed cushion with the
 dent where he sleeps, and a striped throw rumpled over the back of it. The lead hangs as a
 long loop over the hook with its snap clip, the collar hangs in front of it with a buckle,
@@ -28,7 +29,7 @@ SPEC = dict(id="luca_bed", size=(0.89, round(HY + 0.44, 2), 1.13), tris=17000, l
 DOG_GLB = C.ROOT / ".work" / "assets-prepped" / "luca_dog" / "luca_dog.glb"
 # where he lies: centre of the curl's bounding box on the cushion (local), turned DOG_YAW degrees,
 # sunk DOG_SINK into the cushion's foam
-DOG_AT, DOG_YAW, DOG_SINK = (0.0, -0.03), 0.0, 0.010
+DOG_AT, DOG_YAW, DOG_SINK = (0.0, -0.02), 0.0, 0.004
 SEG = 64                             # round the bed
 CUSH = 0.088                         # cushion top at its rim
 FRONT = -math.pi / 2                 # local -Y: where he gets in
@@ -198,7 +199,7 @@ class Bed:
         (black holes), and its edges bridged the hollow by the bolster (a dark tent)."""
         bm = self.bm
         L, D = 0.44, 0.30
-        cx, cy, rot = -0.07, 0.10, math.radians(24)      # look pass 11: over his back half, his head out
+        cx, cy, rot = -0.16, 0.13, math.radians(30)      # look pass 12: over his rump and back, head and paws out
         stripes = (L / 2 - 0.075, L / 2 - 0.058, L / 2 - 0.046, L / 2 - 0.038)
         us = sorted(set([round(-L / 2 + L * i / 30, 6) for i in range(31)] + [-L / 2 + 0.008, L / 2 - 0.008]
                         + list(stripes)))

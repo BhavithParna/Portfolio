@@ -1,5 +1,6 @@
 import type { LightState } from './lightmap';
 import type { QualityTier } from './quality';
+import type { StepEvent } from '../sound/steps';
 
 export type PropId = string;
 
@@ -17,6 +18,20 @@ export interface LoadProgress {
   overall: number;
   /** performance.now() when the event fired. */
   at: number;
+}
+
+/**
+ * Something happening in the city outside the window (engine/outside.ts shows it; engine/audio.ts
+ * plays it in step). Sent on `outside` beside the window flight's phases: tell them apart by `kind`.
+ */
+export interface OutsideCityEvent {
+  kind: 'car' | 'siren' | 'train' | 'plane' | 'gust' | 'rain' | 'dog' | 'horn';
+  /** Across the window, -1 (left) .. 1 (right). */
+  pan: number;
+  /** 0 near .. 1 far. */
+  distance: number;
+  /** Seconds the picture shows it for (rain: how long the shower lasts). */
+  duration?: number;
 }
 
 export interface RoomEventMap {
@@ -61,7 +76,12 @@ export interface RoomEventMap {
    * ui/outside.ts opens the portfolio); 'return' the sky should fade out while the camera comes
    * back; 'inside' the room has the camera again.
    */
-  outside: { phase: 'start' | 'cover' | 'arrived' | 'return' | 'inside'; seconds: number };
+  outside: { phase: 'start' | 'cover' | 'arrived' | 'return' | 'inside'; seconds: number } | OutsideCityEvent;
+  /**
+   * A foot landed while the visitor walks (core.ts feeds sound/steps.ts). Sound plays the footstep;
+   * the camera may bob in time with it.
+   */
+  step: StepEvent;
   /** The TV's red event began or ended (scare.ts). */
   scare: { active: boolean };
   contextlost: undefined;

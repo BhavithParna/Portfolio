@@ -29,7 +29,10 @@ import { ZONES, fliesOnSelect, frameIdFor, manifest as defaultManifest, type Man
 import { registerAllProps } from '../props';
 import { propDefinitionFor, type PropContext, type PropModule, type PropPointerEvent } from '../props/types';
 import { RoomAudio } from './audio';
+import { Stepper } from '../sound/steps';
+import { floorPlan } from '../sound/floor';
 import { createAmbient, type Ambient } from './ambient';
+import { createVisuals, type VisualLevel, type Visuals } from '../visual';
 import { Bookshelf, tagBooks } from './books';
 import { Reading } from './reading';
 import { HOME_FRAME, defaultHomeFor, effectiveFov, frameAround, normalizeCameras, type CameraFrame, type CamerasFile, type Vec3 } from './camera';
@@ -44,6 +47,7 @@ import { Lattice, clipSkyToWindow, dissolveWalls, latticeConfigFromUrl, openShel
 import { disposeObject3D, loadGLB, prepareRoom, releaseBitmaps, type PreparedRoom } from './loader';
 import { fetchBytes, fetchJSON, isAbortError, mimeFromUrl } from './net';
 import { Outside } from './outside';
+import { CitySky, loadCity, outsideModeFromUrl, type CityAssets } from '../outside/city';
 import { HoverFx, Picker, resolvePropId, type PickResult } from './picking';
 import { AUTO_STEPS, QualityGovernor, cappedPixelRatio, readStoredTier, type QualityTier } from './quality';
 import { RoomRenderer, type RenderStats } from './renderer';
@@ -157,6 +161,8 @@ export interface RoomCore {
     collision(): CollisionMap;
     rig: WalkRig;
     lattice(): Lattice | null;
+    /** Dust, live specular, detail, camera life (lib/room/visual). */
+    visuals(): Visuals | null;
     setTimeScale(k: number): void;
     /** The prop under a point of the window (client pixels), as a click there would pick it. */
     pickAt(x: number, y: number): string | null;
@@ -297,6 +303,10 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
   let zoneNow: string = HOME_FRAME;
   let occupancy: Occupancy | null = null;
   let ambient: Ambient | null = null;
+  /** Dust, live specular, detail, camera life (lib/room/visual); null until the room has loaded. */
+  let visuals: Visuals | null = null;
+  // footsteps from the sound (it emits `step` while walking): the head-bob lands a footfall on each
+  (events as unknown as { on(type: 'step', fn: () => void): () => void }).on('step', () => visuals?.step());
   let focusItems: FocusItem[] = [];
   let veilShown = 0;
   let timeScale = 1;
@@ -312,6 +322,8 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
   const latticeConfig = latticeConfigFromUrl(typeof location === 'undefined' ? '' : location.search);
   /** The window's glass in world space (the sky is clipped to it while the walls are open). */
   let windowRect: Box3 | null = null;
+  /** The night city behind the window (lib/room/outside); null until the room has loaded. */
+  let citySky: CitySky | null = null;
   const modules = new Map<string, PropModule>();
   const frameListeners = new Set<(frameMs: number, cpuMs: number) => void>();
   const computedFrames = new Map<string, CameraFrame | null>();
@@ -493,7 +505,14 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
     rr.setGradeLow(s.tier === 'smooth' || pr < 0.999);
     rig.setAspect(view.w / view.h);
     lattice?.setLevel(latticeLevel(s.tier, cap));
+    visuals?.setLevel(visualLevel(s.tier, pr));
     opts.invalidate();
+  }
+
+  /** Quality -> visual level: Smooth low; Auto below pixel ratio 1 reduced; else full. */
+  function visualLevel(tier: QualityTier, pr: number): VisualLevel {
+    if (tier === 'smooth') return 'low';
+    return tier === 'auto' && pr < 0.999 ? 'reduced' : 'full';
   }
 
   /** Quality ladder -> lattice level: Full 2; Auto by its cap (1.25+ 2, 1 1, below 0); Smooth 0. */
@@ -576,8 +595,21 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
       const e = camera.matrixWorld.elements;
       return { position: [camera.position.x, camera.position.y, camera.position.z], right: [e[0]!, e[1]!, e[2]!] };
     },
+    lightOn: () => lightMaps.state === 'on',
+    reducedMotion,
   });
   frameListeners.add(() => audio.update());
+  // footsteps (sound/steps.ts): a `step` each time a foot lands while the visitor walks
+  const stepper = new Stepper();
+  let floorOf: object | null = null;
+  frameListeners.add((frameMs) => {
+    if (prepared && floorOf !== prepared.root) {
+      floorOf = prepared.root;
+      Object.assign(stepper, floorPlan(prepared.root, cameras));
+    }
+    const s = stepper.update(camera.position.x, camera.position.z, Math.min(0.1, frameMs / 1000), rig.walking && !rig.flying);
+    if (s) events.emit('step', s);
+  });
   function audioHook(propId: string): PropContext['audio'] {
     return {
       get unlocked() {
@@ -1016,6 +1048,7 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
       // the lattice drifts: full rate while it is on screen, except at the landing view, where it is
       // only a strip along the top edge (latticeAtHome: LATTICE.homeFps)
       (lattice?.animating === true && !latticeAtHome()) ||
+      (citySky?.animating === true && citySky.inView(camera)) ||
       (bookshelf?.moving ?? false) ||
       (reading?.moving ?? false) ||
       awaitingFirstFrame
@@ -1051,8 +1084,19 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
     updateGlow();
     updateStateParts();
     ambient?.update(dt);
+    visuals?.update(dt, {
+      lampOn: 1 - lightMaps.mix.value,
+      red: lightMaps.red.value,
+      heightPx: view.h * pixelRatioNow,
+      life: {
+        free: !outside.driving && !rig.flying && rig.mode === 'walk' && !activeProp && !(reading?.isOpen ?? false),
+        moving: rig.busy || rig.dragging,
+        walking: rig.walking,
+      },
+    });
     for (const id of [...modules.keys()]) callModule(id, (m) => m.frame(dt));
     lattice?.update(dt, camera, view.h * pixelRatioNow, 1 - lightMaps.mix.value);
+    citySky?.update(dt, outside.skyK, 1 - lightMaps.mix.value);
 
     // Auto: one ladder step down while the camera moves, back up once it rests
     const moving = rig.flying || rig.dragging || rig.walking || outside.driving;
@@ -1168,7 +1212,7 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
     rig.setCollision(collision);
 
     const envOn = loadEnv('on');
-    const sky = loadSkyBitmap();
+    const sky = loadCity(base, signal);
 
     for (const def of normalizeBakeManifest(bakeJson)) lightMaps.add(fileAtlas(def, `${base}bake/`));
     const atlasBytes = new Map<string, { loaded: number; total: number | null }>();
@@ -1186,7 +1230,7 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
       }),
     ]);
     if (!root) {
-      void sky.then((b) => b?.close());
+      void sky.then(closeCity);
       throw new Error('the room file is missing');
     }
     cameras = normalizeCameras(camerasJson) ?? cameras;
@@ -1194,7 +1238,7 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
 
     if (disposed) {
       disposeObject3D(root);
-      void sky.then((b) => b?.close());
+      void sky.then(closeCity);
       return false;
     }
 
@@ -1299,6 +1343,17 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
     }
     for (const id of [...modules.keys()]) callModule(id, (m) => m.mount());
     ambient = createAmbient(room.live, reducedMotion);
+    visuals?.dispose();
+    visuals = createVisuals({
+      scene,
+      root: room.root,
+      camera,
+      renderer: gl,
+      reducedMotion,
+      detailUrl: `${base}tex/detail/micro.webp`,
+      signal,
+    });
+    applySize();
 
     // Tab order: a sweep across the home picture, left to right (focus-order.ts)
     propShapes.clear();
@@ -1321,8 +1376,13 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
       focusItems.splice(at, 0, ...bookItems);
     }
 
-    const [, skyBitmap] = await Promise.race([Promise.all([envOn, sky]), aborted]);
-    if (skyBitmap) applySkyBackdrop(room.root, skyBitmap);
+    const [, cityAssets] = await Promise.race([Promise.all([envOn, sky]), aborted]);
+    if (cityAssets) applyCity(room.root, cityAssets);
+    else {
+      // no city: the old daylit photo, so the window is never empty
+      const skyBitmap = await loadSkyBitmap();
+      if (skyBitmap) applySkyBackdrop(room.root, skyBitmap);
+    }
     updateEnv();
 
     progress('compile', 0, 1, 'items');
@@ -1490,6 +1550,35 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
     }
   }
 
+  function closeCity(c: CityAssets | null): void {
+    for (const b of c ? [c.far, c.near, c.clouds] : []) b.close();
+  }
+
+  function applyCity(root: Object3D, assets: CityAssets): void {
+    const meshes: Mesh[] = [];
+    root.traverse((o) => {
+      if (o.name === 'sky_backdrop' || o.userData?.name === 'sky_backdrop') o.traverse((c) => (c as Mesh).isMesh && meshes.push(c as Mesh));
+    });
+    if (!meshes.length) return closeCity(assets);
+    const pane = root.getObjectByName('window__glass') ?? root.getObjectByName('window_glass');
+    let lamp: Object3D | null = null;
+    root.traverse((o) => {
+      if (!lamp && /^lamp__shade/.test(o.name)) lamp = o;
+    });
+    citySky?.dispose();
+    citySky = new CitySky({
+      assets,
+      meshes,
+      glass: pane ? new Box3().setFromObject(pane) : windowRect,
+      lamp,
+      reducedMotion,
+      mode: outsideModeFromUrl(typeof location === 'undefined' ? '' : location.search),
+      emit: (e) => events.emit('outside', e),
+    });
+    if (lattice && windowRect && !windowRect.isEmpty()) clipSkyToWindow(citySky.material, windowRect);
+    if (!contextLost) for (const t of citySky.textureList) gl.initTexture(t);
+  }
+
   function applySkyBackdrop(root: Object3D, bitmap: ImageBitmap): void {
     const targets: Mesh[] = [];
     root.traverse((o) => {
@@ -1555,7 +1644,11 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
     }
     modules.clear();
     ambient?.dispose();
+    visuals?.dispose();
+    visuals = null;
     lattice?.dispose();
+    citySky?.dispose();
+    citySky = null;
     if (prepared) {
       for (const list of [prepared.pickables, prepared.occluders]) {
         for (const mesh of list) (mesh.geometry as BufferGeometry & { disposeBoundsTree?: () => void }).disposeBoundsTree?.();
@@ -1699,6 +1792,7 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
       collision: () => collision,
       rig,
       lattice: () => lattice,
+      visuals: () => visuals,
       setTimeScale(k) {
         timeScale = Math.min(4, Math.max(0, k));
       },

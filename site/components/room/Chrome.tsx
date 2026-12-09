@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import type { RoomCore } from "@/lib/room/engine/core";
 import { QUALITY_TIERS, type QualityTier } from "@/lib/room/engine/quality";
-import { manifest, type Zone } from "@/lib/room/manifest";
+import { captionFor, manifest, type Zone } from "@/lib/room/manifest";
 import { DOG_CREDIT, OWNER, SKY_CREDIT } from "@/lib/room/site";
 
 /*
@@ -65,6 +65,8 @@ export default function Chrome({
     if (!host || !cap || !nameEl || !markEl) return;
     const pointer = { x: 0, y: 0, known: false };
     let hovered: string | null = null;
+    // the lamp's caption says which way the switch goes
+    let dark = false;
     let focused: string | null = null;
     let mode: "pointer" | "keys" = "pointer";
     let capW = 0;
@@ -132,7 +134,7 @@ export default function Chrome({
         cap.dataset.on = "0";
         return;
       }
-      nameEl.textContent = entry.label;
+      nameEl.textContent = captionFor(entry, dark);
       capW = cap.offsetWidth;
       capH = cap.offsetHeight;
       cap.dataset.on = "1";
@@ -197,6 +199,10 @@ export default function Chrome({
     });
     const offs = [
       core.events.on("hover", showCaption),
+      core.events.on("lightstate", ({ state }) => {
+        dark = state === "off";
+        if (hovered && cap.dataset.on === "1") showCaption(hovered);
+      }),
       core.events.on("focus", (propId) => {
         focused = propId;
         if (propId) {

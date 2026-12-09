@@ -20,8 +20,15 @@ export interface Note {
 }
 
 export interface ManifestEntry {
-  /** Accessible name; also the keyboard list label and the hover caption. */
+  /** Accessible name; also the keyboard list label (and the hover caption when there is no `action`). */
   label: string;
+  /**
+   * The hover caption: ONE line, in plain words, saying what a click does ("Read the CV"). No
+   * second line, no caps (owner, 2026-12-09). Falls back to `label`.
+   */
+  action?: string;
+  /** The caption while the lamp is off, where it differs (the lamp's own switch). */
+  actionDark?: string;
   kind: PropKind;
   /** Slug in lib/projects.ts when kind is 'project'. */
   projectSlug?: string;
@@ -32,8 +39,6 @@ export interface ManifestEntry {
   href?: string;
   /** Sheet content for kind 'about' entries other than the framed photo. */
   note?: Note;
-  /** Second line of the hover caption for toys (and for anything else that sets it). */
-  hint?: string;
   /** false: choosing it moves the camera but opens no sheet (the TV). */
   sheet?: boolean;
 }
@@ -53,29 +58,30 @@ export const BOOK_PROP_PREFIX = 'book__';
 
 export const manifest: Manifest = {
   // Workshop: every project is the thing he built.
-  eeg_headset: project('EEG headset', 'bci-drone-controller'),
-  drone: project('Quadcopter', 'bci-drone-controller'),
-  monitor: project('Monitor, EEG traces', 'applied-signal-processing-bci'),
-  rehab_controller: project('Rehab controller', 'gamified-rehab-cerebral-palsy'),
-  teer_device: project('TEER instrument', 'iith-teer-device'),
-  laptop: project('Laptop, TeerBench', 'teerbench'),
-  helmet: project('Smart helmet', 'smart-helmet'),
-  reaction_timer: project('Reaction timer', 'visual-reaction-timer'),
-  hydro_rig: project('Pi camera rig', 'hydro-plantation-geotagging'),
-  phone: project('Phone', 'zerorisk'),
-  wall_screen: project('Wall screen', 'emergency-dashboard'),
-  drawer: project('Locked drawer', 'brainengine'),
+  eeg_headset: project('EEG headset', 'bci-drone-controller', { action: 'Look at the EEG headset' }),
+  drone: project('Quadcopter', 'bci-drone-controller', { action: 'Look at the quadcopter' }),
+  monitor: project('Monitor, EEG traces', 'applied-signal-processing-bci', { action: 'Read the EEG traces' }),
+  rehab_controller: project('Rehab controller', 'gamified-rehab-cerebral-palsy', { action: 'Look at the rehab controller' }),
+  teer_device: project('TEER instrument', 'iith-teer-device', { action: 'Look at the TEER instrument' }),
+  laptop: project('Laptop, TeerBench', 'teerbench', { action: 'Open TeerBench on the laptop' }),
+  helmet: project('Smart helmet', 'smart-helmet', { action: 'Look at the smart helmet' }),
+  reaction_timer: project('Reaction timer', 'visual-reaction-timer', { action: 'Test your reactions' }),
+  hydro_rig: project('Pi camera rig', 'hydro-plantation-geotagging', { action: 'Look at the Pi camera rig' }),
+  phone: project('Phone', 'zerorisk', { action: 'Pick up the phone' }),
+  wall_screen: project('Wall screen', 'emergency-dashboard', { action: 'Read the dashboard' }),
+  drawer: project('Locked drawer', 'brainengine', { action: 'Try the locked drawer' }),
 
   // Library
   books: {
     label: 'Bookshelf',
+    action: 'Browse the shelf',
     kind: 'about',
     zone: 'library',
     note: { title: 'Library', body: ['Eleven projects, bound and shelved in order. Pull one out and it opens.'] },
   },
   // the eleven project books, in lib/projects.ts order: nodes `book__<slug>` (engine/books.ts)
   ...Object.fromEntries(
-    projects.map((p) => [`${BOOK_PROP_PREFIX}${p.slug}`, project(p.title, p.slug, { zone: 'library' })] as const),
+    projects.map((p) => [`${BOOK_PROP_PREFIX}${p.slug}`, project(p.title, p.slug, { zone: 'library', action: `Pull out ${p.title}` })] as const),
   ),
   tv: {
     label: 'Television',
@@ -83,53 +89,60 @@ export const manifest: Manifest = {
     zone: 'library',
     note: { title: 'Horror films', body: ['2am, the scarier the better.'] },
     // clicking it starts the red event (engine/scare.ts); there is nothing to read
-    hint: 'Horror at 2am. Don’t touch it',
+    action: 'Put the tape on',
     sheet: false,
   },
   speaker: {
     label: 'Speaker',
+    action: 'Ask about the playlists',
     kind: 'about',
     zone: 'library',
     note: { title: 'Making playlists', body: ['Nobody asked. Everybody gets one.'] },
   },
 
   // About
-  photo_frame: { label: 'Framed photo', kind: 'about', zone: 'about' },
+  photo_frame: { label: 'Framed photo', action: 'Look at the photo', kind: 'about', zone: 'about' },
   lego: {
     label: 'Lego kaiju, brick-built',
+    action: 'Look at the Lego kaiju',
     kind: 'about',
     zone: 'about',
     note: { title: 'Lego', body: ['It started with Lego. It never really stopped.'] },
   },
   mug: {
     label: 'Coffee',
+    action: 'Look at the coffee',
     kind: 'about',
     zone: 'about',
     note: { title: 'Too much coffee', body: ['№ 3 is a lifestyle.'] },
   },
   basketball: {
     label: 'Basketball',
+    action: 'Bounce the ball',
     kind: 'about',
     zone: 'about',
     note: { title: 'Basketball', body: ['Pick-up games, questionable ankles.'] },
   },
   luca_bed: {
     label: 'Luca’s bed',
+    action: 'Say hi to Luca',
     kind: 'about',
     zone: 'about',
     note: { title: 'Luca', body: [], link: { label: 'Open Luca’s photo wall', href: portfolioPage('luca') } },
   },
   luca_board: {
     label: 'Luca’s pinboard',
+    action: 'See Luca’s photos',
     kind: 'about',
     zone: 'about',
     note: { title: 'Luca', body: [], link: { label: 'Open Luca’s photo wall', href: portfolioPage('luca') } },
   },
 
   // Contact
-  envelope: { label: 'Envelope', kind: 'contact', zone: 'contact' },
+  envelope: { label: 'Envelope', action: 'Write to me', kind: 'contact', zone: 'contact' },
   cv_clipboard: {
     label: 'CV on a clipboard',
+    action: 'Read the CV',
     kind: 'about',
     zone: 'contact',
     note: { title: 'Curriculum vitae', body: ['The PDF is not here yet.'] },
@@ -137,10 +150,15 @@ export const manifest: Manifest = {
 
   // Home
   // the pane itself: the camera goes through it to the sky, and the page on to the portfolio (engine/outside.ts)
-  window: { label: 'Window', kind: 'toy', zone: 'home', hint: 'Out to the portfolio' },
-  lamp: { label: 'Desk lamp', kind: 'toy', zone: 'home', hint: 'Switch it' },
+  window: { label: 'Window', action: 'Step out to the portfolio', kind: 'toy', zone: 'home' },
+  lamp: { label: 'Desk lamp', action: 'Switch the lamp off', actionDark: 'Switch the lamp on', kind: 'toy', zone: 'home' },
   clock: { label: 'Clock, Hyderabad time', kind: 'none', zone: 'home' },
 };
+
+/** The one-line hover caption: what a click does, else the name. */
+export function captionFor(entry: ManifestEntry, dark = false): string {
+  return (dark ? entry.actionDark : undefined) ?? entry.action ?? entry.label;
+}
 
 export function frameIdFor(propId: string, m: Manifest = manifest): string {
   return m[propId]?.frame ?? propId;
