@@ -74,10 +74,6 @@ export default function ProjectsPage() {
             <span className="wk-h-echo" aria-hidden="true"><em>The</em> Workshop</span>
             <span className="wk-h-main"><em>The</em> Workshop</span>
           </h1>
-          <p className="wk-hint">
-            <span className="wk-hint-fine">scroll to rifle through · click one to open it</span>
-            <span className="wk-hint-touch">drag to rifle through · tap one to open it</span>
-          </p>
         </div>
 
         {/* Flying posters */}
@@ -108,9 +104,6 @@ export default function ProjectsPage() {
             </p>
             {current?.volume && <p className="wk-cap-vol">Vol. {current.volume}</p>}
             <p className="wk-cap-title">{current?.project.title}</p>
-            <p className="wk-cap-meta">
-              {current?.project.context} · {current?.project.dates}
-            </p>
           </div>
         </div>
 

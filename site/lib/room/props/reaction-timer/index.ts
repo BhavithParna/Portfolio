@@ -24,8 +24,8 @@ const BEZEL = 6;
 const PAD_X = 14;
 const PAD_Y = 12;
 const GLYPH = '#0f1704';
-const LCD_FONT_EM = 0.86; // of the cell height; JetBrains Mono advances 0.6 em, so 16 columns fit
-const CAP_HEIGHT = 0.73; // JetBrains Mono cap height, em
+const LCD_FONT_EM = 0.86; // of the cell height; Geist Mono advances 0.6 em, so 16 columns fit
+const CAP_HEIGHT = 0.73; // Geist Mono cap height, em
 
 function drawLcd(g: CanvasRenderingContext2D, lines: readonly [string, string]): void {
   g.fillStyle = '#0d120a';

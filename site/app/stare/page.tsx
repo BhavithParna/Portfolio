@@ -32,7 +32,7 @@ export default function StarePage() {
         </p>
         <p
           style={{
-            fontFamily: "'Playfair Display', Georgia, serif", fontStyle: "italic", fontWeight: 500,
+            fontFamily: "var(--font-display)", fontWeight: 500,
             fontSize: "1.2rem", lineHeight: 1.3, color: "rgba(244,236,216,0.85)",
             textShadow: "0 1px 12px rgba(10,6,4,0.6)",
           }}

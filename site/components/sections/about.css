@@ -17,9 +17,9 @@
   --char: #0b1a2e;
   --red: #e0622b;
   --peach: #f0b184;
-  --sans: 'Inter', 'Helvetica Neue', Arial, sans-serif;
-  --serif: 'Playfair Display', Georgia, serif;
-  --mono: 'JetBrains Mono', ui-monospace, monospace;
+  --sans: var(--font-ui);
+  --serif: var(--font-display);
+  --mono: var(--font-ui);
   --rule: rgba(244, 236, 216, 0.24);
   --gut: clamp(1.25rem, 4.2vw, 5rem);
   --nav: 54px;
@@ -73,7 +73,7 @@
   left: 0;
   right: 0;
   text-align: center;
-  font-family: 'Anton', var(--sans);
+  font-family: var(--font-anton);
   font-size: 29.5vw;
   line-height: 0.92;
   color: rgba(14, 34, 56, 0.07);
@@ -132,8 +132,8 @@
   font-family: var(--mono);
   font-size: 0.72rem;
   font-weight: 500;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  text-transform: none;
   color: var(--night);
 }
 .ab-open-note span { display: inline-block; }
@@ -171,7 +171,7 @@
   letter-spacing: -0.012em;
   text-wrap: pretty;
 }
-.ab-say em { font-style: italic; font-weight: 500; color: var(--ember); }
+.ab-say em { font-style: normal; font-weight: 500; color: var(--ember); }
 
 /* ── the reel ──────────────────────────────────────────────────────
    Without motion it is a plain strip you swipe; with motion (data-pin,
@@ -237,7 +237,7 @@
 .ab-def-h {
   margin: 0 0 1.6rem;
   font-family: var(--serif);
-  font-weight: 700;
+  font-weight: 500;
   font-size: clamp(3rem, 5.6vw, 6rem);
   line-height: 0.92;
   letter-spacing: -0.01em;
@@ -265,7 +265,7 @@
 .ab-def h3 {
   margin: 0 0 0.7rem;
   font-family: var(--serif);
-  font-style: italic;
+  font-style: normal;
   font-weight: 500;
   font-size: clamp(1.2rem, 1.6vw, 1.5rem);
   color: var(--peach);
@@ -279,15 +279,15 @@
   letter-spacing: -0.01em;
   text-wrap: pretty;
 }
-.ab-def p b { font-family: var(--serif); font-style: italic; font-weight: 600; letter-spacing: 0; color: var(--ember); }
+.ab-def p b { font-family: var(--serif); font-style: normal; font-weight: 500; letter-spacing: 0; color: var(--ember); }
 .ab-def-meta { --draw: 1; position: relative; margin: 2.4rem 0 0; display: grid; grid-template-columns: 1.3fr 1fr; gap: 1.4rem 2rem; padding-top: 1.5rem; }
 .ab-def-meta::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: var(--rule); transform: scaleX(var(--draw)); transform-origin: 0 50%; }
-.ab-def-meta dt { font-family: var(--mono); font-size: 0.7rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--peach); margin-bottom: 0.4rem; }
+.ab-def-meta dt { font-family: var(--mono); font-size: 0.7rem; font-weight: 500; letter-spacing: 0.02em; text-transform: none; color: var(--peach); margin-bottom: 0.4rem; }
 .ab-def-meta dd { margin: 0; font-family: var(--sans); font-size: clamp(1rem, 1.2vw, 1.2rem); font-weight: 400; line-height: 1.4; }
 .ab-def-meta .ab-def-big {
   font-family: var(--serif);
   font-size: clamp(3.2rem, 5vw, 5.2rem);
-  font-weight: 700;
+  font-weight: 500;
   line-height: 0.85;
   letter-spacing: -0.01em;
   font-variant-numeric: lining-nums tabular-nums;
@@ -342,7 +342,7 @@
   display: inline-block;
   justify-self: start;
   font-family: var(--serif);
-  font-weight: 700;
+  font-weight: 500;
   font-size: clamp(2.6rem, 6.4vw, 6.6rem);
   line-height: 1.05;
   letter-spacing: -0.012em;
@@ -356,7 +356,7 @@
   padding: 0.12em 0.1em 0.12em 0;
   margin: -0.12em -0.1em -0.12em 0;
 }
-.ab-row-note { font-family: var(--serif); font-style: italic; font-weight: 500; font-size: clamp(1.05rem, 1.5vw, 1.5rem); color: var(--cream-2); text-align: right; text-wrap: balance; }
+.ab-row-note { font-family: var(--serif); font-style: normal; font-weight: 500; font-size: clamp(1.05rem, 1.5vw, 1.5rem); color: var(--cream-2); text-align: right; text-wrap: balance; }
 @media (hover: hover) {
   .ab-row:hover::before { transform: scaleY(1); }
   .ab-row:hover, .ab-row:hover .ab-row-note { color: var(--char); }
@@ -445,7 +445,7 @@
   padding: 0.08em 0.1em 0.14em 0;
   margin: -0.08em -0.1em -0.14em 0;
   font-family: var(--serif);
-  font-weight: 700;
+  font-weight: 500;
   font-size: clamp(1.8rem, 3vw, 3.3rem);
   line-height: 1;
   letter-spacing: -0.01em;
@@ -456,8 +456,8 @@
   grid-column: 1;
   font-style: normal;
   font-family: var(--mono);
-  font-size: 0.68rem;
-  letter-spacing: 0.1em;
+  font-size: 0.75rem;
+  letter-spacing: 0.02em;
   opacity: 0.7;
   overflow: hidden;
   text-overflow: ellipsis;

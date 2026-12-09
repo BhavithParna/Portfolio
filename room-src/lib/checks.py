@@ -126,9 +126,11 @@ def _components(bm):
     return comps
 
 
-def check_normals(objs, label=None):
+def check_normals(objs, label=None, trust_open=()):
     """Fails on inconsistent winding, on closed parts with negative volume (inside out), and on
-    open parts where most faces disagree with Blender's recalculated outside."""
+    open parts where most faces disagree with Blender's recalculated outside. Objects named in
+    `trust_open` (third-party models, look pass 11: their decals and single-sided trims are
+    authored to face the right way, which the heuristic cannot judge) skip the open-part test."""
     C.sync()
     issues, n_open = [], 0
     for o in objs:
@@ -162,6 +164,8 @@ def check_normals(objs, label=None):
                     issues.append(f"{o.name}: closed part of {len(comp)} faces is inside out (volume {vol:.4f})")
             else:
                 n_open += 1
+                if o.name in trust_open:
+                    continue
                 flipped = sum(1 for f in comp if f.normal.dot(ref.faces[f.index].normal) < 0)
                 if flipped > len(comp) / 2:
                     issues.append(f"{o.name}: open part, {flipped}/{len(comp)} faces point inward")

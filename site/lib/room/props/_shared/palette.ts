@@ -1,10 +1,13 @@
+import { DISPLAY_FAMILY, MONO_FAMILY, READ_FAMILY, UI_FAMILY, warmFonts } from '../../../fonts';
 export const NAVY = '#0e2238';
 export const CREAM = '#f4ecd8';
 export const EMBER = '#e8763f';
 
-export const MONO = '"JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace';
-export const SERIF = '"Playfair Display", Georgia, "Times New Roman", serif';
-export const TEXT = '"EB Garamond", Georgia, "Times New Roman", serif';
+export const MONO = MONO_FAMILY;
+export const SERIF = DISPLAY_FAMILY;
+export const TEXT = UI_FAMILY;
+export const READ = READ_FAMILY;
+warmFonts();
 
 /** Deterministic PRNG so screens look the same on every visit. */
 export function mulberry32(seed: number): () => number {

@@ -1,0 +1,6 @@
+node_modules/
+sources/
+assets/*.mp4
+assets/*.wav
+out/
+.hyperframes/

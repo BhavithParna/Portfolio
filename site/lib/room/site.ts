@@ -9,6 +9,8 @@ export const CONTACT = [
 ] as const;
 
 export const SKY_CREDIT = { author: 'Ivan Levy', href: 'https://unsplash.com/@ilevyv', source: 'Unsplash' } as const;
+/** CC BY 4.0: the sleeping dog scan must be credited wherever the room is shown. */
+export const DOG_CREDIT = { author: 'hcwiley', href: 'https://sketchfab.com/3d-models/sleeping-dog-4b7fff53282542fbac14b5d0519a9253', licence: 'CC BY 4.0' } as const;
 
 /**
  * The portfolio's home page. The room and the portfolio are one Next app now, so every link out of

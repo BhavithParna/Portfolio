@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Geist, Geist_Mono, Newsreader, Anton, Special_Elite, Playfair_Display } from "next/font/google";
 import "./globals.css";
 import AnimatedBackground from "@/components/AnimatedBackground";
 import DockNav from "@/components/DockNav";
@@ -16,19 +17,34 @@ export const viewport: Viewport = {
   themeColor: "#0b1a2c",
 };
 
-const FONTS =
-  "https://fonts.googleapis.com/css2?family=Anton&family=EB+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&family=Playfair+Display:ital,wght@0,600;0,700;0,900;1,500;1,600;1,700&family=Special+Elite&display=swap";
+const geist = Geist({ subsets: ["latin"], variable: "--font-geist-sans", display: "swap" });
+const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono", display: "swap" });
+// special-purpose faces kept for the horror gate and the typewriter letter
+const anton = Anton({ subsets: ["latin"], weight: "400", variable: "--font-anton-face", display: "swap" });
+const specialElite = Special_Elite({ subsets: ["latin"], weight: "400", variable: "--font-typewriter", display: "swap" });
+// display face: headings, the name, the outlined numerals
+const playfair = Playfair_Display({
+  subsets: ["latin"],
+  weight: ["500", "600", "700", "900"],
+  style: ["normal", "italic"],
+  variable: "--font-playfair",
+  display: "swap",
+});
+// one variable family for reading and display; the optical-size axis lets the
+// browser pick the right cut for each font-size (font-optical-sizing: auto)
+const newsreader = Newsreader({
+  subsets: ["latin"],
+  variable: "--font-newsreader",
+  display: "swap",
+  style: ["normal", "italic"],
+  axes: ["opsz"],
+});
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     // data-scroll-behavior: Next 16 only resets the CSS smooth scroll for route
     // changes when asked to, so a new page starts at the top instantly
-    <html lang="en" className="h-full" data-scroll-behavior="smooth">
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link rel="stylesheet" href={FONTS} />
-      </head>
+    <html lang="en" className={`h-full ${geist.variable} ${geistMono.variable} ${newsreader.variable} ${anton.variable} ${specialElite.variable} ${playfair.variable}`} data-scroll-behavior="smooth">
       {/* `relative` as a class, not an inline style: GSAP's ScrollTrigger pokes
           body.style while it registers (before hydration), which rewrote a
           server style attribute and tripped React's hydration warning. */}

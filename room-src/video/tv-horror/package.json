@@ -1,0 +1,17 @@
+{
+  "name": "tv-horror",
+  "private": true,
+  "description": "HyperFrames source for site/public/room/video/tv-horror.mp4",
+  "devDependencies": {
+    "@ffprobe-installer/ffprobe": "^2.1.2",
+    "ffmpeg-static": "^5.3.0",
+    "hyperframes": "^0.10.25"
+  },
+  "scripts": {
+    "prep": "bash scripts/prep-assets.sh",
+    "grade": "hyperframes media-treatment --selector .tape-soft --grading grade-soft.json --apply && hyperframes media-treatment --selector .tape-heavy --grading grade-heavy.json --apply",
+    "check": "hyperframes check",
+    "snapshot": "hyperframes snapshot --at 0.3,5,13,18,21,24,27,30,35,37.5,39.5",
+    "render": "bash scripts/render.sh"
+  }
+}

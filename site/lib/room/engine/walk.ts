@@ -296,12 +296,33 @@ export class WalkRig {
     this.apply();
   }
 
-  flyToFrame(frameId: string): Promise<boolean> {
+  /**
+   * The camera at a pose at once, as if standing there (the entrance starts the visit here, in the
+   * dark, before it flies home). Not a frame: a drag or a key from here is free walking.
+   */
+  placeAt(frame: CameraFrame): void {
+    this.endMove(false);
+    const to = poseTowards(frame);
+    this.pos.set(...to.p);
+    this.yaw = this.yawGoal = to.yaw;
+    this.pitch = this.pitchGoal = to.pitch;
+    this.fov = this.fovGoal = to.fov;
+    this.mode = 'walk';
+    this.frameId = 'walk';
+    this.atHome = false;
+    this.lean.x = this.lean.y = 0;
+    this.vel.x = this.vel.z = 0;
+    this.target = null;
+    this.apply();
+  }
+
+  /** `seconds` overrides the move's own length (the entrance's slow glide); reduced motion still cuts. */
+  flyToFrame(frameId: string, seconds?: number): Promise<boolean> {
     const frame = this.getFrame(frameId);
     if (!frame) return Promise.resolve(false);
     const to = poseTowards(frame);
     if (frameId === HOME_FRAME) {
-      return this.move(frameId, to, { kind: 'walk', pose: { position: to.p, yaw: to.yaw, pitch: to.pitch, fov: to.fov }, home: true }, () => {
+      return this.move(frameId, to, { kind: 'walk', pose: { position: to.p, yaw: to.yaw, pitch: to.pitch, fov: to.fov }, home: true }, seconds, () => {
         this.mode = 'walk';
         this.frameId = HOME_FRAME;
         this.atHome = true;
@@ -309,7 +330,7 @@ export class WalkRig {
         this.homeTarget.set(...frame.target);
       });
     }
-    return this.move(frameId, to, { kind: 'frame', frameId }, () => {
+    return this.move(frameId, to, { kind: 'frame', frameId }, seconds, () => {
       this.mode = 'frame';
       this.frameId = frameId;
       this.atHome = false;
@@ -322,7 +343,7 @@ export class WalkRig {
   /** Back to a standing pose (where the visitor was before a prop opened). */
   flyToPose(pose: Pose): Promise<boolean> {
     const to = { p: [...pose.position] as V3, yaw: pose.yaw, pitch: pose.pitch, fov: pose.fov };
-    return this.move('walk', to, { kind: 'walk', pose, home: false }, () => {
+    return this.move('walk', to, { kind: 'walk', pose, home: false }, undefined, () => {
       this.mode = 'walk';
       this.frameId = 'walk';
       this.atHome = false;
@@ -473,7 +494,7 @@ export class WalkRig {
     this.fov = MathUtils.clamp(this.fov, 10, 90);
   }
 
-  private move(frameId: string, to: { p: V3; yaw: number; pitch: number; fov: number }, rest: Rest, arrive: () => void): Promise<boolean> {
+  private move(frameId: string, to: { p: V3; yaw: number; pitch: number; fov: number }, rest: Rest, seconds: number | undefined, arrive: () => void): Promise<boolean> {
     this.target = null;
     this.vel.x = this.vel.z = 0;
     if (this.opts.reducedMotion) {
@@ -494,7 +515,8 @@ export class WalkRig {
     const pitchBy = to.pitch - start.pitch;
     const b = to.p;
     const c = this.planner?.(a, b) ?? ([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2] as V3);
-    const duration = flightDuration(bezierLength(a, c, b), Math.hypot(yawBy, pitchBy), to.fov - this.fov);
+    const natural = flightDuration(bezierLength(a, c, b), Math.hypot(yawBy, pitchBy), to.fov - this.fov);
+    const duration = seconds !== undefined && natural > 0 ? Math.max(0.2, seconds) : natural;
     const land = () => {
       this.pos.set(...to.p);
       this.yaw = this.yawGoal = to.yaw;

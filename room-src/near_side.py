@@ -20,6 +20,10 @@ the room, z up; the front wall (y = 3.6) carries the door at x 2.72..3.54.
     lamp               semi-flush globe at layout.CEILING_LIGHT (the bake agent's flush drum is then
                        redundant: skip it, or skip this)
     gamepad, toolbox   gamepad tossed on the bed; toolbox on the floor between the bed's foot and the door
+    side wall          look pass 11 (owner: the wall round the cork board was a big blank): a floating
+                       walnut shelf over Luca's cork board with a succulent (potted_plant_04), a stack
+                       of paperbacks and an old camcorder (vintage_video_camera), and a framed ECG
+                       strip (frame_d) between the Five Bands poster and the door corner
 """
 from __future__ import annotations
 
@@ -36,6 +40,10 @@ from lib import imported as IM
 
 PREPPED = C.ROOT / ".work" / "assets-prepped"
 WALL_GAP = 0.03          # furniture stands this far off a wall (skirting boards, wall texture)
+
+# look pass 11: the floating shelf over the cork board on the side wall (x = w): y range, top z,
+# depth, thickness (props.luca_board hangs at y 0.60..1.30, z 0.58..1.08)
+SIDE_SHELF = dict(y0=0.60, y1=1.32, z=1.46, d=0.17, t=0.028)
 
 # name -> spec. at = base centre (x, y, z; frames: bottom edge centre) unless "rest_on"; yaw/tilt/roll in degrees (lib.prop.place
 # convention: yaw 0 faces -Y into the room from the front wall; yaw 270 faces -X from the right wall)
@@ -85,6 +93,14 @@ SPECS = [
          atlas="furniture", lm=0.5, collide=False, wall=True),
     dict(name="near_frame_3", asset="frame_c", at=(D["w"] - 0.0077, 2.20, 1.32), yaw=270, roll=1.1,
          atlas="furniture", lm=0.5, collide=False, wall=True),
+    # look pass 11: the side wall. A landscape ECG strip between the poster and the door corner,
+    # its centre a little below the poster's; the shelf's things stand on near_side_shelf
+    dict(name="near_frame_4", asset="frame_d", at=(D["w"] - 0.0077, 2.98, 1.39), yaw=270, roll=-1.3, scale=0.62,
+         atlas="furniture", lm=0.5, collide=False, wall=True),
+    dict(name="near_plant", asset="potted_plant_04", at=(D["w"] - 0.095, 0.73, SIDE_SHELF["z"]), yaw=250,
+         scale=0.80, atlas="props", lm=1.0, collide=False, rest_on="near_side_shelf", sink=0.001),
+    dict(name="near_camcorder", asset="vintage_video_camera", at=(D["w"] - 0.090, 1.19, SIDE_SHELF["z"]), yaw=215,
+         atlas="props", lm=1.2, collide=False, rest_on="near_side_shelf", sink=0.001),
 ]
 
 FOOTPRINTS: list[dict] = []
@@ -149,6 +165,30 @@ def _share_materials(ob, src):
             bpy.data.images.remove(img)
 
 
+def side_shelf():
+    """Look pass 11: a floating walnut shelf on the side wall (hidden bracket: a plain board, its
+    back on the wall) and a stack of three paperbacks lying on it."""
+    from lib import geo as G
+    from lib.palette import BOOKS, P
+    S = SIDE_SHELF
+    w = D["w"]
+    b = G.Builder()
+    b.boxb(P.walnut, w - S["d"], w, S["y0"], S["y1"], S["z"] - S["t"], S["z"])
+    # paperbacks: (y centre, w, depth, thickness, colour, turn)
+    z = S["z"]
+    yc = 0.97
+    for k, (bw, bd, bt, col, rot) in enumerate(((0.130, 0.148, 0.024, 4, 3.0), (0.122, 0.140, 0.019, 9, -4.0),
+                                                 (0.108, 0.128, 0.022, 12, 7.0))):
+        M = (Matrix.Translation((w - 0.090, yc, z)) @ Matrix.Rotation(math.radians(rot), 4, "Z"))
+        b.box(BOOKS[col], (0.0, 0.0, bt / 2), (bd, bw, bt), M=M)
+        b.box(P.paper, (0.0035, 0.0, bt / 2), (bd - 0.004, bw - 0.010, bt - 0.004), M=M)      # page block
+        z += bt
+    ob = b.finish("near_side_shelf", bevel=0.0015, bevel_seg=1)
+    C.tag(ob, atlas="props", lm_density=1.0)
+    ob["near_side"] = 1
+    return ob
+
+
 def bbox(ob):
     C.sync()
     mw = ob.matrix_world
@@ -166,10 +206,13 @@ def build():
     """Import and place everything; returns {name: object}. Idempotent per scene (call once)."""
     PLACED.clear()
     FOOTPRINTS.clear()
+    PLACED["near_side_shelf"] = side_shelf()
     for s in SPECS:
         path = PREPPED / s["asset"] / f"{s['asset']}.glb"
         (ob,) = IM.import_model(s["name"], path, at=(0.0, 0.0, 0.0), yaw=0.0, atlas=s["atlas"],
                                 lm_density=s["lm"], collide=s["collide"])
+        if s.get("scale"):
+            ob.data.transform(Matrix.Scale(s["scale"], 4))
         _transform(ob, s.get("yaw", 0.0), s.get("tilt", 0.0), s.get("roll", 0.0))
         ob.location = Vector(s["at"])
         C.sync()

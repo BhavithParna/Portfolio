@@ -25,7 +25,7 @@ from pathlib import Path
 
 SIZE = (2048, 2048)
 QUALITY = 84
-VERSION = 8          # bump when the layout, wording or tones change (rebuilds the cached JPEG)
+VERSION = 9          # look pass 11: spines carry the title only. Bump when the layout, wording or tones change (rebuilds the cached JPEG)
 GUTTER = 8
 
 # page sizes in metres (the props build their paper to these)
@@ -351,8 +351,8 @@ def _wrap(p, s, f, maxw_px):
 
 
 def _draw_spine(b, i):
-    """One spine, as seen from the room: the context line in letterspaced small caps over a serif
-    title, both running up the spine, thin paired rules at head and tail, VOL. marks on the pair."""
+    """One spine, as seen from the room: the serif title running up the spine, thin paired rules at
+    head and tail (look pass 11: the context kicker and the VOL. marks are gone, owner)."""
     from PIL import Image, ImageDraw
     hm, tm = b["h"] * 1000.0, b["t"] * 1000.0
     p = _Page((round(hm * 1.5), round(tm * 1.5)), (b["h"], b["t"]), S=3)
@@ -363,29 +363,23 @@ def _draw_spine(b, i):
     y0, y1 = tm * 0.17, tm * 0.83
     for x, w, col in ((hm * 0.045, 0.45, rule), (hm * 0.058, 0.2, soft), (hm * 0.955, 0.45, rule), (hm * 0.942, 0.2, soft)):
         p.vrule(x, y0, y1, w, col)
-    cs = min(3.6, tm * 0.085)
-    ts = min(9.0, tm * 0.20)
+    # look pass 11 (owner): the title only; no context kicker, no VOL. marks. A little larger and
+    # centred on the spine
+    ts = min(10.5, tm * 0.235)
     f = p.font("display", ts)
-    lines = _wrap(p, b["title"], f, hm * 0.72 * p.k)
+    lines = _wrap(p, b["title"], f, hm * 0.76 * p.k)
     if len(lines) > 1:
-        ts *= 0.80
+        ts *= 0.82
         f = p.font("display", ts)
-        lines = _wrap(p, b["title"], f, hm * 0.72 * p.k)
-    block = cs + tm * 0.06 + len(lines) * ts * 1.12
-    y = (tm - block) / 2 + cs
-    cx = hm * (0.53 if b.get("vol") else 0.5)
-    p.text(cx, y, b["context"].upper(), "mono_m", cs, soft, track_mm=cs * 0.24, align="center")
-    y += tm * 0.06
+        lines = _wrap(p, b["title"], f, hm * 0.76 * p.k)
+    block = len(lines) * ts * 1.12 - ts * 0.10
+    y = (tm - block) / 2 - ts * 0.02
+    cx = hm * 0.5
     for ln in lines:
         y += ts * 1.02
         p.text(cx, y, ln, "display", ts, tink, align="center")
         y += ts * 0.10
     im = p.im.rotate(90, expand=True)
-    if b.get("vol"):
-        d = ImageDraw.Draw(im)
-        fv = p.font("mono_m", min(2.3, tm * 0.07))
-        w = d.textlength(b["vol"], font=fv)
-        d.text((im.size[0] / 2 - w / 2, im.size[1] - hm * 0.115 * p.k), b["vol"], font=fv, fill=soft)
     im = im.resize(SPINE_PX, Image.LANCZOS)
     return _rub(_age(im, 40 + i, weave=0.035, stain=0.08, edge=0.0), 60 + i)
 

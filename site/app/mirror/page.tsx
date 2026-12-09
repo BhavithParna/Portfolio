@@ -399,10 +399,10 @@ export default function MirrorPage() {
             border: "1px solid rgba(237,232,223,0.3)",
             background: "rgba(13,10,8,0.6)",
             color: "#EDE8DF",
-            fontFamily: "Inter, sans-serif",
+            fontFamily: "var(--font-ui)",
             fontSize: "0.75rem",
-            letterSpacing: "0.18em",
-            textTransform: "uppercase",
+            letterSpacing: "0.02em",
+            
             cursor: "pointer",
           }}
         >
@@ -419,9 +419,9 @@ export default function MirrorPage() {
             alignItems: "center",
             justifyContent: "center",
             color: "#EDE8DF",
-            fontFamily: "Inter, sans-serif",
+            fontFamily: "var(--font-ui)",
             fontSize: "0.8rem",
-            letterSpacing: "0.1em",
+            letterSpacing: "0.02em",
             textAlign: "center",
             padding: "2rem",
           }}
@@ -446,10 +446,10 @@ export default function MirrorPage() {
             gap: "0.25rem 0.75rem",
             textAlign: "center",
             color: "rgba(237,232,223,0.85)",
-            fontFamily: "Inter, sans-serif",
+            fontFamily: "var(--font-ui)",
             fontSize: "0.7rem",
-            letterSpacing: "0.12em",
-            textTransform: "uppercase",
+            letterSpacing: "0.02em",
+            
             background: "rgba(13,10,8,0.4)",
             border: "1px solid rgba(237,232,223,0.18)",
             borderRadius: 22,

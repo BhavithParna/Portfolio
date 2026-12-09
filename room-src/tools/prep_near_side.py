@@ -43,6 +43,10 @@ JOBS = {
     "gamepad": dict(tex=512, tris={"*": 2200}),
     "metal_toolbox": dict(tex=512, tris={"*": 3200}),
     "retro_multimeter": dict(tex=512, tris={"cables": 450, "*": 0.55}),
+    # look pass 11: the side-wall shelf (a succulent, an old camcorder) and an ECG-strip print
+    "potted_plant_04": dict(tex=512, tris={"*": 1700}),
+    "vintage_video_camera": dict(tex=512, tris={"*": 1500}, plain_glass=True),
+    "hanging_picture_frame_01#d": dict(tex=512, tris={"*": 700}, out="frame_d", art="d", roll=90),
 }
 
 
@@ -257,6 +261,45 @@ def art_c(h, w):
     return np.clip(img * (0.93 + 0.14 * noise(h, w, 8, 3))[..., None] + grain, 0, 1)
 
 
+def art_d(h, w):
+    """Look pass 11: an ECG strip, framed: pink grid paper (1 mm and 5 mm lines), a black
+    lead-II trace of a few calm beats and a typed caption line. frame_d hangs landscape (the
+    frame is rolled a quarter turn), so the strip is drawn landscape and turned into the
+    portrait texture rectangle."""
+    return np.rot90(_ecg(w, h), ART_D_TURN)[:h, :w]
+
+
+ART_D_TURN = 1
+
+
+def _ecg(h, w):
+    img = np.ones((h, w, 3)) * np.array([0.93, 0.86, 0.82])
+    yy, xx = np.mgrid[0:h, 0:w]
+    mm = w / 160.0                               # the strip is 160 mm wide on the print
+    fine = ((xx % mm) < 0.9) | ((yy % mm) < 0.9)
+    bold = ((xx % (5 * mm)) < 1.6) | ((yy % (5 * mm)) < 1.6)
+    img = np.where(fine[..., None], np.array([0.90, 0.70, 0.68]), img)
+    img = np.where(bold[..., None], np.array([0.84, 0.52, 0.50]), img)
+    # PQRST, one beat every 0.8 s at 25 mm/s = 20 mm
+    def beat(t):
+        g = lambda c, s_, a: a * np.exp(-((t - c) / s_) ** 2)          # noqa: E731
+        return g(0.16, 0.035, 0.12) - g(0.245, 0.010, 0.10) + g(0.27, 0.012, 1.0) - g(0.295, 0.012, 0.25) \
+            + g(0.48, 0.06, 0.28)
+    xs = np.arange(w)
+    t = (xs / mm / 25.0) % 0.8
+    base_y = 0.58 * h
+    yv = base_y - beat(t) * 18 * mm
+    trace = np.zeros((h, w), bool)
+    for x in range(w - 1):
+        y0, y1 = sorted((int(yv[x]), int(yv[x + 1])))
+        trace[max(y0 - 1, 0):min(y1 + 2, h), x] = True
+    img = np.where(trace[..., None], np.array([0.10, 0.09, 0.10]), img)
+    cap = (yy > 0.86 * h) & (yy < 0.875 * h) & (xx > 0.06 * w) & (xx < 0.44 * w)
+    img = np.where(cap[..., None], np.array([0.30, 0.26, 0.28]), img)
+    grain = (noise(h, w, 17, 3) - 0.5)[..., None] * 0.02
+    return np.clip(img + grain, 0, 1)
+
+
 # --------------------------------------------------------------------------- per asset
 
 def image_of(m, slot_hint):
@@ -290,7 +333,7 @@ def paint_art(o, job, info):
     x0, x1, y0, y1 = int(u0 * px), int(u1 * px), int(v0 * px), int(v1 * px)   # v up = array row 0 is the bottom
     h, w = y1 - y0, x1 - x0
     # the sheet is mapped over the rectangle; a rolled frame needs the print turned the same way
-    art = dict(a=art_a, b=art_b, c=art_c)[job["art"]](h, w)
+    art = dict(a=art_a, b=art_b, c=art_c, d=art_d)[job["art"]](h, w)
     if job.get("roll"):
         art = np.rot90(art, 1)[:h, :w] if art.shape[0] == art.shape[1] else art
     a = img_array(img)
@@ -417,6 +460,15 @@ def prep(key, job):
     if src_id == "modern_ceiling_lamp_01":
         for o in meshes:
             fix_lamp(o)
+    if job.get("plain_glass"):           # look pass 11: the lens as plain dark glass, no second image in the glb
+        for o in meshes:
+            for m in o.data.materials:
+                if m and "glass" in m.name and m.node_tree:
+                    for n in [n for n in m.node_tree.nodes if n.type == "TEX_IMAGE"]:
+                        m.node_tree.nodes.remove(n)
+                    pb = next((n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
+                    if pb:
+                        pb.inputs["Base Color"].default_value = (0.02, 0.022, 0.025, 1.0)
     # decimate each object in proportion
     tris = job["tris"]
     star = tris.get("*", 1.0)

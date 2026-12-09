@@ -10,15 +10,15 @@
   --paper: #f3eadb;
   --paper-dk: #e4d7bf;
   --ink: #1d1712;
-  --mono: 'JetBrains Mono', monospace;
-  --serif: 'Playfair Display', serif;
-  --type: 'Special Elite', 'Courier New', monospace;
+  --mono: var(--font-ui);
+  --serif: var(--font-display);
+  --type: var(--font-typewriter), 'Courier New', monospace;
   position: relative;
   min-height: 100%;
   display: flex; flex-direction: column;
   background: var(--night);
   color: var(--cream);
-  font-family: 'Inter', system-ui, sans-serif;
+  font-family: var(--font-ui);
   overflow: clip;
   isolation: isolate;
 }
@@ -51,7 +51,7 @@
 @keyframes ct-enter { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
 .ct-enter { animation: ct-enter 0.9s cubic-bezier(0.2, 0.8, 0.25, 1) both; }
 
-.ct-eyebrow { font-family: var(--mono); font-size: 11px; letter-spacing: 0.22em; color: var(--cream-2); opacity: 0.72; margin-bottom: 1.4rem; }
+.ct-eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: 0.02em; color: var(--cream-2); opacity: 0.72; margin-bottom: 1.4rem; }
 .ct-h { line-height: 0.9; margin-bottom: 1.8rem; }
 .ct-h-row { position: relative; display: block; }
 .ct-h-main, .ct-h-echo {
@@ -68,7 +68,7 @@
 .ct-h-echo-terra { -webkit-text-stroke: 1.5px var(--terra); }
 .ct-h-echo-teal { -webkit-text-stroke: 1.5px var(--teal); }
 .ct-note {
-  font-family: var(--serif); font-style: italic; font-weight: 500;
+  font-family: var(--serif); font-style: normal; font-weight: 500;
   font-size: clamp(1.05rem, 1.5vw, 1.35rem); line-height: 1.5; color: var(--cream-2);
   max-width: 34em; margin-bottom: 2.2rem; text-wrap: pretty;
 }
@@ -82,12 +82,12 @@
 }
 .ct-row-label {
   position: relative; z-index: 1;
-  font-family: var(--serif); font-weight: 700; font-size: clamp(1.5rem, 2.8vw, 2.6rem); line-height: 1; letter-spacing: -0.01em;
+  font-family: var(--serif); font-weight: 500; font-size: clamp(1.5rem, 2.8vw, 2.6rem); line-height: 1; letter-spacing: -0.01em;
   transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.25, 1), color 0.35s;
 }
 .ct-row-meta {
   position: relative; z-index: 1; display: inline-flex; flex-wrap: wrap; gap: 0.3rem 1rem; align-items: baseline; justify-content: flex-end;
-  font-family: var(--mono); font-size: 10px; letter-spacing: 0.2em; opacity: 0.72; text-align: right;
+  font-family: var(--mono); font-size: 12px; letter-spacing: 0.02em; opacity: 0.72; text-align: right;
   transition: color 0.35s, opacity 0.35s;
 }
 .ct-row-arrow {
@@ -117,13 +117,13 @@ a.ct-row-link:focus-visible { outline: none; }
 @keyframes ct-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
 .ct-copied {
   position: absolute; right: 3.2rem; top: 50%; translate: 0 -50%; z-index: 2;
-  font-family: var(--mono); font-size: 11px; letter-spacing: 0.22em; font-weight: 700;
+  font-family: var(--mono); font-size: 12px; letter-spacing: 0.02em; font-weight: 500;
   color: var(--terra); border: 2px solid var(--terra); border-radius: 4px; padding: 3px 7px;
 }
 
 .ct-cv {
   display: inline-flex; align-items: center; gap: 0.9rem; margin-top: 1.8rem;
-  font-family: var(--mono); font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase;
+  font-family: var(--mono); font-size: 12px; letter-spacing: 0.02em; text-transform: none;
   color: var(--cream); text-decoration: none; border: 1px solid rgba(244,236,216,0.45); border-radius: 999px;
   padding: 0.85rem 1.3rem 0.85rem 1.5rem; transition: background 0.3s, color 0.3s, border-color 0.3s;
 }
@@ -212,7 +212,7 @@ a.ct-row-link:focus-visible { outline: none; }
    "tap" to fingers and "click" to a mouse */
 .ct-env-cta {
   position: absolute; left: 50%; bottom: -2.4rem; translate: -50% 0;
-  font-family: var(--mono); font-size: 11px; letter-spacing: 0.24em; text-indent: 0.24em; text-transform: uppercase;
+  font-family: var(--mono); font-size: 12px; letter-spacing: 0.02em; text-transform: none;
   color: var(--cream-2); opacity: 0.72; pointer-events: none; white-space: nowrap;
 }
 .ct-cta-touch { display: none; }
@@ -232,23 +232,23 @@ a.ct-row-link:focus-visible { outline: none; }
   transform-origin: bottom center;
 }
 .ct-letter-head { display: flex; justify-content: space-between; align-items: baseline; font-family: var(--type); font-size: 1.05rem; margin-bottom: 0.4rem; }
-.ct-letter-date { font-family: var(--mono); font-size: 10px; letter-spacing: 0.14em; color: #6e5c49; }
+.ct-letter-date { font-family: var(--mono); font-size: 12px; letter-spacing: 0.02em; color: #6e5c49; }
 .ct-letter-body {
   flex: 1; width: 100%; resize: none; border: none; background: transparent; outline: none;
   font-family: var(--type); font-size: 1rem; line-height: 28px; color: var(--ink);
 }
 .ct-letter-body::placeholder { color: rgba(29,23,18,0.4); }
 .ct-letter-foot { display: flex; justify-content: space-between; align-items: center; gap: 0.8rem; margin-top: 0.5rem; flex-wrap: wrap; }
-.ct-letter-from { font-family: var(--serif); font-style: italic; font-weight: 500; font-size: 1.15rem; color: var(--ink); display: inline-flex; align-items: baseline; gap: 0.3rem; }
+.ct-letter-from { font-family: var(--serif); font-style: normal; font-weight: 500; font-size: 1.15rem; color: var(--ink); display: inline-flex; align-items: baseline; gap: 0.3rem; }
 .ct-letter-name { font: inherit; border: none; border-bottom: 1px dashed rgba(29,23,18,0.4); background: transparent; outline: none; width: 9em; color: var(--ink); padding: 0.35rem 0 0.15rem; }
 .ct-letter-name:focus-visible { border-bottom: 1px solid var(--terra); }
 .ct-letter-name::placeholder { color: rgba(29,23,18,0.4); }
 .ct-letter-actions { display: inline-flex; gap: 0.6rem; align-items: center; }
-.ct-ghost { background: none; border: none; cursor: pointer; font-family: var(--mono); font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: inherit; opacity: 0.65; padding: 0.4rem; }
+.ct-ghost { background: none; border: none; cursor: pointer; font-family: var(--mono); font-size: 12px; letter-spacing: 0.02em; text-transform: none; color: inherit; opacity: 0.65; padding: 0.4rem; }
 .ct-ghost:active { opacity: 1; }
 .ct-send {
   cursor: pointer; border: none; border-radius: 999px; background: var(--terra); color: #fff;
-  font-family: var(--mono); font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; font-weight: 700;
+  font-family: var(--mono); font-size: 12px; letter-spacing: 0.02em; text-transform: none; font-weight: 500;
   padding: 0.6rem 1.1rem; transition: transform 0.25s, background 0.25s;
 }
 .ct-send:active { background: var(--ember); }
@@ -278,7 +278,7 @@ a.ct-row-link:focus-visible { outline: none; }
 .ct-trail path { fill: none; stroke: rgba(244,236,216,0.55); stroke-width: 1.2; stroke-dasharray: 5 7; }
 
 .ct-sent { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.8rem; text-align: center; }
-.ct-sent-note { font-family: var(--serif); font-style: italic; font-weight: 500; font-size: clamp(1.25rem, 3vw, 1.6rem); color: var(--cream-2); padding: 0 1rem; text-wrap: balance; }
+.ct-sent-note { font-family: var(--serif); font-style: normal; font-weight: 500; font-size: clamp(1.25rem, 3vw, 1.6rem); color: var(--cream-2); padding: 0 1rem; text-wrap: balance; }
 .ct-sent .ct-ghost { min-height: 44px; }
 .ct-sent .ct-ghost { color: var(--cream); border: 1px solid rgba(244,236,216,0.4); border-radius: 999px; padding: 0.6rem 1rem; opacity: 0.9; }
 
@@ -287,7 +287,7 @@ a.ct-row-link:focus-visible { outline: none; }
   position: relative; z-index: 1;
   display: flex; justify-content: space-between; gap: 0.5rem 1rem; flex-wrap: wrap;
   padding: 0 clamp(1.5rem, 6vw, 7rem) calc(clamp(1.75rem, 4vh, 3rem) + env(safe-area-inset-bottom, 0px));
-  font-family: var(--mono); font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--cream-2); opacity: 0.55;
+  font-family: var(--mono); font-size: 12px; letter-spacing: 0.02em; text-transform: none; color: var(--cream-2); opacity: 0.55;
 }
 
 /* ── responsive ── */
@@ -302,7 +302,7 @@ a.ct-row-link:focus-visible { outline: none; }
   .ct-row-link { grid-template-columns: 1fr auto; grid-template-areas: "label arrow" "meta arrow"; row-gap: 0.45rem; }
   .ct-row-label { grid-area: label; }
   .ct-row-arrow { grid-area: arrow; align-self: center; }
-  .ct-row-meta { grid-area: meta; justify-content: flex-start; text-align: left; font-size: 9px; letter-spacing: 0.16em; }
+  .ct-row-meta { grid-area: meta; justify-content: flex-start; text-align: left; font-size: 9px; letter-spacing: 0.02em; }
 }
 @media (max-width: 600px) {
   /* the address scales with the envelope, so on a 320px phone it stays

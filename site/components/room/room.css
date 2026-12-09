@@ -7,9 +7,6 @@
   --theme: #0b1a2c;
   --cream: #f4ecd8;
   --ember: #e8763f;
-  --font-display: 'Playfair Display', Georgia, serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
-  --font-body: 'EB Garamond', Georgia, serif;
   --ink: #0e2238;
   --paper: #f4ecd8;
   --paper-2: #ebe1c8;
@@ -82,11 +79,11 @@
 .room-host .bar-link,
 .room-host .foot button,
 .room-host .foot a {
-  font-family: var(--font-mono);
+  font-family: var(--font-ui);
   font-size: 12px;
   font-weight: 500;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  text-transform: none;
   color: var(--cream);
   background: none;
   border: 0;
@@ -151,7 +148,7 @@
 
 .room-host .caption-name {
   font-family: var(--font-display);
-  font-style: italic;
+  font-style: normal;
   font-weight: 500;
   font-size: 23px;
   line-height: 1.1;
@@ -160,25 +157,6 @@
   text-shadow:
     0 1px 2px rgba(4, 9, 18, 0.9),
     0 2px 18px rgba(4, 9, 18, 0.85);
-}
-
-.room-host .caption-sub {
-  margin-top: 6px;
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--cream);
-  opacity: 0.9;
-  white-space: nowrap;
-  text-shadow:
-    0 1px 2px rgba(4, 9, 18, 0.95),
-    0 1px 12px rgba(4, 9, 18, 0.9);
-}
-
-.room-host .caption-sub b {
-  font-weight: 500;
-  color: var(--ember);
 }
 
 /* ── keyboard focus in the scene: four corner ticks round the object ── */
@@ -284,10 +262,10 @@
   bottom: 30px;
   z-index: 11;
   transform: translateX(-50%);
-  font-family: var(--font-mono);
+  font-family: var(--font-ui);
   font-size: 12px;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  text-transform: none;
   color: var(--cream);
   text-shadow: 0 1px 12px rgba(4, 9, 18, 0.9);
   white-space: nowrap;
@@ -357,7 +335,7 @@
 .room-host .sheet-frame::after {
   content: '+';
   position: absolute;
-  font: 400 15px/1 var(--font-mono);
+  font: 500 15px/1 var(--font-ui);
   color: var(--ember);
   background: var(--paper);
   padding: 0 1px;
@@ -411,10 +389,10 @@
   padding: 11px 0;
   border-top: 1px solid rgba(14, 34, 56, 0.9);
   border-bottom: 1px solid rgba(14, 34, 56, 0.22);
-  font-family: var(--font-mono);
-  font-size: 11.5px;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  text-transform: none;
   display: flex;
   justify-content: space-between;
   gap: 16px;
@@ -423,7 +401,7 @@
 .room-host .sheet-award {
   margin: 18px 0 0;
   font-family: var(--font-display);
-  font-style: italic;
+  font-style: normal;
   font-size: 19px;
   color: #b9501f;
 }
@@ -460,9 +438,9 @@
 
 .room-host .sheet-rows li::before {
   content: counter(row, decimal-leading-zero);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.08em;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  letter-spacing: 0.02em;
   padding-top: 5px;
   color: #b9501f;
 }
@@ -480,10 +458,10 @@
 }
 
 .room-host .sheet-facts dt {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  text-transform: none;
   padding-top: 5px;
 }
 
@@ -495,11 +473,11 @@
 
 .room-host .sheet-tags {
   margin: 20px 0 0;
-  font-family: var(--font-mono);
-  font-size: 11px;
+  font-family: var(--font-ui);
+  font-size: 12px;
   line-height: 1.9;
-  letter-spacing: 0.13em;
-  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  text-transform: none;
   opacity: 0.72;
 }
 
@@ -525,9 +503,9 @@
 }
 
 .room-host .sheet-links a span {
-  font-family: var(--font-mono);
-  font-size: 11.5px;
-  letter-spacing: 0.12em;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  letter-spacing: 0.02em;
   text-transform: none;
   opacity: 0.75;
 }
@@ -561,11 +539,11 @@
 
 .room-host .sheet-foot a,
 .room-host .sheet-foot button {
-  font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-family: var(--font-ui);
+  font-size: 12px;
   font-weight: 500;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  text-transform: none;
   color: var(--ink);
   background: none;
   border: 0;
@@ -672,10 +650,10 @@
   align-items: baseline;
   gap: 24px;
   margin-top: 16px;
-  font-family: var(--font-mono);
+  font-family: var(--font-ui);
   font-size: 12px;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  text-transform: none;
 }
 
 .room-host .loader-enter,
@@ -692,7 +670,7 @@
 
 .room-host .loader-enter {
   font-family: var(--font-display);
-  font-style: italic;
+  font-style: normal;
   font-size: 30px;
   letter-spacing: 0;
   text-transform: none;
@@ -748,7 +726,7 @@
 .room-host .bar-link {
     padding: 12px 8px;
     font-size: 11px;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.02em;
   }
 
 .room-host .bar-link::after {
@@ -783,7 +761,7 @@
     text-align: center;
     white-space: normal;
     font-size: 11px;
-    letter-spacing: 0.12em;
+    letter-spacing: 0.02em;
     line-height: 1.8;
   }
 
@@ -925,10 +903,10 @@
   line-height: 1.4;
 }
 .room-host .room-error a {
-  font-family: var(--font-mono);
+  font-family: var(--font-ui);
   font-size: 12px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  text-transform: none;
   color: var(--cream);
   text-decoration: none;
   border-bottom: 1px solid var(--ember);

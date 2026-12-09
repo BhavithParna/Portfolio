@@ -8,9 +8,10 @@ import type { RoomCore } from "@/lib/room/engine/core";
 import { OUTSIDE } from "@/lib/room/engine/outside";
 import { markArrivalFromRoom } from "@/lib/roomHandoff";
 import Chrome from "./Chrome";
-import Loader from "./Loader";
+import Intro from "./Intro";
 import RoomScene from "./RoomScene";
 import Sheet from "./Sheet";
+import Tour from "./Tour";
 import "./room.css";
 
 /*
@@ -57,6 +58,16 @@ export default function RoomApp({ active }: { active: boolean }) {
   const [core, setCore] = useState<RoomCore | null>(null);
   const [ready, setReady] = useState(false);
   const [entered, setEntered] = useState(false);
+  // the tour: the foot's button calls `tourStart`; while the offer or the tour is up (and once a tour
+  // has been taken) the chrome keeps its own first-visit hint back (the tour ends with its own line)
+  const tourStart = useRef<(() => void) | null>(null);
+  const [tourBusy, setTourBusy] = useState(false);
+  const [tourTaken, setTourTaken] = useState(false);
+  const onTourBusy = useCallback((busy: boolean, took: boolean) => {
+    setTourBusy(busy);
+    if (took) setTourTaken(true);
+  }, []);
+  const startTour = useCallback(() => tourStart.current?.(), []);
   const [handoff, setHandoff] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const [hidden, setHidden] = useState(false);
@@ -189,12 +200,12 @@ export default function RoomApp({ active }: { active: boolean }) {
     return () => window.clearTimeout(t);
   }, [entered]);
 
+  // the entrance hands the room over (Intro.tsx); the sound comes in on the first real gesture there
   const onEnter = useCallback(() => {
-    core?.audio.enter();
     core?.entered();
     setEntered(true);
-    // keyboard focus moves into the room (the loader's button is going away)
-    hostRef.current?.focus({ preventScroll: true });
+    // keyboard focus moves into the room, unless the visitor has already put it somewhere
+    if (!document.activeElement || document.activeElement === document.body) hostRef.current?.focus({ preventScroll: true });
   }, [core]);
 
   return (
@@ -227,9 +238,10 @@ export default function RoomApp({ active }: { active: boolean }) {
         <img ref={heroSky} className="handoff-sky" src="/images/hero-bg.jpg" alt="" aria-hidden="true" decoding="async" draggable={false} />
       )}
       <div ref={veil} className="handoff-veil" aria-hidden="true" />
-      {core && <Chrome core={core} hostRef={hostRef} entered={entered} ready={ready} />}
+      {core && <Chrome core={core} hostRef={hostRef} entered={entered && !tourBusy && !tourTaken} ready={ready} onTour={startTour} />}
       {core && <Sheet core={core} hostRef={hostRef} />}
-      <Loader core={core} onEnter={onEnter} />
+      {core && ready && <Tour core={core} hostRef={hostRef} entered={entered} startRef={tourStart} onBusy={onTourBusy} />}
+      <Intro core={core} onEnter={onEnter} />
       {failure && (
         <div className="room-error" role="alert">
           <div>

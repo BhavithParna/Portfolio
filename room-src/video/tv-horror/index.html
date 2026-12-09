@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=640, height=480">
+    <!-- GSAP 3.15.1, vendored from site/node_modules so renders need no network. -->
+    <script src="lib/gsap.min.js"></script>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        width: 640px;
+        height: 480px;
+        overflow: hidden;
+        background: #000;
+      }
+      #root {
+        position: relative;
+        width: 640px;
+        height: 480px;
+        overflow: hidden;
+        background: #000;
+      }
+      /* Each shot sits in a frame box; camera moves (zoom, creep, rewind squash) go on the box. */
+      .shot {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      .shot video {
+        position: absolute;
+        inset: 0;
+        width: 640px;
+        height: 480px;
+        object-fit: cover;
+      }
+      .layer {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+      /*
+        Night: the corridor is a daytime recording; these multiply it down to a building at 2 AM.
+        Everything is black-green shadow except two pools where fluorescent banks still work:
+        one over the middle of the floor, one at the far end (the figures stand at its edge).
+      */
+      .night {
+        mix-blend-mode: multiply;
+        background:
+          radial-gradient(ellipse 150px 118px at 466px 236px, #fff 0%, rgba(255, 255, 255, 0.55) 38%, rgba(255, 255, 255, 0) 100%),
+          radial-gradient(ellipse 66px 54px at 530px 70px, #fff 0%, rgba(255, 255, 255, 0.55) 45%, rgba(255, 255, 255, 0) 100%),
+          radial-gradient(ellipse 120px 300px at 440px 380px, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0) 100%),
+          #283028;
+      }
+      /* A bank switched off: its pool multiplied back down to the shadow level. */
+      .kill-far {
+        mix-blend-mode: multiply;
+        opacity: 0;
+        background: radial-gradient(ellipse 84px 68px at 530px 70px, #283028 0%, #283028 45%, rgba(40, 48, 40, 0) 100%);
+      }
+      .kill-mid-far {
+        mix-blend-mode: multiply;
+        opacity: 0;
+        background: radial-gradient(ellipse 110px 80px at 492px 176px, #283028 0%, #283028 40%, rgba(40, 48, 40, 0) 100%);
+      }
+      .kill-mid {
+        mix-blend-mode: multiply;
+        opacity: 0;
+        background: radial-gradient(ellipse 190px 160px at 460px 260px, #283028 0%, #283028 50%, rgba(40, 48, 40, 0) 100%);
+      }
+      .kill-all {
+        mix-blend-mode: multiply;
+        opacity: 0;
+        background: rgba(0, 0, 0, 0.62);
+      }
+      /* Night-time CCTV colour: grey-green, almost no saturation. */
+      .cast {
+        mix-blend-mode: color;
+        background: #66745f;
+        opacity: 0.7;
+      }
+      /* The far end, after the lights: a red door where the corridor stops. */
+      #door {
+        position: absolute;
+        left: 513px;
+        top: 44px;
+        width: 26px;
+        height: 60px;
+        opacity: 0;
+        border-radius: 1px;
+        background: linear-gradient(180deg, #ff3a22 0%, #d0140c 60%, #8c0804 100%);
+        box-shadow:
+          0 0 10px 3px rgba(255, 34, 16, 0.75),
+          0 0 40px 14px rgba(190, 10, 4, 0.45),
+          0 0 110px 40px rgba(120, 0, 0, 0.35);
+        filter: blur(0.8px);
+        mix-blend-mode: screen;
+      }
+      /* the door frame: a dark line inset, so it reads as a door and not a lamp */
+      #door::after {
+        content: '';
+        position: absolute;
+        left: 4px;
+        top: 4px;
+        right: 4px;
+        bottom: 0;
+        border: 1px solid rgba(60, 0, 0, 0.55);
+        border-bottom: 0;
+      }
+      #spill {
+        opacity: 0;
+        mix-blend-mode: screen;
+        background:
+          radial-gradient(ellipse 46px 150px at 512px 210px, rgba(200, 16, 8, 0.38) 0%, rgba(120, 0, 0, 0.12) 55%, rgba(0, 0, 0, 0) 100%),
+          radial-gradient(ellipse 160px 90px at 526px 76px, rgba(160, 8, 4, 0.35) 0%, rgba(0, 0, 0, 0) 100%);
+      }
+      #cam {
+        transform-origin: 505px 80px;
+      }
+      #endcam {
+        transform-origin: 526px 76px;
+      }
+      #grade {
+        background: radial-gradient(ellipse 120% 105% at 50% 48%, rgba(0, 0, 0, 0) 45%, rgba(0, 0, 0, 0.7) 100%);
+      }
+      #fx {
+        position: absolute;
+        inset: 0;
+        width: 640px;
+        height: 480px;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div data-hf-id="hf-ne3t" id="root" data-composition-id="main" data-start="0" data-duration="40" data-width="640" data-height="480" data-fps="30">
+      <!-- tape run-out static: head of the loop -->
+      <div data-hf-id="hf-2ycw" class="shot">
+        <video data-color-grading="{&quot;preset&quot;:null,&quot;intensity&quot;:1,&quot;adjust&quot;:{&quot;exposure&quot;:0,&quot;contrast&quot;:-0.04,&quot;highlights&quot;:0,&quot;shadows&quot;:0,&quot;whites&quot;:0,&quot;blacks&quot;:0,&quot;temperature&quot;:0,&quot;tint&quot;:0,&quot;vibrance&quot;:0,&quot;saturation&quot;:-0.12},&quot;details&quot;:{&quot;vignette&quot;:0,&quot;vignetteMidpoint&quot;:0.5,&quot;vignetteRoundness&quot;:0,&quot;vignetteFeather&quot;:0.65,&quot;grain&quot;:0.16,&quot;grainSize&quot;:0.12,&quot;grainRoughness&quot;:0.72},&quot;effects&quot;:{&quot;blur&quot;:0,&quot;pixelate&quot;:0,&quot;chromaBleed&quot;:0.6,&quot;tapeDamage&quot;:0.85,&quot;tapeTracking&quot;:0.9,&quot;tapeNoise&quot;:0.4,&quot;tapeSpeed&quot;:0.6,&quot;filmArtifacts&quot;:0,&quot;halftone&quot;:0,&quot;halftoneSize&quot;:0,&quot;twoInkPrint&quot;:0,&quot;twoInkPrintSize&quot;:0,&quot;ascii&quot;:0,&quot;asciiSize&quot;:0.06578947368421052,&quot;asciiInvert&quot;:0,&quot;asciiStyle&quot;:0,&quot;asciiColor&quot;:1,&quot;asciiRotation&quot;:0,&quot;dither&quot;:0,&quot;ditherSize&quot;:0,&quot;bloom&quot;:0,&quot;bloomRadius&quot;:8,&quot;monoScreen&quot;:0,&quot;monoScreenSize&quot;:0,&quot;monoScreenAngle&quot;:0,&quot;monoScreenSpread&quot;:0,&quot;monoScreenShape&quot;:0,&quot;monoScreenInvert&quot;:0,&quot;scanlines&quot;:0,&quot;scanlineCount&quot;:0,&quot;scanlineSoftness&quot;:0,&quot;chromaticAberration&quot;:0.2,&quot;chromaticAngle&quot;:0,&quot;crtCurvature&quot;:0,&quot;digitalGlitch&quot;:0.3,&quot;digitalGlitchColorSplit&quot;:0,&quot;digitalGlitchLineTear&quot;:0.08,&quot;digitalGlitchPixelate&quot;:0,&quot;digitalGlitchBlockAmount&quot;:0,&quot;digitalGlitchBlockDisplacement&quot;:0,&quot;digitalGlitchBlockOpacity&quot;:0,&quot;digitalGlitchSpeed&quot;:0.5,&quot;engraving&quot;:0,&quot;engravingSpacing&quot;:0.4117647058823529,&quot;engravingMinThickness&quot;:0.2,&quot;engravingMaxThickness&quot;:0.4571428571428572,&quot;engravingAngle&quot;:0.25,&quot;engravingContrast&quot;:0.4666666666666667,&quot;engravingSharpness&quot;:0.59,&quot;engravingWave&quot;:0.2,&quot;engravingWaveFrequency&quot;:0.2222222222222222,&quot;crosshatch&quot;:0,&quot;crosshatchSpacing&quot;:0.28,&quot;crosshatchThickness&quot;:0.25,&quot;crosshatchAngle&quot;:0.25,&quot;crosshatchContrast&quot;:0.3333333333333333,&quot;crosshatchEdges&quot;:0.5,&quot;crosshatchLineWeight&quot;:0,&quot;crosshatchWave&quot;:0.33,&quot;crosshatchWaveFrequency&quot;:0.2222222222222222,&quot;kuwahara&quot;:0,&quot;kuwaharaRadius&quot;:0.14285714285714285,&quot;kuwaharaSharpness&quot;:0.3125,&quot;kuwaharaSaturation&quot;:0.5},&quot;lut&quot;:null,&quot;colorSpace&quot;:&quot;rec709&quot;}" data-hf-id="hf-4l28" id="static-a" class="clip tape-heavy" src="assets/tape-static.mp4" muted data-start="0" data-duration="0.6" data-media-start="2"></video>
+      </div>
+
+      <!-- A: the corridor at night; the far bank stutters -->
+      <div data-hf-id="hf-cbno" class="shot" id="shot-a">
+        <video data-color-grading="{&quot;preset&quot;:null,&quot;intensity&quot;:1,&quot;adjust&quot;:{&quot;exposure&quot;:-0.35,&quot;contrast&quot;:0.18,&quot;highlights&quot;:-0.15,&quot;shadows&quot;:-0.25,&quot;whites&quot;:0,&quot;blacks&quot;:-0.3,&quot;temperature&quot;:0,&quot;tint&quot;:0,&quot;vibrance&quot;:0,&quot;saturation&quot;:-0.6},&quot;details&quot;:{&quot;vignette&quot;:0,&quot;vignetteMidpoint&quot;:0.5,&quot;vignetteRoundness&quot;:0,&quot;vignetteFeather&quot;:0.65,&quot;grain&quot;:0.2,&quot;grainSize&quot;:0.14,&quot;grainRoughness&quot;:0.75},&quot;effects&quot;:{&quot;blur&quot;:0,&quot;pixelate&quot;:0,&quot;chromaBleed&quot;:0.55,&quot;tapeDamage&quot;:0.32,&quot;tapeTracking&quot;:0.22,&quot;tapeNoise&quot;:0.3,&quot;tapeSpeed&quot;:0.4,&quot;filmArtifacts&quot;:0,&quot;halftone&quot;:0,&quot;halftoneSize&quot;:0,&quot;twoInkPrint&quot;:0,&quot;twoInkPrintSize&quot;:0,&quot;ascii&quot;:0,&quot;asciiSize&quot;:0.06578947368421052,&quot;asciiInvert&quot;:0,&quot;asciiStyle&quot;:0,&quot;asciiColor&quot;:1,&quot;asciiRotation&quot;:0,&quot;dither&quot;:0,&quot;ditherSize&quot;:0,&quot;bloom&quot;:0,&quot;bloomRadius&quot;:8,&quot;monoScreen&quot;:0,&quot;monoScreenSize&quot;:0,&quot;monoScreenAngle&quot;:0,&quot;monoScreenSpread&quot;:0,&quot;monoScreenShape&quot;:0,&quot;monoScreenInvert&quot;:0,&quot;scanlines&quot;:0,&quot;scanlineCount&quot;:0,&quot;scanlineSoftness&quot;:0,&quot;chromaticAberration&quot;:0.12,&quot;chromaticAngle&quot;:0,&quot;crtCurvature&quot;:0,&quot;digitalGlitch&quot;:0,&quot;digitalGlitchColorSplit&quot;:0,&quot;digitalGlitchLineTear&quot;:0,&quot;digitalGlitchPixelate&quot;:0,&quot;digitalGlitchBlockAmount&quot;:0,&quot;digitalGlitchBlockDisplacement&quot;:0,&quot;digitalGlitchBlockOpacity&quot;:0,&quot;digitalGlitchSpeed&quot;:0,&quot;engraving&quot;:0,&quot;engravingSpacing&quot;:0.4117647058823529,&quot;engravingMinThickness&quot;:0.2,&quot;engravingMaxThickness&quot;:0.4571428571428572,&quot;engravingAngle&quot;:0.25,&quot;engravingContrast&quot;:0.4666666666666667,&quot;engravingSharpness&quot;:0.59,&quot;engravingWave&quot;:0.2,&quot;engravingWaveFrequency&quot;:0.2222222222222222,&quot;crosshatch&quot;:0,&quot;crosshatchSpacing&quot;:0.28,&quot;crosshatchThickness&quot;:0.25,&quot;crosshatchAngle&quot;:0.25,&quot;crosshatchContrast&quot;:0.3333333333333333,&quot;crosshatchEdges&quot;:0.5,&quot;crosshatchLineWeight&quot;:0,&quot;crosshatchWave&quot;:0.33,&quot;crosshatchWaveFrequency&quot;:0.2222222222222222,&quot;kuwahara&quot;:0,&quot;kuwaharaRadius&quot;:0.14285714285714285,&quot;kuwaharaSharpness&quot;:0.3125,&quot;kuwaharaSaturation&quot;:0.5},&quot;lut&quot;:null,&quot;colorSpace&quot;:&quot;rec709&quot;}" data-hf-id="hf-lgth" id="hall-a" class="clip tape-soft" src="assets/hall-empty.mp4" muted data-start="0.6" data-duration="11.4" data-media-start="3"></video>
+        <div data-hf-id="hf-288t" class="layer night clip" data-start="0.6" data-duration="11.4"></div>
+        <div data-hf-id="hf-6skk" class="layer kill-far clip" id="a-far" data-start="0.6" data-duration="11.4"></div>
+        <div data-hf-id="hf-gwum" class="layer cast clip" data-start="0.6" data-duration="11.4"></div>
+      </div>
+
+      <!-- B: two people at the edge of the far light; the operator zooms in and holds on them.
+           C: same zoom after a dropout, nobody there. -->
+      <div data-hf-id="hf-prg3" class="shot" id="cam">
+        <video data-color-grading="{&quot;preset&quot;:null,&quot;intensity&quot;:1,&quot;adjust&quot;:{&quot;exposure&quot;:-0.35,&quot;contrast&quot;:0.18,&quot;highlights&quot;:-0.15,&quot;shadows&quot;:-0.25,&quot;whites&quot;:0,&quot;blacks&quot;:-0.3,&quot;temperature&quot;:0,&quot;tint&quot;:0,&quot;vibrance&quot;:0,&quot;saturation&quot;:-0.6},&quot;details&quot;:{&quot;vignette&quot;:0,&quot;vignetteMidpoint&quot;:0.5,&quot;vignetteRoundness&quot;:0,&quot;vignetteFeather&quot;:0.65,&quot;grain&quot;:0.2,&quot;grainSize&quot;:0.14,&quot;grainRoughness&quot;:0.75},&quot;effects&quot;:{&quot;blur&quot;:0,&quot;pixelate&quot;:0,&quot;chromaBleed&quot;:0.55,&quot;tapeDamage&quot;:0.32,&quot;tapeTracking&quot;:0.22,&quot;tapeNoise&quot;:0.3,&quot;tapeSpeed&quot;:0.4,&quot;filmArtifacts&quot;:0,&quot;halftone&quot;:0,&quot;halftoneSize&quot;:0,&quot;twoInkPrint&quot;:0,&quot;twoInkPrintSize&quot;:0,&quot;ascii&quot;:0,&quot;asciiSize&quot;:0.06578947368421052,&quot;asciiInvert&quot;:0,&quot;asciiStyle&quot;:0,&quot;asciiColor&quot;:1,&quot;asciiRotation&quot;:0,&quot;dither&quot;:0,&quot;ditherSize&quot;:0,&quot;bloom&quot;:0,&quot;bloomRadius&quot;:8,&quot;monoScreen&quot;:0,&quot;monoScreenSize&quot;:0,&quot;monoScreenAngle&quot;:0,&quot;monoScreenSpread&quot;:0,&quot;monoScreenShape&quot;:0,&quot;monoScreenInvert&quot;:0,&quot;scanlines&quot;:0,&quot;scanlineCount&quot;:0,&quot;scanlineSoftness&quot;:0,&quot;chromaticAberration&quot;:0.12,&quot;chromaticAngle&quot;:0,&quot;crtCurvature&quot;:0,&quot;digitalGlitch&quot;:0,&quot;digitalGlitchColorSplit&quot;:0,&quot;digitalGlitchLineTear&quot;:0,&quot;digitalGlitchPixelate&quot;:0,&quot;digitalGlitchBlockAmount&quot;:0,&quot;digitalGlitchBlockDisplacement&quot;:0,&quot;digitalGlitchBlockOpacity&quot;:0,&quot;digitalGlitchSpeed&quot;:0,&quot;engraving&quot;:0,&quot;engravingSpacing&quot;:0.4117647058823529,&quot;engravingMinThickness&quot;:0.2,&quot;engravingMaxThickness&quot;:0.4571428571428572,&quot;engravingAngle&quot;:0.25,&quot;engravingContrast&quot;:0.4666666666666667,&quot;engravingSharpness&quot;:0.59,&quot;engravingWave&quot;:0.2,&quot;engravingWaveFrequency&quot;:0.2222222222222222,&quot;crosshatch&quot;:0,&quot;crosshatchSpacing&quot;:0.28,&quot;crosshatchThickness&quot;:0.25,&quot;crosshatchAngle&quot;:0.25,&quot;crosshatchContrast&quot;:0.3333333333333333,&quot;crosshatchEdges&quot;:0.5,&quot;crosshatchLineWeight&quot;:0,&quot;crosshatchWave&quot;:0.33,&quot;crosshatchWaveFrequency&quot;:0.2222222222222222,&quot;kuwahara&quot;:0,&quot;kuwaharaRadius&quot;:0.14285714285714285,&quot;kuwaharaSharpness&quot;:0.3125,&quot;kuwaharaSaturation&quot;:0.5},&quot;lut&quot;:null,&quot;colorSpace&quot;:&quot;rec709&quot;}" data-hf-id="hf-ljzr" id="hall-fig" class="clip tape-soft" src="assets/hall-figure.mp4" muted data-start="12" data-duration="9" data-media-start="9.6"></video>
+        <video data-color-grading="{&quot;preset&quot;:null,&quot;intensity&quot;:1,&quot;adjust&quot;:{&quot;exposure&quot;:-0.35,&quot;contrast&quot;:0.18,&quot;highlights&quot;:-0.15,&quot;shadows&quot;:-0.25,&quot;whites&quot;:0,&quot;blacks&quot;:-0.3,&quot;temperature&quot;:0,&quot;tint&quot;:0,&quot;vibrance&quot;:0,&quot;saturation&quot;:-0.6},&quot;details&quot;:{&quot;vignette&quot;:0,&quot;vignetteMidpoint&quot;:0.5,&quot;vignetteRoundness&quot;:0,&quot;vignetteFeather&quot;:0.65,&quot;grain&quot;:0.2,&quot;grainSize&quot;:0.14,&quot;grainRoughness&quot;:0.75},&quot;effects&quot;:{&quot;blur&quot;:0,&quot;pixelate&quot;:0,&quot;chromaBleed&quot;:0.55,&quot;tapeDamage&quot;:0.32,&quot;tapeTracking&quot;:0.22,&quot;tapeNoise&quot;:0.3,&quot;tapeSpeed&quot;:0.4,&quot;filmArtifacts&quot;:0,&quot;halftone&quot;:0,&quot;halftoneSize&quot;:0,&quot;twoInkPrint&quot;:0,&quot;twoInkPrintSize&quot;:0,&quot;ascii&quot;:0,&quot;asciiSize&quot;:0.06578947368421052,&quot;asciiInvert&quot;:0,&quot;asciiStyle&quot;:0,&quot;asciiColor&quot;:1,&quot;asciiRotation&quot;:0,&quot;dither&quot;:0,&quot;ditherSize&quot;:0,&quot;bloom&quot;:0,&quot;bloomRadius&quot;:8,&quot;monoScreen&quot;:0,&quot;monoScreenSize&quot;:0,&quot;monoScreenAngle&quot;:0,&quot;monoScreenSpread&quot;:0,&quot;monoScreenShape&quot;:0,&quot;monoScreenInvert&quot;:0,&quot;scanlines&quot;:0,&quot;scanlineCount&quot;:0,&quot;scanlineSoftness&quot;:0,&quot;chromaticAberration&quot;:0.12,&quot;chromaticAngle&quot;:0,&quot;crtCurvature&quot;:0,&quot;digitalGlitch&quot;:0,&quot;digitalGlitchColorSplit&quot;:0,&quot;digitalGlitchLineTear&quot;:0,&quot;digitalGlitchPixelate&quot;:0,&quot;digitalGlitchBlockAmount&quot;:0,&quot;digitalGlitchBlockDisplacement&quot;:0,&quot;digitalGlitchBlockOpacity&quot;:0,&quot;digitalGlitchSpeed&quot;:0,&quot;engraving&quot;:0,&quot;engravingSpacing&quot;:0.4117647058823529,&quot;engravingMinThickness&quot;:0.2,&quot;engravingMaxThickness&quot;:0.4571428571428572,&quot;engravingAngle&quot;:0.25,&quot;engravingContrast&quot;:0.4666666666666667,&quot;engravingSharpness&quot;:0.59,&quot;engravingWave&quot;:0.2,&quot;engravingWaveFrequency&quot;:0.2222222222222222,&quot;crosshatch&quot;:0,&quot;crosshatchSpacing&quot;:0.28,&quot;crosshatchThickness&quot;:0.25,&quot;crosshatchAngle&quot;:0.25,&quot;crosshatchContrast&quot;:0.3333333333333333,&quot;crosshatchEdges&quot;:0.5,&quot;crosshatchLineWeight&quot;:0,&quot;crosshatchWave&quot;:0.33,&quot;crosshatchWaveFrequency&quot;:0.2222222222222222,&quot;kuwahara&quot;:0,&quot;kuwaharaRadius&quot;:0.14285714285714285,&quot;kuwaharaSharpness&quot;:0.3125,&quot;kuwaharaSaturation&quot;:0.5},&quot;lut&quot;:null,&quot;colorSpace&quot;:&quot;rec709&quot;}" data-hf-id="hf-0uov" id="hall-gone" class="clip tape-soft" src="assets/hall-empty.mp4" muted data-start="21.25" data-duration="2.25" data-media-start="48"></video>
+        <div data-hf-id="hf-ujuj" class="layer night clip" data-start="12" data-duration="11.5"></div>
+        <div data-hf-id="hf-n20d" class="layer kill-far clip" id="b-far" data-start="12" data-duration="11.5"></div>
+        <div data-hf-id="hf-vhsu" class="layer cast clip" data-start="12" data-duration="11.5"></div>
+      </div>
+
+      <!-- dropout between B and C -->
+      <div data-hf-id="hf-psnc" class="shot">
+        <video data-color-grading="{&quot;preset&quot;:null,&quot;intensity&quot;:1,&quot;adjust&quot;:{&quot;exposure&quot;:0,&quot;contrast&quot;:-0.04,&quot;highlights&quot;:0,&quot;shadows&quot;:0,&quot;whites&quot;:0,&quot;blacks&quot;:0,&quot;temperature&quot;:0,&quot;tint&quot;:0,&quot;vibrance&quot;:0,&quot;saturation&quot;:-0.12},&quot;details&quot;:{&quot;vignette&quot;:0,&quot;vignetteMidpoint&quot;:0.5,&quot;vignetteRoundness&quot;:0,&quot;vignetteFeather&quot;:0.65,&quot;grain&quot;:0.16,&quot;grainSize&quot;:0.12,&quot;grainRoughness&quot;:0.72},&quot;effects&quot;:{&quot;blur&quot;:0,&quot;pixelate&quot;:0,&quot;chromaBleed&quot;:0.6,&quot;tapeDamage&quot;:0.85,&quot;tapeTracking&quot;:0.9,&quot;tapeNoise&quot;:0.4,&quot;tapeSpeed&quot;:0.6,&quot;filmArtifacts&quot;:0,&quot;halftone&quot;:0,&quot;halftoneSize&quot;:0,&quot;twoInkPrint&quot;:0,&quot;twoInkPrintSize&quot;:0,&quot;ascii&quot;:0,&quot;asciiSize&quot;:0.06578947368421052,&quot;asciiInvert&quot;:0,&quot;asciiStyle&quot;:0,&quot;asciiColor&quot;:1,&quot;asciiRotation&quot;:0,&quot;dither&quot;:0,&quot;ditherSize&quot;:0,&quot;bloom&quot;:0,&quot;bloomRadius&quot;:8,&quot;monoScreen&quot;:0,&quot;monoScreenSize&quot;:0,&quot;monoScreenAngle&quot;:0,&quot;monoScreenSpread&quot;:0,&quot;monoScreenShape&quot;:0,&quot;monoScreenInvert&quot;:0,&quot;scanlines&quot;:0,&quot;scanlineCount&quot;:0,&quot;scanlineSoftness&quot;:0,&quot;chromaticAberration&quot;:0.2,&quot;chromaticAngle&quot;:0,&quot;crtCurvature&quot;:0,&quot;digitalGlitch&quot;:0.3,&quot;digitalGlitchColorSplit&quot;:0,&quot;digitalGlitchLineTear&quot;:0.08,&quot;digitalGlitchPixelate&quot;:0,&quot;digitalGlitchBlockAmount&quot;:0,&quot;digitalGlitchBlockDisplacement&quot;:0,&quot;digitalGlitchBlockOpacity&quot;:0,&quot;digitalGlitchSpeed&quot;:0.5,&quot;engraving&quot;:0,&quot;engravingSpacing&quot;:0.4117647058823529,&quot;engravingMinThickness&quot;:0.2,&quot;engravingMaxThickness&quot;:0.4571428571428572,&quot;engravingAngle&quot;:0.25,&quot;engravingContrast&quot;:0.4666666666666667,&quot;engravingSharpness&quot;:0.59,&quot;engravingWave&quot;:0.2,&quot;engravingWaveFrequency&quot;:0.2222222222222222,&quot;crosshatch&quot;:0,&quot;crosshatchSpacing&quot;:0.28,&quot;crosshatchThickness&quot;:0.25,&quot;crosshatchAngle&quot;:0.25,&quot;crosshatchContrast&quot;:0.3333333333333333,&quot;crosshatchEdges&quot;:0.5,&quot;crosshatchLineWeight&quot;:0,&quot;crosshatchWave&quot;:0.33,&quot;crosshatchWaveFrequency&quot;:0.2222222222222222,&quot;kuwahara&quot;:0,&quot;kuwaharaRadius&quot;:0.14285714285714285,&quot;kuwaharaSharpness&quot;:0.3125,&quot;kuwaharaSaturation&quot;:0.5},&quot;lut&quot;:null,&quot;colorSpace&quot;:&quot;rec709&quot;}" data-hf-id="hf-gwki" id="static-b" class="clip tape-heavy" src="assets/tape-static.mp4" muted data-start="21" data-duration="0.25" data-media-start="9"></video>
+      </div>
+
+      <!-- D: rewind (same night, same tape) -->
+      <div data-hf-id="hf-4da8" class="shot" id="rew">
+        <video data-color-grading="{&quot;preset&quot;:null,&quot;intensity&quot;:1,&quot;adjust&quot;:{&quot;exposure&quot;:0,&quot;contrast&quot;:-0.04,&quot;highlights&quot;:0,&quot;shadows&quot;:0,&quot;whites&quot;:0,&quot;blacks&quot;:0,&quot;temperature&quot;:0,&quot;tint&quot;:0,&quot;vibrance&quot;:0,&quot;saturation&quot;:-0.12},&quot;details&quot;:{&quot;vignette&quot;:0,&quot;vignetteMidpoint&quot;:0.5,&quot;vignetteRoundness&quot;:0,&quot;vignetteFeather&quot;:0.65,&quot;grain&quot;:0.16,&quot;grainSize&quot;:0.12,&quot;grainRoughness&quot;:0.72},&quot;effects&quot;:{&quot;blur&quot;:0,&quot;pixelate&quot;:0,&quot;chromaBleed&quot;:0.6,&quot;tapeDamage&quot;:0.85,&quot;tapeTracking&quot;:0.9,&quot;tapeNoise&quot;:0.4,&quot;tapeSpeed&quot;:0.6,&quot;filmArtifacts&quot;:0,&quot;halftone&quot;:0,&quot;halftoneSize&quot;:0,&quot;twoInkPrint&quot;:0,&quot;twoInkPrintSize&quot;:0,&quot;ascii&quot;:0,&quot;asciiSize&quot;:0.06578947368421052,&quot;asciiInvert&quot;:0,&quot;asciiStyle&quot;:0,&quot;asciiColor&quot;:1,&quot;asciiRotation&quot;:0,&quot;dither&quot;:0,&quot;ditherSize&quot;:0,&quot;bloom&quot;:0,&quot;bloomRadius&quot;:8,&quot;monoScreen&quot;:0,&quot;monoScreenSize&quot;:0,&quot;monoScreenAngle&quot;:0,&quot;monoScreenSpread&quot;:0,&quot;monoScreenShape&quot;:0,&quot;monoScreenInvert&quot;:0,&quot;scanlines&quot;:0,&quot;scanlineCount&quot;:0,&quot;scanlineSoftness&quot;:0,&quot;chromaticAberration&quot;:0.2,&quot;chromaticAngle&quot;:0,&quot;crtCurvature&quot;:0,&quot;digitalGlitch&quot;:0.3,&quot;digitalGlitchColorSplit&quot;:0,&quot;digitalGlitchLineTear&quot;:0.08,&quot;digitalGlitchPixelate&quot;:0,&quot;digitalGlitchBlockAmount&quot;:0,&quot;digitalGlitchBlockDisplacement&quot;:0,&quot;digitalGlitchBlockOpacity&quot;:0,&quot;digitalGlitchSpeed&quot;:0.5,&quot;engraving&quot;:0,&quot;engravingSpacing&quot;:0.4117647058823529,&quot;engravingMinThickness&quot;:0.2,&quot;engravingMaxThickness&quot;:0.4571428571428572,&quot;engravingAngle&quot;:0.25,&quot;engravingContrast&quot;:0.4666666666666667,&quot;engravingSharpness&quot;:0.59,&quot;engravingWave&quot;:0.2,&quot;engravingWaveFrequency&quot;:0.2222222222222222,&quot;crosshatch&quot;:0,&quot;crosshatchSpacing&quot;:0.28,&quot;crosshatchThickness&quot;:0.25,&quot;crosshatchAngle&quot;:0.25,&quot;crosshatchContrast&quot;:0.3333333333333333,&quot;crosshatchEdges&quot;:0.5,&quot;crosshatchLineWeight&quot;:0,&quot;crosshatchWave&quot;:0.33,&quot;crosshatchWaveFrequency&quot;:0.2222222222222222,&quot;kuwahara&quot;:0,&quot;kuwaharaRadius&quot;:0.14285714285714285,&quot;kuwaharaSharpness&quot;:0.3125,&quot;kuwaharaSaturation&quot;:0.5},&quot;lut&quot;:null,&quot;colorSpace&quot;:&quot;rec709&quot;}" data-hf-id="hf-rvew" id="hall-rew" class="clip tape-heavy" src="assets/hall-rewind.mp4" muted data-start="23.5" data-duration="3" data-media-start="0.1"></video>
+        <div data-hf-id="hf-sy70" class="layer night clip" data-start="23.5" data-duration="3"></div>
+        <div data-hf-id="hf-5b9n" class="layer cast clip" data-start="23.5" data-duration="3"></div>
+      </div>
+
+      <div data-hf-id="hf-olq9" class="shot">
+        <video data-color-grading="{&quot;preset&quot;:null,&quot;intensity&quot;:1,&quot;adjust&quot;:{&quot;exposure&quot;:0,&quot;contrast&quot;:-0.04,&quot;highlights&quot;:0,&quot;shadows&quot;:0,&quot;whites&quot;:0,&quot;blacks&quot;:0,&quot;temperature&quot;:0,&quot;tint&quot;:0,&quot;vibrance&quot;:0,&quot;saturation&quot;:-0.12},&quot;details&quot;:{&quot;vignette&quot;:0,&quot;vignetteMidpoint&quot;:0.5,&quot;vignetteRoundness&quot;:0,&quot;vignetteFeather&quot;:0.65,&quot;grain&quot;:0.16,&quot;grainSize&quot;:0.12,&quot;grainRoughness&quot;:0.72},&quot;effects&quot;:{&quot;blur&quot;:0,&quot;pixelate&quot;:0,&quot;chromaBleed&quot;:0.6,&quot;tapeDamage&quot;:0.85,&quot;tapeTracking&quot;:0.9,&quot;tapeNoise&quot;:0.4,&quot;tapeSpeed&quot;:0.6,&quot;filmArtifacts&quot;:0,&quot;halftone&quot;:0,&quot;halftoneSize&quot;:0,&quot;twoInkPrint&quot;:0,&quot;twoInkPrintSize&quot;:0,&quot;ascii&quot;:0,&quot;asciiSize&quot;:0.06578947368421052,&quot;asciiInvert&quot;:0,&quot;asciiStyle&quot;:0,&quot;asciiColor&quot;:1,&quot;asciiRotation&quot;:0,&quot;dither&quot;:0,&quot;ditherSize&quot;:0,&quot;bloom&quot;:0,&quot;bloomRadius&quot;:8,&quot;monoScreen&quot;:0,&quot;monoScreenSize&quot;:0,&quot;monoScreenAngle&quot;:0,&quot;monoScreenSpread&quot;:0,&quot;monoScreenShape&quot;:0,&quot;monoScreenInvert&quot;:0,&quot;scanlines&quot;:0,&quot;scanlineCount&quot;:0,&quot;scanlineSoftness&quot;:0,&quot;chromaticAberration&quot;:0.2,&quot;chromaticAngle&quot;:0,&quot;crtCurvature&quot;:0,&quot;digitalGlitch&quot;:0.3,&quot;digitalGlitchColorSplit&quot;:0,&quot;digitalGlitchLineTear&quot;:0.08,&quot;digitalGlitchPixelate&quot;:0,&quot;digitalGlitchBlockAmount&quot;:0,&quot;digitalGlitchBlockDisplacement&quot;:0,&quot;digitalGlitchBlockOpacity&quot;:0,&quot;digitalGlitchSpeed&quot;:0.5,&quot;engraving&quot;:0,&quot;engravingSpacing&quot;:0.4117647058823529,&quot;engravingMinThickness&quot;:0.2,&quot;engravingMaxThickness&quot;:0.4571428571428572,&quot;engravingAngle&quot;:0.25,&quot;engravingContrast&quot;:0.4666666666666667,&quot;engravingSharpness&quot;:0.59,&quot;engravingWave&quot;:0.2,&quot;engravingWaveFrequency&quot;:0.2222222222222222,&quot;crosshatch&quot;:0,&quot;crosshatchSpacing&quot;:0.28,&quot;crosshatchThickness&quot;:0.25,&quot;crosshatchAngle&quot;:0.25,&quot;crosshatchContrast&quot;:0.3333333333333333,&quot;crosshatchEdges&quot;:0.5,&quot;crosshatchLineWeight&quot;:0,&quot;crosshatchWave&quot;:0.33,&quot;crosshatchWaveFrequency&quot;:0.2222222222222222,&quot;kuwahara&quot;:0,&quot;kuwaharaRadius&quot;:0.14285714285714285,&quot;kuwaharaSharpness&quot;:0.3125,&quot;kuwaharaSaturation&quot;:0.5},&quot;lut&quot;:null,&quot;colorSpace&quot;:&quot;rec709&quot;}" data-hf-id="hf-k7nm" id="static-c" class="clip tape-heavy" src="assets/tape-static.mp4" muted data-start="26.5" data-duration="0.4" data-media-start="14"></video>
+      </div>
+
+      <!-- E: a departure board, flipping, from some other recording on the same tape -->
+      <div data-hf-id="hf-ydxz" class="shot" id="board-shot">
+        <video data-color-grading="{&quot;preset&quot;:null,&quot;intensity&quot;:1,&quot;adjust&quot;:{&quot;exposure&quot;:0,&quot;contrast&quot;:-0.04,&quot;highlights&quot;:0,&quot;shadows&quot;:0,&quot;whites&quot;:0,&quot;blacks&quot;:0,&quot;temperature&quot;:0,&quot;tint&quot;:0,&quot;vibrance&quot;:0,&quot;saturation&quot;:-0.12},&quot;details&quot;:{&quot;vignette&quot;:0,&quot;vignetteMidpoint&quot;:0.5,&quot;vignetteRoundness&quot;:0,&quot;vignetteFeather&quot;:0.65,&quot;grain&quot;:0.16,&quot;grainSize&quot;:0.12,&quot;grainRoughness&quot;:0.72},&quot;effects&quot;:{&quot;blur&quot;:0,&quot;pixelate&quot;:0,&quot;chromaBleed&quot;:0.6,&quot;tapeDamage&quot;:0.85,&quot;tapeTracking&quot;:0.9,&quot;tapeNoise&quot;:0.4,&quot;tapeSpeed&quot;:0.6,&quot;filmArtifacts&quot;:0,&quot;halftone&quot;:0,&quot;halftoneSize&quot;:0,&quot;twoInkPrint&quot;:0,&quot;twoInkPrintSize&quot;:0,&quot;ascii&quot;:0,&quot;asciiSize&quot;:0.06578947368421052,&quot;asciiInvert&quot;:0,&quot;asciiStyle&quot;:0,&quot;asciiColor&quot;:1,&quot;asciiRotation&quot;:0,&quot;dither&quot;:0,&quot;ditherSize&quot;:0,&quot;bloom&quot;:0,&quot;bloomRadius&quot;:8,&quot;monoScreen&quot;:0,&quot;monoScreenSize&quot;:0,&quot;monoScreenAngle&quot;:0,&quot;monoScreenSpread&quot;:0,&quot;monoScreenShape&quot;:0,&quot;monoScreenInvert&quot;:0,&quot;scanlines&quot;:0,&quot;scanlineCount&quot;:0,&quot;scanlineSoftness&quot;:0,&quot;chromaticAberration&quot;:0.2,&quot;chromaticAngle&quot;:0,&quot;crtCurvature&quot;:0,&quot;digitalGlitch&quot;:0.3,&quot;digitalGlitchColorSplit&quot;:0,&quot;digitalGlitchLineTear&quot;:0.08,&quot;digitalGlitchPixelate&quot;:0,&quot;digitalGlitchBlockAmount&quot;:0,&quot;digitalGlitchBlockDisplacement&quot;:0,&quot;digitalGlitchBlockOpacity&quot;:0,&quot;digitalGlitchSpeed&quot;:0.5,&quot;engraving&quot;:0,&quot;engravingSpacing&quot;:0.4117647058823529,&quot;engravingMinThickness&quot;:0.2,&quot;engravingMaxThickness&quot;:0.4571428571428572,&quot;engravingAngle&quot;:0.25,&quot;engravingContrast&quot;:0.4666666666666667,&quot;engravingSharpness&quot;:0.59,&quot;engravingWave&quot;:0.2,&quot;engravingWaveFrequency&quot;:0.2222222222222222,&quot;crosshatch&quot;:0,&quot;crosshatchSpacing&quot;:0.28,&quot;crosshatchThickness&quot;:0.25,&quot;crosshatchAngle&quot;:0.25,&quot;crosshatchContrast&quot;:0.3333333333333333,&quot;crosshatchEdges&quot;:0.5,&quot;crosshatchLineWeight&quot;:0,&quot;crosshatchWave&quot;:0.33,&quot;crosshatchWaveFrequency&quot;:0.2222222222222222,&quot;kuwahara&quot;:0,&quot;kuwaharaRadius&quot;:0.14285714285714285,&quot;kuwaharaSharpness&quot;:0.3125,&quot;kuwaharaSaturation&quot;:0.5},&quot;lut&quot;:null,&quot;colorSpace&quot;:&quot;rec709&quot;}" data-hf-id="hf-821h" id="board" class="clip tape-heavy" src="assets/board.mp4" muted data-start="26.9" data-duration="1.6" data-media-start="4"></video>
+      </div>
+
+      <div data-hf-id="hf-p01a" class="shot">
+        <video data-color-grading="{&quot;preset&quot;:null,&quot;intensity&quot;:1,&quot;adjust&quot;:{&quot;exposure&quot;:0,&quot;contrast&quot;:-0.04,&quot;highlights&quot;:0,&quot;shadows&quot;:0,&quot;whites&quot;:0,&quot;blacks&quot;:0,&quot;temperature&quot;:0,&quot;tint&quot;:0,&quot;vibrance&quot;:0,&quot;saturation&quot;:-0.12},&quot;details&quot;:{&quot;vignette&quot;:0,&quot;vignetteMidpoint&quot;:0.5,&quot;vignetteRoundness&quot;:0,&quot;vignetteFeather&quot;:0.65,&quot;grain&quot;:0.16,&quot;grainSize&quot;:0.12,&quot;grainRoughness&quot;:0.72},&quot;effects&quot;:{&quot;blur&quot;:0,&quot;pixelate&quot;:0,&quot;chromaBleed&quot;:0.6,&quot;tapeDamage&quot;:0.85,&quot;tapeTracking&quot;:0.9,&quot;tapeNoise&quot;:0.4,&quot;tapeSpeed&quot;:0.6,&quot;filmArtifacts&quot;:0,&quot;halftone&quot;:0,&quot;halftoneSize&quot;:0,&quot;twoInkPrint&quot;:0,&quot;twoInkPrintSize&quot;:0,&quot;ascii&quot;:0,&quot;asciiSize&quot;:0.06578947368421052,&quot;asciiInvert&quot;:0,&quot;asciiStyle&quot;:0,&quot;asciiColor&quot;:1,&quot;asciiRotation&quot;:0,&quot;dither&quot;:0,&quot;ditherSize&quot;:0,&quot;bloom&quot;:0,&quot;bloomRadius&quot;:8,&quot;monoScreen&quot;:0,&quot;monoScreenSize&quot;:0,&quot;monoScreenAngle&quot;:0,&quot;monoScreenSpread&quot;:0,&quot;monoScreenShape&quot;:0,&quot;monoScreenInvert&quot;:0,&quot;scanlines&quot;:0,&quot;scanlineCount&quot;:0,&quot;scanlineSoftness&quot;:0,&quot;chromaticAberration&quot;:0.2,&quot;chromaticAngle&quot;:0,&quot;crtCurvature&quot;:0,&quot;digitalGlitch&quot;:0.3,&quot;digitalGlitchColorSplit&quot;:0,&quot;digitalGlitchLineTear&quot;:0.08,&quot;digitalGlitchPixelate&quot;:0,&quot;digitalGlitchBlockAmount&quot;:0,&quot;digitalGlitchBlockDisplacement&quot;:0,&quot;digitalGlitchBlockOpacity&quot;:0,&quot;digitalGlitchSpeed&quot;:0.5,&quot;engraving&quot;:0,&quot;engravingSpacing&quot;:0.4117647058823529,&quot;engravingMinThickness&quot;:0.2,&quot;engravingMaxThickness&quot;:0.4571428571428572,&quot;engravingAngle&quot;:0.25,&quot;engravingContrast&quot;:0.4666666666666667,&quot;engravingSharpness&quot;:0.59,&quot;engravingWave&quot;:0.2,&quot;engravingWaveFrequency&quot;:0.2222222222222222,&quot;crosshatch&quot;:0,&quot;crosshatchSpacing&quot;:0.28,&quot;crosshatchThickness&quot;:0.25,&quot;crosshatchAngle&quot;:0.25,&quot;crosshatchContrast&quot;:0.3333333333333333,&quot;crosshatchEdges&quot;:0.5,&quot;crosshatchLineWeight&quot;:0,&quot;crosshatchWave&quot;:0.33,&quot;crosshatchWaveFrequency&quot;:0.2222222222222222,&quot;kuwahara&quot;:0,&quot;kuwaharaRadius&quot;:0.14285714285714285,&quot;kuwaharaSharpness&quot;:0.3125,&quot;kuwaharaSaturation&quot;:0.5},&quot;lut&quot;:null,&quot;colorSpace&quot;:&quot;rec709&quot;}" data-hf-id="hf-kg00" id="static-d" class="clip tape-heavy" src="assets/tape-static.mp4" muted data-start="28.5" data-duration="0.3" data-media-start="21"></video>
+      </div>
+
+      <!-- F: the corridor again, same time on the clock. The banks die one by one toward the
+           camera; a red door is left at the end; the camera creeps toward it. -->
+      <div data-hf-id="hf-71oa" class="shot" id="endcam">
+        <video data-color-grading="{&quot;preset&quot;:null,&quot;intensity&quot;:1,&quot;adjust&quot;:{&quot;exposure&quot;:-0.35,&quot;contrast&quot;:0.18,&quot;highlights&quot;:-0.15,&quot;shadows&quot;:-0.25,&quot;whites&quot;:0,&quot;blacks&quot;:-0.3,&quot;temperature&quot;:0,&quot;tint&quot;:0,&quot;vibrance&quot;:0,&quot;saturation&quot;:-0.6},&quot;details&quot;:{&quot;vignette&quot;:0,&quot;vignetteMidpoint&quot;:0.5,&quot;vignetteRoundness&quot;:0,&quot;vignetteFeather&quot;:0.65,&quot;grain&quot;:0.2,&quot;grainSize&quot;:0.14,&quot;grainRoughness&quot;:0.75},&quot;effects&quot;:{&quot;blur&quot;:0,&quot;pixelate&quot;:0,&quot;chromaBleed&quot;:0.55,&quot;tapeDamage&quot;:0.32,&quot;tapeTracking&quot;:0.22,&quot;tapeNoise&quot;:0.3,&quot;tapeSpeed&quot;:0.4,&quot;filmArtifacts&quot;:0,&quot;halftone&quot;:0,&quot;halftoneSize&quot;:0,&quot;twoInkPrint&quot;:0,&quot;twoInkPrintSize&quot;:0,&quot;ascii&quot;:0,&quot;asciiSize&quot;:0.06578947368421052,&quot;asciiInvert&quot;:0,&quot;asciiStyle&quot;:0,&quot;asciiColor&quot;:1,&quot;asciiRotation&quot;:0,&quot;dither&quot;:0,&quot;ditherSize&quot;:0,&quot;bloom&quot;:0,&quot;bloomRadius&quot;:8,&quot;monoScreen&quot;:0,&quot;monoScreenSize&quot;:0,&quot;monoScreenAngle&quot;:0,&quot;monoScreenSpread&quot;:0,&quot;monoScreenShape&quot;:0,&quot;monoScreenInvert&quot;:0,&quot;scanlines&quot;:0,&quot;scanlineCount&quot;:0,&quot;scanlineSoftness&quot;:0,&quot;chromaticAberration&quot;:0.12,&quot;chromaticAngle&quot;:0,&quot;crtCurvature&quot;:0,&quot;digitalGlitch&quot;:0,&quot;digitalGlitchColorSplit&quot;:0,&quot;digitalGlitchLineTear&quot;:0,&quot;digitalGlitchPixelate&quot;:0,&quot;digitalGlitchBlockAmount&quot;:0,&quot;digitalGlitchBlockDisplacement&quot;:0,&quot;digitalGlitchBlockOpacity&quot;:0,&quot;digitalGlitchSpeed&quot;:0,&quot;engraving&quot;:0,&quot;engravingSpacing&quot;:0.4117647058823529,&quot;engravingMinThickness&quot;:0.2,&quot;engravingMaxThickness&quot;:0.4571428571428572,&quot;engravingAngle&quot;:0.25,&quot;engravingContrast&quot;:0.4666666666666667,&quot;engravingSharpness&quot;:0.59,&quot;engravingWave&quot;:0.2,&quot;engravingWaveFrequency&quot;:0.2222222222222222,&quot;crosshatch&quot;:0,&quot;crosshatchSpacing&quot;:0.28,&quot;crosshatchThickness&quot;:0.25,&quot;crosshatchAngle&quot;:0.25,&quot;crosshatchContrast&quot;:0.3333333333333333,&quot;crosshatchEdges&quot;:0.5,&quot;crosshatchLineWeight&quot;:0,&quot;crosshatchWave&quot;:0.33,&quot;crosshatchWaveFrequency&quot;:0.2222222222222222,&quot;kuwahara&quot;:0,&quot;kuwaharaRadius&quot;:0.14285714285714285,&quot;kuwaharaSharpness&quot;:0.3125,&quot;kuwaharaSaturation&quot;:0.5},&quot;lut&quot;:null,&quot;colorSpace&quot;:&quot;rec709&quot;}" data-hf-id="hf-ryld" id="hall-f" class="clip tape-soft" src="assets/hall-empty.mp4" muted data-start="28.8" data-duration="10.2" data-media-start="3"></video>
+        <div data-hf-id="hf-h7sk" class="layer night clip" data-start="28.8" data-duration="10.2"></div>
+        <div data-hf-id="hf-38y0" class="layer kill-far clip" id="f-far" data-start="28.8" data-duration="10.2"></div>
+        <div data-hf-id="hf-asc9" class="layer kill-mid-far clip" id="f-midfar" data-start="28.8" data-duration="10.2"></div>
+        <div data-hf-id="hf-vkda" class="layer kill-mid clip" id="f-mid" data-start="28.8" data-duration="10.2"></div>
+        <div data-hf-id="hf-6dy8" class="layer kill-all clip" id="f-all" data-start="28.8" data-duration="10.2"></div>
+        <div data-hf-id="hf-o38t" class="layer cast clip" data-start="28.8" data-duration="10.2"></div>
+        <div data-hf-id="hf-ks1a" class="layer clip" id="spill" data-start="28.8" data-duration="10.2"></div>
+        <div data-hf-id="hf-43ib" id="door" class="clip" data-start="28.8" data-duration="10.2"></div>
+      </div>
+
+      <div data-hf-id="hf-nt47" class="shot">
+        <video data-color-grading="{&quot;preset&quot;:null,&quot;intensity&quot;:1,&quot;adjust&quot;:{&quot;exposure&quot;:0,&quot;contrast&quot;:-0.04,&quot;highlights&quot;:0,&quot;shadows&quot;:0,&quot;whites&quot;:0,&quot;blacks&quot;:0,&quot;temperature&quot;:0,&quot;tint&quot;:0,&quot;vibrance&quot;:0,&quot;saturation&quot;:-0.12},&quot;details&quot;:{&quot;vignette&quot;:0,&quot;vignetteMidpoint&quot;:0.5,&quot;vignetteRoundness&quot;:0,&quot;vignetteFeather&quot;:0.65,&quot;grain&quot;:0.16,&quot;grainSize&quot;:0.12,&quot;grainRoughness&quot;:0.72},&quot;effects&quot;:{&quot;blur&quot;:0,&quot;pixelate&quot;:0,&quot;chromaBleed&quot;:0.6,&quot;tapeDamage&quot;:0.85,&quot;tapeTracking&quot;:0.9,&quot;tapeNoise&quot;:0.4,&quot;tapeSpeed&quot;:0.6,&quot;filmArtifacts&quot;:0,&quot;halftone&quot;:0,&quot;halftoneSize&quot;:0,&quot;twoInkPrint&quot;:0,&quot;twoInkPrintSize&quot;:0,&quot;ascii&quot;:0,&quot;asciiSize&quot;:0.06578947368421052,&quot;asciiInvert&quot;:0,&quot;asciiStyle&quot;:0,&quot;asciiColor&quot;:1,&quot;asciiRotation&quot;:0,&quot;dither&quot;:0,&quot;ditherSize&quot;:0,&quot;bloom&quot;:0,&quot;bloomRadius&quot;:8,&quot;monoScreen&quot;:0,&quot;monoScreenSize&quot;:0,&quot;monoScreenAngle&quot;:0,&quot;monoScreenSpread&quot;:0,&quot;monoScreenShape&quot;:0,&quot;monoScreenInvert&quot;:0,&quot;scanlines&quot;:0,&quot;scanlineCount&quot;:0,&quot;scanlineSoftness&quot;:0,&quot;chromaticAberration&quot;:0.2,&quot;chromaticAngle&quot;:0,&quot;crtCurvature&quot;:0,&quot;digitalGlitch&quot;:0.3,&quot;digitalGlitchColorSplit&quot;:0,&quot;digitalGlitchLineTear&quot;:0.08,&quot;digitalGlitchPixelate&quot;:0,&quot;digitalGlitchBlockAmount&quot;:0,&quot;digitalGlitchBlockDisplacement&quot;:0,&quot;digitalGlitchBlockOpacity&quot;:0,&quot;digitalGlitchSpeed&quot;:0.5,&quot;engraving&quot;:0,&quot;engravingSpacing&quot;:0.4117647058823529,&quot;engravingMinThickness&quot;:0.2,&quot;engravingMaxThickness&quot;:0.4571428571428572,&quot;engravingAngle&quot;:0.25,&quot;engravingContrast&quot;:0.4666666666666667,&quot;engravingSharpness&quot;:0.59,&quot;engravingWave&quot;:0.2,&quot;engravingWaveFrequency&quot;:0.2222222222222222,&quot;crosshatch&quot;:0,&quot;crosshatchSpacing&quot;:0.28,&quot;crosshatchThickness&quot;:0.25,&quot;crosshatchAngle&quot;:0.25,&quot;crosshatchContrast&quot;:0.3333333333333333,&quot;crosshatchEdges&quot;:0.5,&quot;crosshatchLineWeight&quot;:0,&quot;crosshatchWave&quot;:0.33,&quot;crosshatchWaveFrequency&quot;:0.2222222222222222,&quot;kuwahara&quot;:0,&quot;kuwaharaRadius&quot;:0.14285714285714285,&quot;kuwaharaSharpness&quot;:0.3125,&quot;kuwaharaSaturation&quot;:0.5},&quot;lut&quot;:null,&quot;colorSpace&quot;:&quot;rec709&quot;}" data-hf-id="hf-3p1h" id="static-e" class="clip tape-heavy" src="assets/tape-static.mp4" muted data-start="39" data-duration="1" data-media-start="2.6"></video>
+      </div>
+
+      <div data-hf-id="hf-80uq" class="layer" id="grade"></div>
+      <canvas data-hf-id="hf-cbup" id="fx" width="640" height="480"></canvas>
+
+      <!-- sound: generated mains hum + hiss, and the real tape static at each cut -->
+      <audio data-hf-id="hf-1wqm" id="tone" src="assets/room-tone.wav" data-start="0" data-duration="40" data-volume="0.7"></audio>
+      <audio data-hf-id="hf-kvi3" id="sfx-a" src="assets/tape-static.wav" data-start="0" data-duration="0.6" data-media-start="2" data-volume="1.4"></audio>
+      <audio data-hf-id="hf-ucfk" id="sfx-b" src="assets/tape-static.wav" data-start="11.95" data-duration="0.5" data-media-start="5" data-volume="1.2"></audio>
+      <audio data-hf-id="hf-6dsa" id="sfx-c" src="assets/tape-static.wav" data-start="21" data-duration="0.3" data-media-start="9" data-volume="1.6"></audio>
+      <audio data-hf-id="hf-wyni" id="sfx-d" src="assets/tape-static.wav" data-start="23.5" data-duration="3.4" data-media-start="11" data-volume="1.1"></audio>
+      <audio data-hf-id="hf-qrzz" id="sfx-e" src="assets/tape-static.wav" data-start="26.9" data-duration="1.9" data-media-start="17" data-volume="1.3"></audio>
+      <audio data-hf-id="hf-wq9b" id="sfx-f" src="assets/tape-static.wav" data-start="38.4" data-duration="1.6" data-media-start="2.6" data-volume="1.3" data-fade-out="0.05"></audio>
+    </div>
+
+    <script>
+      /* ===== the VHS layer: everything here is a pure function of composition time ===== */
+      const W = 640;
+      const H = 480;
+      const FPS = 30;
+      const D = 40;
+      const fx = document.getElementById('fx');
+      const g = fx.getContext('2d');
+
+      function hash(n, s) {
+        let h = (Math.imul(n | 0, 374761393) + Math.imul((s | 0) + 1, 668265263)) | 0;
+        h = Math.imul(h ^ (h >>> 13), 1274126177);
+        h ^= h >>> 16;
+        return (h >>> 0) / 4294967296;
+      }
+
+      // Snow tile (seeded, so every render is the same), drawn at offsets chosen per frame.
+      const NW = 360;
+      const NH = 300;
+      const noise = document.createElement('canvas');
+      noise.width = NW;
+      noise.height = NH;
+      {
+        const n = noise.getContext('2d');
+        const img = n.createImageData(NW, NH);
+        for (let i = 0; i < NW * NH; i++) {
+          const v = Math.floor(hash(i, 91) * 256);
+          img.data[i * 4] = v;
+          img.data[i * 4 + 1] = v;
+          img.data[i * 4 + 2] = v;
+          img.data[i * 4 + 3] = 255;
+        }
+        n.putImageData(img, 0, 0);
+      }
+
+      // On-screen text is set at half size on a small canvas and blown up without smoothing,
+      // which is how a deck's character generator looks.
+      const osd = document.createElement('canvas');
+      osd.width = W / 2;
+      osd.height = H / 2;
+      const o = osd.getContext('2d');
+
+      const pad = (v) => String(v).padStart(2, '0');
+      function clock(sec) {
+        const s = Math.max(0, Math.floor(sec));
+        const h = Math.floor(s / 3600);
+        const m = Math.floor(s / 60) % 60;
+        return `${h % 12 || 12}:${pad(m)}:${pad(s % 60)}`;
+      }
+      const T0 = 2 * 3600 + 25 * 60 + 46; // AM 2:25:46
+
+      // Which section of the tape we are in.
+      function section(t) {
+        if (t < 0.6) return 'static';
+        if (t < 12) return 'hall';
+        if (t < 21) return 'fig';
+        if (t < 21.25) return 'static';
+        if (t < 23.5) return 'gone';
+        if (t < 26.5) return 'rew';
+        if (t < 26.9) return 'static';
+        if (t < 28.5) return 'board';
+        if (t < 28.8) return 'static';
+        if (t < 39) return 'hall2';
+        return 'static';
+      }
+
+      function clockAt(t, sec) {
+        if (sec === 'rew') return T0 + 22.9 - (t - 23.5) * 8;
+        if (sec === 'hall2') return T0 + (t - 28.8);
+        return T0 + (t - 0.6);
+      }
+
+      // Tracking errors: a band of torn lines that rolls up the picture.
+      const TEARS = [
+        { at: 11.75, len: 0.45, y0: 470, y1: 260, h: 34, shift: 26 },
+        { at: 23.25, len: 0.3, y0: 120, y1: 40, h: 24, shift: 18 },
+        { at: 38.2, len: 0.8, y0: 480, y1: 40, h: 60, shift: 34 },
+        { at: 8.9, len: 0.5, y0: 450, y1: 390, h: 12, shift: 7 },
+        { at: 31.9, len: 0.5, y0: 440, y1: 400, h: 10, shift: 6 },
+      ];
+
+      function snow(alpha, frame, y = 0, h = H, op = 'source-over') {
+        g.globalAlpha = alpha;
+        g.globalCompositeOperation = op;
+        const ox = Math.floor(hash(frame, 3) * (NW - W / 2));
+        const oy = Math.floor(hash(frame, 5) * (NH - H / 2));
+        g.drawImage(noise, ox, oy + y / 2, W / 2, h / 2, 0, y, W, h);
+        g.globalAlpha = 1;
+        g.globalCompositeOperation = 'source-over';
+      }
+
+      function streaks(frame, count, seed, alpha) {
+        for (let i = 0; i < count; i++) {
+          if (hash(frame * 7 + i, seed) > 0.5) continue;
+          const y = Math.floor(hash(frame * 13 + i, seed + 1) * H);
+          const x = Math.floor(hash(frame * 17 + i, seed + 2) * W);
+          const len = 20 + hash(frame * 19 + i, seed + 3) * 160;
+          g.fillStyle = `rgba(225,232,220,${alpha * (0.4 + 0.6 * hash(frame + i, seed + 4))})`;
+          g.fillRect(x, y, len, 1 + (hash(i, frame) > 0.8 ? 1 : 0));
+        }
+      }
+
+      function drawOSD(t, sec) {
+        o.clearRect(0, 0, W / 2, H / 2);
+        if (sec === 'static' && t > 1) return;
+        o.font = 'bold 11px "Courier New", Courier, monospace';
+        o.textBaseline = 'top';
+        const text = (s, x, y, align = 'left') => {
+          o.textAlign = align;
+          o.fillStyle = 'rgba(0,0,0,0.75)';
+          o.fillText(s, x + 1, y + 1);
+          o.fillStyle = 'rgba(236,240,232,0.92)';
+          o.fillText(s, x, y);
+        };
+        // The deck's status (shown a few seconds after each mode change, then gone).
+        const playShown = (t >= 0 && t < 4) || (t >= 28.8 && t < 32);
+        if (playShown) {
+          text('PLAY ▶', 16, 12);
+          text('SP', W / 2 - 16, 12, 'right');
+        }
+        if (sec === 'rew') {
+          // blinks at 1.5 Hz
+          if (Math.floor((t - 23.5) * 1.5) % 2 === 0) text('◀◀ REW', 16, 12);
+          text('SP', W / 2 - 16, 12, 'right');
+        }
+        if (sec === 'board') {
+          text('PM 9:25', W / 2 - 16, H / 2 - 28, 'right');
+          return;
+        }
+        if (sec === 'static') return;
+        // The camera's own burn-in, bottom.
+        text('CAM 4', 16, H / 2 - 28);
+        text('AM ' + clock(clockAt(t, sec)), W / 2 - 16, H / 2 - 36, 'right');
+        text('NOV.18 1998', W / 2 - 16, H / 2 - 24, 'right');
+      }
+
+      function renderAt(time) {
+        const t = ((time % D) + D) % D;
+        const frame = Math.floor(t * FPS + 1e-4);
+        const sec = section(t);
+        g.clearRect(0, 0, W, H);
+
+        // snow over everything; at night it lives in the shadows (added light, not a veil)
+        const dark = sec === 'hall' || sec === 'fig' || sec === 'gone' || sec === 'hall2' || sec === 'rew';
+        const base = sec === 'static' ? 0.16 : sec === 'board' ? 0.12 : 0.07;
+        snow(base, frame);
+        if (dark) snow(sec === 'hall2' && t > 34 ? 0.12 : 0.075, frame + 101, 0, H, 'lighter');
+
+        // sparse dropouts: white horizontal flecks
+        streaks(frame, sec === 'rew' ? 10 : sec === 'board' ? 6 : 2, 7, sec === 'static' ? 0.35 : 0.45);
+
+        // tracking tears
+        for (const tr of TEARS) {
+          const k = (t - tr.at) / tr.len;
+          if (k < 0 || k > 1) continue;
+          const y = tr.y0 + (tr.y1 - tr.y0) * k;
+          snow(0.5, frame + 31, Math.max(0, y - tr.h / 2), tr.h);
+          g.fillStyle = 'rgba(255,255,255,0.1)';
+          g.fillRect(0, y - tr.h / 2, W, 2);
+          g.fillStyle = 'rgba(0,0,0,0.35)';
+          g.fillRect(0, y + tr.h / 2 - 3, W, 3);
+        }
+
+        // rewind: picture rolls with bright noise bars travelling down it
+        if (sec === 'rew') {
+          for (let i = 0; i < 3; i++) {
+            const y = (((t - 23.5) * 140 + i * 170) % (H + 40)) - 20;
+            snow(0.7, frame + 50 + i, y, 18 + i * 6);
+            g.fillStyle = 'rgba(0,0,0,0.5)';
+            g.fillRect(0, y + 18 + i * 6, W, 4);
+          }
+        }
+
+        // head-switching noise along the bottom edge
+        if (sec !== 'static') {
+          const hh = 9 + Math.floor(hash(frame, 41) * 4);
+          g.fillStyle = 'rgba(4,5,4,0.8)';
+          g.fillRect(0, H - hh, W, hh);
+          snow(0.45, frame + 77, H - hh, hh);
+          const jag = Math.floor(hash(frame, 43) * 40);
+          g.fillStyle = 'rgba(210,218,206,0.3)';
+          g.fillRect(jag, H - hh + 2, W - jag, 1);
+        }
+
+        // interlace / scanlines
+        g.fillStyle = 'rgba(0,0,0,0.16)';
+        for (let y = 0; y < H; y += 2) g.fillRect(0, y, W, 1);
+
+        drawOSD(t, sec);
+        g.imageSmoothingEnabled = false;
+        g.drawImage(osd, 0, 0, W, H);
+        g.imageSmoothingEnabled = true;
+
+        // whole-picture horizontal time-base wobble: shift the shots a pixel or two
+        const wob = sec === 'rew' ? 0 : Math.round((hash(Math.floor(t * 6), 61) - 0.5) * 2.4);
+        for (const el of document.querySelectorAll('.shot')) el.style.translate = `${wob}px 0`;
+      }
+
+      window.addEventListener('hf-seek', (e) => renderAt(e.detail.time));
+      renderAt(0);
+
+      /* ===== lights, camera moves, the rewind squash (seekable GSAP) =====
+         Light changes are hard cuts spaced at least 0.35 s apart (under 3 a second). */
+      const tl = gsap.timeline({ paused: true });
+      const off = (sel, at) => tl.set(sel, { opacity: 1 }, at);
+      const on = (sel, at) => tl.set(sel, { opacity: 0 }, at);
+
+      // A: the far bank fails and comes back, twice
+      off('#a-far', 3.2); on('#a-far', 3.6);
+      off('#a-far', 6.4); on('#a-far', 7.4);
+      off('#a-far', 9.6); on('#a-far', 10.0);
+
+      // B: zoom in on the two at the end, hold on them; the far bank drops out once while we hold
+      tl.fromTo('#cam', { scale: 1, filter: 'blur(0px)' }, { scale: 2.05, filter: 'blur(0.6px)', duration: 4.6, ease: 'power1.inOut' }, 13);
+      off('#b-far', 18.9); on('#b-far', 19.5);
+      // C: still zoomed, the light on, nobody; then the zoom snaps back out
+      tl.to('#cam', { scale: 1, filter: 'blur(0px)', duration: 0.35, ease: 'power2.in' }, 22.9);
+
+      // D: rewind, picture squashed and rolling
+      tl.fromTo('#rew', { scaleY: 0.94, y: -6 }, { scaleY: 0.94, y: 6, duration: 3, ease: 'none' }, 23.5);
+      // E: the board, tinted
+      tl.fromTo(
+        '#board-shot',
+        { filter: 'sepia(0.4) hue-rotate(-30deg) saturate(1.6) brightness(0.7)' },
+        { filter: 'sepia(0.4) hue-rotate(-30deg) saturate(1.6) brightness(0.7)', duration: 1.6 },
+        26.9,
+      );
+
+      // F: the banks die from the far end toward the camera (each stutters once first)
+      off('#f-far', 30.6); on('#f-far', 31.0); off('#f-far', 31.4);
+      off('#f-midfar', 32.4); on('#f-midfar', 32.8); off('#f-midfar', 33.2);
+      off('#f-mid', 34.2); on('#f-mid', 34.6); off('#f-mid', 35.0);
+      tl.fromTo('#f-all', { opacity: 0 }, { opacity: 1, duration: 1.2, ease: 'power1.in' }, 35.8);
+      // the end of the corridor turns red: a door, and its light on the wet floor
+      tl.fromTo('#door', { opacity: 0 }, { opacity: 0.55, duration: 1.8, ease: 'power1.in' }, 31.6);
+      tl.to('#door', { opacity: 1, duration: 2.2, ease: 'power1.in' }, 33.6);
+      tl.fromTo('#spill', { opacity: 0 }, { opacity: 1, duration: 3.4, ease: 'power1.in' }, 32.6);
+      // ...and the camera creeps toward it until the tape gives out
+      tl.fromTo('#endcam', { scale: 1 }, { scale: 1.6, duration: 6.4, ease: 'power1.in' }, 32.6);
+      window.__timelines = window.__timelines || {};
+      window.__timelines['main'] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

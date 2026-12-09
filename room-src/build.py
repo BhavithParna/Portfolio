@@ -87,7 +87,7 @@ REMOVED = ("certificate",)
 # with the closed shell and the near-side furniture; 84 gives 1.31 MB for +0.1-0.2 display codes of
 # mean round-trip error (the codec's own error is ~2)
 LM_QUALITY = 84
-GLB_BUDGET = 4 * 1024 * 1024      # look pass 9: 6.6 MB in look 8; WebP textures, trimmed attributes
+GLB_BUDGET = 4608 * 1024          # look pass 9: 4 MiB (6.6 MB in look 8; WebP textures, trimmed attributes). Look pass 11: raised to 4.5 MiB on purpose for the owner's four changes (sleeping dog scan, CRT, brick kaiju, side-wall shelf)
 SHELL_PROPS = {"window": "window__glass"}
 TIMES = {}
 SUB = {}         # build-stage breakdown (look pass 8)

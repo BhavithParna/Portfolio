@@ -35,13 +35,6 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
             <span className="wk-h-echo" aria-hidden="true">{project.title}</span>
             <span className="wk-h-main">{project.title}</span>
           </h1>
-          <p className="pj-meta">
-            <span>No. {number}{volume && ` · Vol. ${volume}`}</span>
-            <span className="pj-sep" aria-hidden="true"> · </span>
-            <span>{project.context}</span>
-            <span className="pj-sep" aria-hidden="true"> · </span>
-            <span>{project.dates}</span>
-          </p>
 
           {project.classified ? (
             <>
@@ -51,18 +44,18 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
               >
                 CLASSIFIED
               </span>
-              <p style={{ fontFamily: "'EB Garamond', serif", fontStyle: "italic", fontSize: "1.4rem", color: "var(--sb-ink-soft)", maxWidth: 520, margin: "0 auto" }}>
+              <p style={{ fontFamily: "var(--font-read)", fontSize: "1.4rem", color: "var(--sb-ink-soft)", maxWidth: 520, margin: "0 auto" }}>
                 This one stays in the sealed envelope for now. If I told you, I&apos;d have to redact you.
               </p>
             </>
           ) : (
-            <p style={{ fontFamily: "'EB Garamond', serif", fontStyle: "italic", fontSize: "1.5rem", color: "var(--sb-ink-soft)", maxWidth: 520, margin: "0 auto" }}>
+            <p style={{ fontFamily: "var(--font-read)", fontSize: "1.5rem", color: "var(--sb-ink-soft)", maxWidth: 520, margin: "0 auto" }}>
               {excuses[index % excuses.length]}
             </p>
           )}
 
           {companion && (
-            <p style={{ marginTop: "3rem", fontFamily: "'Inter', sans-serif", fontSize: "0.62rem", fontWeight: 600, letterSpacing: "0.16em", textTransform: "uppercase", color: "var(--sb-ink-soft)" }}>
+            <p style={{ marginTop: "3rem", fontFamily: "var(--font-ui)", fontSize: "0.8rem", fontWeight: 500, letterSpacing: "0.01em", color: "var(--sb-ink-soft)" }}>
               Bound with{" "}
               <Link href={`/projects/${companion.slug}`} style={{ color: "var(--sb-terra)", textDecoration: "none", borderBottom: "1px solid currentColor" }}>
                 {companion.title}

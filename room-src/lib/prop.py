@@ -582,7 +582,7 @@ def check(objs, spec, label=None):
     solid = [o for o in ms if not o.get("screen")]
     out = [K.check_size(ms, spec["size"], spec.get("tol", 0.10), lab),
            K.check_tris(ms, spec["tris"], lab),
-           K.check_normals(solid, lab)]
+           K.check_normals(solid, lab, trust_open={o.name for o in solid if o.get("imported")})]
     names = {o.name for o in objs}
     if spec["id"] not in names:
         out.append(K.check_value(f"main[{lab}]", False, f"no object named exactly {spec['id']!r}"))

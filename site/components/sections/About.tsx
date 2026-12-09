@@ -6,6 +6,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SplitText } from "gsap/SplitText";
 import { useGSAP } from "@gsap/react";
 import "./about.css";
+import { MONO_FAMILY } from "@/lib/fonts";
 
 gsap.registerPlugin(ScrollTrigger, SplitText, useGSAP);
 
@@ -801,7 +802,7 @@ function AsciiPortrait({ drive }: { drive: Drive }) {
       const fs = Math.min(lh / 1.12, W / cols / 0.6);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, W, H);
-      ctx.font = `700 ${fs}px "JetBrains Mono", ui-monospace, monospace`;
+      ctx.font = `700 ${fs}px ${MONO_FAMILY}`;
       ctx.textBaseline = "top";
       const ink = ctx.createLinearGradient(0, 0, 0, H);   // cream at the head, cloud-peach to ember at the foot
       ink.addColorStop(0, "#f4ecd8");

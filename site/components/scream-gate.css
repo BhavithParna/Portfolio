@@ -8,7 +8,7 @@
   position: fixed; inset: 0; z-index: 10000;
   background: var(--wall);
   cursor: none; user-select: none; overflow: hidden;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-mono);
   filter: hue-rotate(var(--hue, 0deg));
   animation: sg-cut 0.08s steps(1) both;
   /* defaults = backrooms */
@@ -51,7 +51,7 @@
 .sg-404-eyebrow { font-size: 10px; letter-spacing: 0.34em; opacity: 0.65; }
 .sg-404-code {
   position: relative;
-  font-family: 'Anton', 'Inter', sans-serif;
+  font-family: var(--font-anton);
   font-size: clamp(2.6rem, 8.5vw, 7rem); line-height: 0.95; letter-spacing: 0.06em;
   text-shadow: 0 12px 40px rgba(0,0,0,0.7);
   animation: sg-glitch 3.1s steps(1) infinite;
@@ -64,7 +64,7 @@
 .sg-404-code::after  { color: #2ad4ff; translate: 4px 0; animation: sg-split 3.1s steps(1) -0.07s infinite; }
 @keyframes sg-glitch { 0%, 100% { translate: 0 0; } 41% { translate: 3px -1px; } 42% { translate: 0 0; } 83% { translate: -2px 1px; } 84% { translate: 0 0; } }
 @keyframes sg-split { 0%, 100% { opacity: 0; } 41% { opacity: 0.8; } 43% { opacity: 0; } 83% { opacity: 0.7; } 85% { opacity: 0; } }
-.sg-404-msg { font-family: 'EB Garamond', Georgia, serif; font-style: italic; font-size: clamp(0.95rem, 1.6vw, 1.25rem); opacity: 0.85; text-wrap: balance; }
+.sg-404-msg { font-family: var(--font-read); font-style: italic; font-size: clamp(0.95rem, 1.6vw, 1.25rem); opacity: 0.85; text-wrap: balance; }
 .sg-404-count { margin-top: 1rem; font-size: 11px; letter-spacing: 0.3em; text-transform: uppercase; opacity: 0.55; text-wrap: balance; }
 .sg-skip {
   position: absolute; left: 50%; bottom: calc(1.6rem + env(safe-area-inset-bottom, 0px)); translate: -50% 0;

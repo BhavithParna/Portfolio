@@ -347,7 +347,8 @@ HINTS = {
     # lead down to the pen pot, so the solver centred on the desk: authored, from the front-right
     # with the dusk window behind it. The Lego set: authored, house about a third of the width
     "eeg_headset": dict(fov=32, frame=dict(position=(1.75, 0.95, 1.30), target=(1.31, 0.22, 1.14), fov=32.0)),
-    "lego": dict(fov=34, frame=dict(position=(1.00, 2.25, 1.12), target=(0.37, 1.95, 0.82), fov=34.0)),
+    # look pass 11: the brick kaiju stands 24 cm tall (the house was 15): aim at its chest
+    "lego": dict(fov=34, frame=dict(position=(1.02, 2.25, 1.14), target=(0.385, 1.98, 0.865), fov=34.0)),
     "teer_device": dict(fov=34, dist_k=0.6),
     # the drawer's own front direction put the camera where the chair is; from the front-left
     "drawer": dict(frame=dict(position=(1.68, 1.28, 0.62), target=(1.92, 0.66, 0.26), fov=36.0)),

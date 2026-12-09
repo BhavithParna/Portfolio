@@ -1,0 +1,434 @@
+/* The entrance (Intro.tsx) and the guided tour (Tour.tsx). Families come from the site's
+   --font-* variables only; sentence case, normal tracking, no outline echoes. */
+
+/* ── entrance ── */
+.room-host .intro {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  color: var(--cream);
+  pointer-events: none;
+}
+
+.room-host .intro[data-phase='loading'] {
+  pointer-events: auto;
+}
+
+.room-host .intro-dark {
+  position: absolute;
+  inset: 0;
+  background: rgb(5, 8, 14);
+  overflow: hidden;
+}
+
+.room-host .intro-still {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.16;
+  filter: saturate(0.6) blur(1.5px);
+  transform-origin: 62% 46%;
+  animation: intro-drift 14s cubic-bezier(0.25, 0.1, 0.25, 1) both;
+}
+
+@keyframes intro-drift {
+  from {
+    transform: scale(1.09);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.16;
+  }
+  to {
+    transform: scale(1);
+    opacity: 0.16;
+  }
+}
+
+.room-host .intro-body {
+  position: absolute;
+  left: 28px;
+  bottom: 30px;
+  max-width: calc(100% - 56px);
+  transition:
+    opacity 0.9s ease,
+    transform 1.2s var(--ease-out);
+}
+
+.room-host .intro[data-name='out'] .intro-body,
+.room-host .intro[data-out='1'] .intro-body {
+  opacity: 0;
+  transform: translateY(-10px);
+}
+
+.room-host .intro[data-out='1'] .intro-body {
+  transition-duration: 0.35s;
+}
+
+/* the name: Playfair (--font-display) with its outline echo, which slides out to its offset as
+   the room becomes ready; the letters of the face resolve with the load */
+.room-host .intro-name {
+  display: grid;
+  margin: 0;
+  font-family: var(--font-display);
+  font-style: normal;
+  font-weight: 500;
+  font-size: clamp(48px, 8.4vw, 150px);
+  line-height: 1.02;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.room-host .intro-name > * {
+  grid-area: 1 / 1;
+}
+
+.room-host .intro-echo {
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--ember);
+  opacity: 0;
+  transform: translate(0, 0);
+  user-select: none;
+  transition:
+    transform 1.6s var(--ease-out),
+    opacity 0.9s ease;
+}
+
+.room-host .intro[data-phase='playing'] .intro-echo {
+  opacity: 0.7;
+  transform: translate(0.07em, 0.07em);
+}
+
+.room-host .intro-main {
+  position: relative;
+  text-shadow: 0 2px 30px rgba(5, 8, 14, 0.6);
+}
+
+.room-host .intro-main span {
+  display: inline-block;
+  white-space: pre;
+  opacity: 0.06;
+  filter: blur(10px);
+  transform: translateY(0.06em);
+  transition:
+    opacity 0.7s ease,
+    filter 0.9s ease,
+    transform 0.9s var(--ease-out);
+}
+
+.room-host .intro-main span[data-on='1'] {
+  opacity: 1;
+  filter: blur(0);
+  transform: none;
+}
+
+.room-host .intro-rule {
+  position: relative;
+  height: 1px;
+  margin-top: 22px;
+  background: rgba(244, 236, 216, 0.14);
+  overflow: hidden;
+}
+
+.room-host .intro-rule i {
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 196, 140, 0.85);
+  transform-origin: left;
+  transform: scaleX(var(--p, 0));
+  transition: transform 0.5s var(--ease-out);
+}
+
+.room-host .intro[data-phase='playing'] .intro-rule {
+  opacity: 0;
+  transition: opacity 0.8s ease 0.2s;
+}
+
+/* read by screen readers; seen only when something went wrong */
+.room-host .intro-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.room-host .intro[data-error='1'] .intro-status {
+  position: static;
+  display: block;
+  width: auto;
+  height: auto;
+  clip-path: none;
+  margin-top: 14px;
+  font-family: var(--font-ui);
+  font-size: 15px;
+}
+
+.room-host .intro-pages {
+  position: absolute;
+  right: 28px;
+  bottom: 30px;
+  pointer-events: auto;
+  font-family: var(--font-ui);
+  font-size: 14px;
+  color: var(--cream);
+  opacity: 0.6;
+  background: none;
+  border: 0;
+  padding: 6px 0;
+  cursor: pointer;
+  transition: opacity 0.3s;
+}
+
+.room-host .intro-pages:hover,
+.room-host .intro-pages:focus-visible {
+  opacity: 1;
+}
+
+.room-host .intro:is([data-name='out'], [data-out='1']) .intro-pages {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ── tour: a card pinned beside the object, corner marks round it ── */
+.room-host .tour-card {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 14;
+  width: min(330px, calc(100vw - 32px));
+  padding: 16px 18px 14px;
+  color: var(--cream);
+  background: rgba(8, 14, 24, 0.82);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(244, 236, 216, 0.14);
+  border-radius: 3px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+  font-family: var(--font-ui);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+  will-change: transform;
+}
+
+.room-host .tour-card[data-shown='1'] {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.room-host .tour-card[hidden] {
+  display: none;
+}
+
+.room-host .tour-title {
+  margin: 0 28px 6px 0;
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: 22px;
+  line-height: 1.15;
+}
+
+.room-host .tour-text {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.45;
+  color: rgba(244, 236, 216, 0.86);
+}
+
+.room-host .tour-card[data-kind='offer'] .tour-text {
+  font-size: 16px;
+  color: var(--cream);
+}
+
+.room-host .tour-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.room-host .tour-card[data-kind='offer'] .tour-actions {
+  justify-content: flex-start;
+}
+
+.room-host .tour-card button {
+  font: inherit;
+  font-size: 14px;
+  color: var(--cream);
+  background: none;
+  border: 0;
+  padding: 6px 2px;
+  cursor: pointer;
+  opacity: 0.75;
+}
+
+.room-host .tour-card button:hover,
+.room-host .tour-card button:focus-visible {
+  opacity: 1;
+}
+
+.room-host .tour-card button:disabled {
+  opacity: 0.25;
+  cursor: default;
+}
+
+.room-host .tour-card .tour-primary {
+  opacity: 1;
+  padding: 6px 12px;
+  border: 1px solid rgba(255, 196, 140, 0.55);
+  border-radius: 2px;
+  color: #ffd9b0;
+}
+
+.room-host .tour-card .tour-primary:hover,
+.room-host .tour-card .tour-primary:focus-visible {
+  background: rgba(255, 196, 140, 0.12);
+}
+
+.room-host .tour-steps {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.room-host .tour-dots {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.room-host .tour-dots button {
+  display: block;
+  width: 6px;
+  height: 6px;
+  padding: 0;
+  border-radius: 50%;
+  background: rgba(244, 236, 216, 0.25);
+  opacity: 1;
+}
+
+.room-host .tour-dots [data-past='1'] button {
+  background: rgba(244, 236, 216, 0.55);
+}
+
+.room-host .tour-dots [data-on='1'] button {
+  background: #ffc48c;
+  transform: scale(1.25);
+}
+
+.room-host .tour-card .tour-close {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  font-size: 20px;
+  line-height: 1;
+  padding: 4px 6px;
+}
+
+.room-host .tour-mark {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 13;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.room-host .tour-mark[data-on='1'][data-shown='1'] {
+  opacity: 1;
+}
+
+.room-host .tour-mark i {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border: 0 solid #ffc48c;
+  filter: drop-shadow(0 0 2px rgba(4, 9, 18, 0.9));
+}
+
+.room-host .tour-mark i:nth-child(1) {
+  left: 0;
+  top: 0;
+  border-width: 1.5px 0 0 1.5px;
+}
+
+.room-host .tour-mark i:nth-child(2) {
+  right: 0;
+  top: 0;
+  border-width: 1.5px 1.5px 0 0;
+}
+
+.room-host .tour-mark i:nth-child(3) {
+  left: 0;
+  bottom: 0;
+  border-width: 0 0 1.5px 1.5px;
+}
+
+.room-host .tour-mark i:nth-child(4) {
+  right: 0;
+  bottom: 0;
+  border-width: 0 1.5px 1.5px 0;
+}
+
+.room-host .tour-handoff {
+  position: absolute;
+  left: 50%;
+  bottom: 64px;
+  z-index: 12;
+  margin: 0;
+  padding: 10px 16px;
+  transform: translateX(-50%);
+  font-family: var(--font-ui);
+  font-size: 15px;
+  color: var(--cream);
+  background: rgba(8, 14, 24, 0.7);
+  border-radius: 3px;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+
+.room-host .tour-handoff[data-on='1'] {
+  opacity: 1;
+}
+
+@media (max-width: 860px) {
+  .room-host .intro-body {
+    left: 16px;
+    bottom: 64px;
+    max-width: calc(100% - 32px);
+  }
+
+  .room-host .intro-pages {
+    left: 16px;
+    right: auto;
+    bottom: 20px;
+  }
+
+  .room-host .tour-handoff {
+    white-space: normal;
+    width: calc(100% - 32px);
+    text-align: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .room-host .intro-still {
+    animation: none;
+  }
+
+  .room-host .intro-main span,
+  .room-host .intro-echo {
+    filter: none;
+    transition: opacity 0.3s ease;
+  }
+}

@@ -1,11 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
-import { projects } from "@/lib/projects";
 import type { RoomCore } from "@/lib/room/engine/core";
 import { QUALITY_TIERS, type QualityTier } from "@/lib/room/engine/quality";
 import { manifest, type Zone } from "@/lib/room/manifest";
-import { OWNER, SKY_CREDIT } from "@/lib/room/site";
+import { DOG_CREDIT, OWNER, SKY_CREDIT } from "@/lib/room/site";
 
 /*
   Top bar, the object label, the keyboard focus mark, the quiet foot controls, the first-visit
@@ -29,37 +28,22 @@ const LABEL_DY = 20;
 const MARK_PAD = 7;
 const HINT_SECONDS = 26;
 
-function captionSub(propId: string): Array<string | { b: string }> {
-  const entry = manifest[propId];
-  if (!entry) return [];
-  const project = entry.projectSlug ? projects.find((p) => p.slug === entry.projectSlug) : undefined;
-  if (project && project.title === entry.label) return [project.context, " ", { b: "· open" }];
-  if (project) return [project.title, " ", { b: "· open" }];
-  if (entry.hint && entry.kind !== "toy") return [{ b: entry.hint }];
-  if (entry.kind === "toy") return [{ b: entry.hint ?? "Try it" }];
-  if (entry.kind === "contact") return ["Contact ", { b: "· open" }];
-  if (entry.kind !== "none") {
-    const title = entry.note?.title ?? "About";
-    if (title.toLowerCase() === entry.label.toLowerCase()) return [{ b: "Open" }];
-    return [title, " ", { b: "· open" }];
-  }
-  return [];
-}
-
 export default function Chrome({
   core,
   hostRef,
   entered,
   ready,
+  onTour,
 }: {
   core: RoomCore;
   hostRef: RefObject<HTMLDivElement | null>;
   entered: boolean;
   ready: boolean;
+  /** Starts the guided tour (Tour.tsx). */
+  onTour?: () => void;
 }) {
   const caption = useRef<HTMLDivElement>(null);
   const capName = useRef<HTMLDivElement>(null);
-  const capSub = useRef<HTMLDivElement>(null);
   const mark = useRef<HTMLDivElement>(null);
   const hint = useRef<HTMLDivElement>(null);
   const hintLook = useRef<HTMLSpanElement>(null);
@@ -77,9 +61,8 @@ export default function Chrome({
     const host = hostRef.current;
     const cap = caption.current;
     const nameEl = capName.current;
-    const subEl = capSub.current;
     const markEl = mark.current;
-    if (!host || !cap || !nameEl || !subEl || !markEl) return;
+    if (!host || !cap || !nameEl || !markEl) return;
     const pointer = { x: 0, y: 0, known: false };
     let hovered: string | null = null;
     let focused: string | null = null;
@@ -150,14 +133,6 @@ export default function Chrome({
         return;
       }
       nameEl.textContent = entry.label;
-      subEl.replaceChildren(
-        ...captionSub(propId).map((part) => {
-          if (typeof part === "string") return part;
-          const b = document.createElement("b");
-          b.textContent = part.b;
-          return b;
-        }),
-      );
       capW = cap.offsetWidth;
       capH = cap.offsetHeight;
       cap.dataset.on = "1";
@@ -324,7 +299,6 @@ export default function Chrome({
 
       <div ref={caption} className="caption" aria-hidden="true">
         <div ref={capName} className="caption-name" />
-        <div ref={capSub} className="caption-sub" />
       </div>
       <div ref={mark} className="focus-mark" aria-hidden="true">
         <i />
@@ -334,6 +308,14 @@ export default function Chrome({
       </div>
 
       <div className="foot">
+        {onTour && (
+          <>
+            <button type="button" onClick={onTour}>
+              Tour
+            </button>
+            <i />
+          </>
+        )}
         <button type="button" className="sound-switch" aria-label="Sound" aria-pressed={sound} onClick={() => core.audio.setEnabled(!core.audio.state.enabled)}>
           {`Sound: ${sound ? "on" : "off"}`}
         </button>
@@ -351,6 +333,8 @@ export default function Chrome({
         </button>
         <i />
         <a href={SKY_CREDIT.href} target="_blank" rel="noopener">{`Sky: ${SKY_CREDIT.author}, ${SKY_CREDIT.source}`}</a>
+        <i />
+        <a href={DOG_CREDIT.href} target="_blank" rel="noopener">{`Dog: ${DOG_CREDIT.author}, ${DOG_CREDIT.licence}`}</a>
       </div>
 
       <div ref={hint} className="hint" aria-hidden="true">

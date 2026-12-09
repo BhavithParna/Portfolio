@@ -1,7 +1,8 @@
 import type { RoomEvents } from './events';
 
 /**
- * Room sound: everything is synthesized at runtime with Web Audio (no files, no licences).
+ * Room sound: everything is synthesized at runtime with Web Audio (no files, no licences), except the
+ * TV tape's recordings (lib/room/horror, fetched only when it is armed; licences in plan/LICENSES.md).
  *
  * Rules (plan 3.3, 4.5):
  *  - Nothing is created before the visitor's entry click: no AudioContext, no listeners that make one.
@@ -401,6 +402,8 @@ export class RoomAudio {
   private enabled = true;
   private ctx: Ctx | null = null;
   private master: GainNode | null = null;
+  /** The room's ambience (tone, city, TV murmur) goes through this, so the TV tape can duck it. */
+  private amb: GainNode | null = null;
   private noise: AudioBuffer | null = null;
   private tv: { gain: GainNode; pan: StereoPannerNode } | null = null;
   private sources: AudioScheduledSourceNode[] = [];
@@ -564,7 +567,10 @@ export class RoomAudio {
     this.master = master;
     this.noise = makeNoise(c, 5);
     c.addEventListener('statechange', () => this.emit());
-    this.buildAmbience(c, master);
+    const amb = c.createGain();
+    amb.connect(master);
+    this.amb = amb;
+    this.buildAmbience(c, amb);
     return c;
   }
 
@@ -653,6 +659,28 @@ export class RoomAudio {
     this.tv.pan.pan.setTargetAtTime(sp.pan, c.currentTime, 0.15);
   }
 
+  // --- the TV tape (lib/room/horror) --------------------------------------------------------
+  /**
+   * The tape plays real recordings (lib/room/horror/sound.ts): it gets the context, an output into
+   * the master (so the sound switch still governs it) and a duck on the room's ambience. Null while
+   * sound is not running: the tape then plays silent.
+   */
+  horror(): { ctx: AudioContext; out: AudioNode; duck(level: number, seconds: number): void } | null {
+    const c = this.ctx;
+    const amb = this.amb;
+    if (!c || !this.master || !amb || !this.running) return null;
+    return {
+      ctx: c,
+      out: this.master,
+      duck(level, seconds) {
+        const t = c.currentTime;
+        amb.gain.cancelScheduledValues(t);
+        amb.gain.setValueAtTime(amb.gain.value, t);
+        amb.gain.setTargetAtTime(clamp(level, 0, 1), t, Math.max(0.005, seconds / 3));
+      },
+    };
+  }
+
   // --- one-shot cues -------------------------------------------------------------------------
   private cue(name: CueName, propId: string | null, volume = 1, delay = 0): void {
     const recipe = RECIPES[name];
@@ -709,6 +737,7 @@ export class RoomAudio {
     this.ctx = null;
     this.master = null;
     this.tv = null;
+    this.amb = null;
     if (c && c.state !== 'closed') void c.close().catch(() => undefined);
   }
 }

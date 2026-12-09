@@ -85,7 +85,7 @@
 
 .lw-title { position: absolute; left: clamp(1.2rem, 3.2vw, 3rem); top: calc(54px + clamp(1rem, 3vh, 2.2rem)); pointer-events: none; }
 .lw-title h1 {
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-display);
   font-style: italic;
   font-weight: 700;
   font-size: clamp(3.4rem, 8vw, 7.5rem);
@@ -95,11 +95,11 @@
 }
 .lw-title p {
   margin-top: 0.6rem;
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-ui);
   font-size: 0.74rem;
-  font-weight: 600;
-  letter-spacing: 0.28em;
-  text-transform: uppercase;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: none;
   text-shadow: 0 2px 12px rgba(4, 9, 18, 0.9);
 }
 .lw-hint {
@@ -108,7 +108,7 @@
   right: 0;
   bottom: calc(1.4rem + env(safe-area-inset-bottom, 0px));
   text-align: center;
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-ui);
   font-size: 0.76rem;
   font-weight: 500;
   color: rgba(244, 236, 216, 0.85);

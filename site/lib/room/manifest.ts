@@ -96,7 +96,7 @@ export const manifest: Manifest = {
   // About
   photo_frame: { label: 'Framed photo', kind: 'about', zone: 'about' },
   lego: {
-    label: 'Lego, half built',
+    label: 'Lego kaiju, brick-built',
     kind: 'about',
     zone: 'about',
     note: { title: 'Lego', body: ['It started with Lego. It never really stopped.'] },

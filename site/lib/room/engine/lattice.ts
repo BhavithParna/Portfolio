@@ -25,8 +25,10 @@ import { addShaderPatch, injectAfter, injectBefore } from './shaderPatch';
  * room (owner, 2026-12: "behind these walls and above I want an infinite labyrinth ... that's
  * shifting"; then, against a still of the tesseract: "more like this, it's too disorganized").
  * The room is one cell of it: an open-topped box standing at the foot of a shaft. The ceiling is
- * taken away at runtime and the walls break up, above the furniture, into bands that carry on
- * upward as the shaft's own striped walls. Nothing in the model changes; nothing here lights it.
+ * taken away at runtime; above the furniture the walls' light falls off smoothly into a warm dusk
+ * (dissolveWalls), and the lattice rises out of that same dusk by its angle over the wall tops
+ * (latRise), so the room and the structure meet in one soft gradient rather than at an edge.
+ * Nothing in the model changes; nothing here lights it.
  *
  * Structure (placed once, seeded; `buildLattice`):
  *   - A 3D grid of cells the size of the room plus a margin all round (one bay = 5.1 x 3 x 4.8 m
@@ -62,13 +64,26 @@ export const LATTICE = {
   enabled: true,
   /** Take the ceiling away (and the ceiling lamp hanging from it). */
   ceilingOpen: true,
-  /** Walls stay whole up to this height (metres above the floor); they break up above it. */
-  dissolveStart: 2.25,
   /**
-   * How far each wall opens, 0 (solid to the top) .. 1 (only a few bands reach the top).
+   * Walls keep the room's light up to this height (metres above the floor); above it they fall off
+   * smoothly into the dusk at their tops (the colour the lattice rises out of).
+   */
+  dissolveStart: 1.9,
+  /**
+   * How far each wall falls into the dusk at its top, 0 (lit to the top) .. 1 (fully dark).
    * Window wall (z = 0), door wall (z = -3.6), left (x = 0), right (x = 3.9).
    */
   walls: { window: 1, door: 1, left: 1, right: 1 },
+  /**
+   * Above the walls: the lattice is the dusk itself up to `start` metres over the wall tops, and
+   * comes out of it over the next `length` metres (so the junction is one soft gradient, and the
+   * structure reads as something far above, not a pattern on a ceiling).
+   */
+  rise: { start: 0.2, length: 6 },
+  /** The dusk (sRGB, at the lamp on; dimmer with it off): the dark the walls and the lattice share. */
+  dusk: '#1c130d',
+  /** How strongly the stripes read, 0 (each face one even tone) .. 1 (the full barcode). */
+  stripeContrast: 0.3,
   /** The bay: the room's footprint plus this margin (m) on every side, and the storey height (m). */
   cell: { margin: 0.6, height: 3 },
   /** How many bays the structure reaches out (sideways, down, up) before the fog. */
@@ -88,7 +103,7 @@ export const LATTICE = {
   palette: ['#e4dcc4', '#aea886', '#7c826c', '#25261f', '#76573a', '#d2deef'],
   paletteShare: [0.22, 0.24, 0.22, 0.18, 0.09, 0.05],
   /** How much the light pools (0 even .. 1 a few bright pockets in a lot of dark). */
-  contrast: 1,
+  contrast: 0.5,
   /** In-scattered haze along the view (0 none). */
   hazeGlow: 1,
   /** Share of bays with shelves: blocks stacked out from a wall, stepping into the void. */
@@ -110,7 +125,7 @@ export const LATTICE = {
    */
   homeFps: 30,
   /** Overall brightness of the lattice. */
-  brightness: 1,
+  brightness: 0.75,
   /** Fog distance (m): where the structure has dimmed to about a third. */
   fog: 22,
   /** The seed of the layout: another number is another lattice. */
@@ -186,6 +201,7 @@ const paletteGlsl = (share: readonly number[]) => {
 uniform vec3 uPal[ 6 ];
 uniform vec3 uPalMean;
 uniform float uHotK;
+uniform float uStripeK;
 vec3 latPal( float h ) {
 	if ( h < ${f(cum[0]!)} ) return uPal[ 0 ];
 	if ( h < ${f(cum[1]!)} ) return uPal[ 1 ];
@@ -237,6 +253,7 @@ vec3 latStripes( float v, float u, float seed, float dens, float t, float fine, 
 	vec3 c = latBroad( i0, seed );
 	if ( j0 > i0 ) c = mix( c, latBroad( j0, seed ), clamp( ( b0 - j0 ) / max( f0, 1e-4 ), 0.0, 1.0 ) );
 	c = mix( c, uPalMean, smoothstep( 0.45, 1.0, f0 ) );
+	c = mix( uPalMean, c, uStripeK );
 
 	float x1 = latWarp( v * dens, seed * 1.9 + 3.0 );
 	float f1 = fwidth( x1 );
@@ -248,7 +265,8 @@ vec3 latStripes( float v, float u, float seed, float dens, float t, float fine, 
 	float m1 = latIdLum( x1, f1, seed + 5.0 );
 	float lum1 = ( 0.45 + 0.9 * m1 ) * mix( 0.35 + 0.9 * seg, 0.8, far1 );
 	float hk = latIdHot( x1, f1, seed + 2.0, 0.972 ) * mix( 0.25 + 0.75 * seg, 0.0, far1 );
-	hot = ( latHash( id1 * 5.3 + seed ) > 0.7 ? vec3( 0.78, 0.88, 1.0 ) : vec3( 1.0, 0.92, 0.76 ) ) * hk * uHotK;
+	hot = ( latHash( id1 * 5.3 + seed ) > 0.7 ? vec3( 0.78, 0.88, 1.0 ) : vec3( 1.0, 0.92, 0.76 ) ) * hk * uHotK * uStripeK;
+	lum1 = mix( 0.8, lum1, uStripeK );
 
 	float lum2 = 1.0;
 	float lum3 = 1.0 - 0.7 * 0.35;
@@ -261,6 +279,8 @@ vec3 latStripes( float v, float u, float seed, float dens, float t, float fine, 
 		float f3 = fwidth( x3 );
 		lum3 = 1.0 - 0.7 * mix( latStripe( x3, 0.35, f3 ), 0.35, smoothstep( 0.25, 0.7, f3 ) );
 	}
+	lum2 = mix( 1.0, lum2, uStripeK );
+	lum3 = mix( 1.0 - 0.7 * 0.35, lum3, uStripeK );
 	return c * lum1 * lum2 * lum3;
 }
 `;
@@ -269,6 +289,18 @@ vec3 latStripes( float v, float u, float seed, float dens, float t, float fine, 
 const FOG_GLSL = /* glsl */ `
 uniform float uFogK;
 uniform float uFar;
+uniform vec2 uRise; // y where the lattice starts to come out of the dusk, and over how many metres
+uniform vec4 uRoomBox; // the room's footprint (x0, x1, z0, z1)
+uniform vec3 uDusk;
+// 0 at the wall tops (all dusk) .. 1 well above them (the structure in its own light). By the
+// angle over the walls' rim, not height alone: from inside, whatever is seen just over a wall top
+// (low and near, or far off to the side) is in the dusk, so the walls never end against a
+// pattern; straight up, the shaft comes out of it over uRise.y metres.
+float latRise( vec3 w ) {
+	vec2 o = max( max( vec2( uRoomBox.x - w.x, uRoomBox.z - w.z ), vec2( w.x - uRoomBox.y, w.z - uRoomBox.w ) ), 0.0 );
+	float r = clamp( ( w.y - uRise.x ) * 3.0 / ( length( o ) + 3.0 ) / max( uRise.y, 0.01 ), 0.0, 1.0 );
+	return r * r * ( 3.0 - 2.0 * r );
+}
 float latFog( float d ) {
 	return exp( -pow( d * uFogK, 1.5 ) ) * ( 1.0 - smoothstep( uFar * 0.72, uFar, d ) );
 }
@@ -393,7 +425,7 @@ void main() {
 	float d = distance( vWorld, cameraPosition );
 	float fog = latFog( d );
 	if ( fog < 0.002 ) {
-		outColour = vec4( vHaze, 1.0 );
+		outColour = vec4( mix( uDusk, vHaze, latRise( vWorld ) ), 1.0 );
 		return;
 	}
 	// the corners of every bay fall into shadow: the light pools in the middle of its walls
@@ -419,7 +451,7 @@ void main() {
 	// never glare right behind the room's walls
 	float cap = mix( 7.0, 2.5, smoothstep( 6.0, 3.0, dR ) );
 	lit *= min( 1.0, cap / max( max( lit.r, lit.g ), 1e-3 ) );
-	outColour = vec4( lit * fog + vHaze, 1.0 );
+	outColour = vec4( mix( uDusk, lit * fog + vHaze, latRise( vWorld ) ), 1.0 );
 }
 `;
 
@@ -505,7 +537,7 @@ void main() {
 	}
 	float dR = distance( vWorld, uRoomC );
 	float lamp = mix( 1.0, uWarm, 1.0 / ( 1.0 + dR * dR * 0.012 ) );
-	outColour = vec4( c * vLook.y * ends * lamp * fog * uBright, 1.0 );
+	outColour = vec4( c * vLook.y * ends * lamp * fog * uBright * latRise( vWorld ), 1.0 );
 }
 `;
 
@@ -968,103 +1000,35 @@ export function shellFrom(info: ShellInfo): RoomShell {
 }
 
 const DISSOLVE_VS = 'varying vec3 vDisW;\nvarying vec3 vDisN;\n';
-const dissolveFsPars = (share: readonly number[]) => {
-  const cum: number[] = [];
-  const total = share.reduce((a, b) => a + b, 0) || 1;
-  share.reduce((acc, s) => (cum.push((acc + s) / total), acc + s), 0);
-  return /* glsl */ `
+const DISSOLVE_FS_PARS = /* glsl */ `
 varying vec3 vDisW;
 varying vec3 vDisN;
 uniform vec4 uDisBox;
 uniform vec4 uDisOpen;
 uniform vec2 uDisBand;
-uniform float uDisCut;
-uniform float uDisDens;
-uniform vec3 uDisPal[ 6 ];
-uniform vec3 uDisLight;
-float disHash( float p ) {
-	p = fract( p * 0.1031 );
-	p *= p + 33.33;
-	p *= p + p;
-	return fract( p );
-}
-float disStripe( float x, float duty, float fw ) {
-	float h = max( fw * 0.5, 1e-4 );
-	float a = x - h;
-	float b = x + h;
-	float fa = floor( a ) * duty + min( fract( a ), duty );
-	float fb = floor( b ) * duty + min( fract( b ), duty );
-	return ( fb - fa ) / ( 2.0 * h );
-}
-vec3 disPal( float h ) {
-	if ( h < ${cum[0]!.toFixed(4)} ) return uDisPal[ 0 ];
-	if ( h < ${cum[1]!.toFixed(4)} ) return uDisPal[ 1 ];
-	if ( h < ${cum[2]!.toFixed(4)} ) return uDisPal[ 2 ];
-	if ( h < ${cum[3]!.toFixed(4)} ) return uDisPal[ 3 ];
-	if ( h < ${cum[4]!.toFixed(4)} ) return uDisPal[ 4 ];
-	return uDisPal[ 5 ];
-}
-// how high (0..1 of the band, can exceed 1) the band at stripe id stands
-float disTop( float id, float open ) {
-	float g = disHash( floor( id / 20.0 ) * 3.7 + 1.0 );
-	float f = disHash( id * 1.37 + 5.0 );
-	float t = 0.55 * g + 0.45 * f;
-	t = 0.3 + t * t * 1.5;
-	return mix( 3.0, t, open );
-}
+uniform vec3 uDisDusk;
 `;
-};
 const DISSOLVE_FS_MAIN = /* glsl */ `
-float disAlpha = 1.0;
-float disMix = 0.0;
-vec3 disCol = vec3( 0.0 );
+float disK = 0.0;
 {
-	// derivatives first, outside any branch
-	float bandH = max( uDisBand.y - uDisBand.x, 0.05 );
-	float t = ( vDisW.y - uDisBand.x ) / bandH;
 	// which wall: by the face's own direction (corners and wall tops by the nearest side)
 	vec3 an = abs( vDisN );
 	vec2 mid = vec2( uDisBox.x + uDisBox.y, uDisBox.z + uDisBox.w ) * 0.5;
 	vec2 rel = ( vDisW.xz - mid ) / max( vec2( uDisBox.y - uDisBox.x, uDisBox.w - uDisBox.z ), vec2( 0.01 ) );
 	bool sideX = an.x > an.z + 0.01 || ( an.y > max( an.x, an.z ) && abs( rel.x ) > abs( rel.y ) );
 	float open = sideX ? ( rel.x < 0.0 ? uDisOpen.z : uDisOpen.w ) : ( rel.y < 0.0 ? uDisOpen.y : uDisOpen.x );
-	// bands across the wall, of varied widths (the lattice's barcode, finer): each rises to its
-	// own height, keeps most of its width, and takes on the lattice's colours as it goes
-	float x0 = ( sideX ? vDisW.z : vDisW.x ) * uDisDens;
-	float x = x0 + 0.35 * sin( 0.83 * x0 ) + 0.2 * sin( 2.1 * x0 );
-	float fw = max( fwidth( x ), 1e-4 );
-	float ft = max( fwidth( t ), 1e-4 );
-	if ( t > 0.0 && open > 0.001 ) {
-		float id = floor( x );
-		float life = disTop( id, open );
-		float q = t / life;
-		// each band keeps its own width all the way up, cut straight across at its top
-		float duty = mix( 1.0, 0.55 + 0.4 * disHash( id * 3.3 + 2.0 ), smoothstep( 0.0, 0.2, t ) );
-		// box-filtered centred stripe of this width (the neighbours' widths are close enough)
-		float stripe = disStripe( x - 0.5 + duty * 0.5, duty, fw );
-		float alive = clamp( ( 1.0 - q ) * life / ft + 0.5, 0.0, 1.0 );
-		// each strand thins out toward its top: it fades into the structure instead of ending square
-		float cov = stripe * alive * ( 1.0 - 0.85 * smoothstep( 0.35, 1.0, q ) );
-		// far away: the average share still standing
-		float share = clamp( 1.0 - open * smoothstep( 0.0, 1.2, t ) * 0.7, 0.0, 1.0 );
-		float detail = 1.0 - smoothstep( 0.45, 1.0, fw );
-		disAlpha = mix( share, cov, detail );
-		float h2 = disHash( id * 0.613 + 11.0 );
-		disCol = disPal( disHash( id * 1.731 ) ) * ( 0.3 + 0.9 * h2 );
-		if ( disHash( id * 2.39 + 3.0 ) > 0.95 ) disCol = vec3( 1.0, 0.92, 0.78 ) * 2.5;
-		disCol = mix( disCol, uDisPal[ 0 ] * 0.6, 1.0 - detail );
-		disMix = smoothstep( 0.0, 0.75, q ) * open;
-		if ( disAlpha < uDisCut ) discard;
-	}
+	// a soft falloff over the band: the room's light gives out toward the top of the walls, and
+	// they end in the same dusk the lattice rises out of (no cut, no pattern: one smooth ramp)
+	float t = clamp( ( vDisW.y - uDisBand.x ) / max( uDisBand.y - uDisBand.x, 0.05 ), 0.0, 1.0 );
+	disK = open * t * t * ( 3.0 - 2.0 * t ) * mix( 0.85, 1.0, t );
 }
 `;
 
 /**
- * After prepareRoom: the wall material (found by its tag) gets the dissolve. World space, so the
- * bands are continuous round corners and across merged parts. MSAA tiers resolve the band edges
- * by alpha to coverage; without MSAA the cut is a plain discard at half coverage.
+ * After prepareRoom: the wall material (found by its tag) gets the falloff. World space, so it is
+ * continuous round corners and across merged parts. Opaque: nothing is cut or discarded.
  */
-export function dissolveWalls(root: Object3D, shell: RoomShell, uniforms: DissolveUniforms, share: readonly number[] = LATTICE.paletteShare): Material[] {
+export function dissolveWalls(root: Object3D, shell: RoomShell, uniforms: DissolveUniforms): Material[] {
   const found = new Set<Material>();
   root.traverse((o) => {
     const mesh = o as Mesh;
@@ -1072,9 +1036,7 @@ export function dissolveWalls(root: Object3D, shell: RoomShell, uniforms: Dissol
     for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) if (m.userData?.[SHELL_TAG] === 'walls') found.add(m);
   });
   uniforms.uDisBox.value.set(shell.x0, shell.x1, shell.z0, shell.z1);
-  const pars = dissolveFsPars(share);
   for (const m of found) {
-    m.alphaToCoverage = true;
     addShaderPatch(m, {
       key: 'dissolve',
       apply(shader) {
@@ -1082,11 +1044,9 @@ export function dissolveWalls(root: Object3D, shell: RoomShell, uniforms: Dissol
         let vs = injectAfter(shader.vertexShader, '#include <common>', DISSOLVE_VS, 'dissolve');
         vs = injectAfter(vs, '#include <project_vertex>', 'vDisW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;\nvDisN = normalize( mat3( modelMatrix ) * objectNormal );', 'dissolve');
         shader.vertexShader = vs;
-        let fs = injectAfter(shader.fragmentShader, '#include <common>', pars, 'dissolve');
+        let fs = injectAfter(shader.fragmentShader, '#include <common>', DISSOLVE_FS_PARS, 'dissolve');
         fs = injectAfter(fs, '#include <clipping_planes_fragment>', DISSOLVE_FS_MAIN, 'dissolve');
-        fs = injectAfter(fs, '#include <alphatest_fragment>', 'diffuseColor.a *= disAlpha;', 'dissolve');
-        // the bands' upper reaches are the lattice's own: its colours, in its light
-        fs = injectBefore(fs, '#include <opaque_fragment>', 'outgoingLight = mix( outgoingLight, disCol * uDisLight, disMix );', 'dissolve');
+        fs = injectBefore(fs, '#include <opaque_fragment>', 'outgoingLight = mix( outgoingLight, uDisDusk, disK );', 'dissolve');
         shader.fragmentShader = fs;
       },
     });
@@ -1098,10 +1058,8 @@ export interface DissolveUniforms {
   uDisBox: { value: Vector4 };
   uDisOpen: { value: Vector4 };
   uDisBand: { value: Vector2 };
-  uDisCut: { value: number };
-  uDisDens: { value: number };
-  uDisPal: { value: Vector3[] };
-  uDisLight: { value: Vector3 };
+  /** The dusk at the top of the walls (linear HDR): the colour the lattice rises out of. */
+  uDisDusk: { value: Vector3 };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1147,6 +1105,9 @@ export interface LatticeConfig {
   ceilingOpen: boolean;
   dissolveStart: number;
   walls: { window: number; door: number; left: number; right: number };
+  rise: { start: number; length: number };
+  dusk: string;
+  stripeContrast: number;
   cell: { margin: number; height: number };
   reach: { side: number; down: number; up: number };
   density: number;
@@ -1169,7 +1130,7 @@ export interface LatticeConfig {
   seed: number;
 }
 
-const copyConfig = (c: LatticeConfig): LatticeConfig => ({ ...c, walls: { ...c.walls }, cell: { ...c.cell }, reach: { ...c.reach }, palette: [...c.palette], paletteShare: [...c.paletteShare] });
+const copyConfig = (c: LatticeConfig): LatticeConfig => ({ ...c, walls: { ...c.walls }, rise: { ...c.rise }, cell: { ...c.cell }, reach: { ...c.reach }, palette: [...c.palette], paletteShare: [...c.paletteShare] });
 
 /** `?lattice=0` turns it off (comparison flag); `?lattice=<seed>` picks another layout. */
 export function latticeConfigFromUrl(search: string, base: LatticeConfig = LATTICE): LatticeConfig {
@@ -1201,6 +1162,10 @@ function latticeUniforms(cfg: LatticeConfig, s: RoomShell, pal: Vector3[], mean:
     uPal: { value: pal },
     uPalMean: { value: mean },
     uHotK: { value: HOT_K },
+    uStripeK: { value: Math.max(0, Math.min(1, cfg.stripeContrast)) },
+    uRise: { value: new Vector2(s.top + cfg.rise.start, cfg.rise.length) },
+    uRoomBox: { value: new Vector4(s.x0, s.x1, s.z0, s.z1) },
+    uDusk: { value: new Vector3() },
     uRoomC: { value: new Vector3((s.x0 + s.x1) / 2, s.top * 0.75, (s.z0 + s.z1) / 2) },
     uOrigin: { value: new Vector3(...grid.origin) },
     uPitch: { value: new Vector3(...grid.pitch) },
@@ -1219,6 +1184,7 @@ export class Lattice {
   private readonly glow: Mesh;
   private readonly uniforms: ReturnType<typeof latticeUniforms>;
   private readonly glowKeep = { value: 1 };
+  private readonly duskBase = new Vector3();
   private time = 0;
   private level: LatticeLevel = 2;
   private readonly reducedMotion: boolean;
@@ -1255,14 +1221,15 @@ export class Lattice {
       // x: window wall (z1), y: door wall (z0), z: left (x0), w: right (x1)
       uDisOpen: { value: new Vector4(w.window, w.door, w.left, w.right) },
       uDisBand: { value: new Vector2(cfg.dissolveStart, s.top) },
-      uDisCut: { value: 0.5 },
-      uDisDens: { value: cfg.stripes * 3 },
-      uDisPal: { value: pal },
-      uDisLight: { value: new Vector3() },
+      uDisDusk: { value: new Vector3() },
     };
+    const dusk = new Color(cfg.dusk);
+    this.duskBase.set(dusk.r, dusk.g, dusk.b);
 
     const data = buildLattice(s, cfg);
     this.uniforms = latticeUniforms(cfg, s, pal, mean, data);
+    // one colour for both: the walls end in exactly the dark the lattice rises out of
+    this.uniforms.uDusk.value = this.dissolve.uDisDusk.value;
     const mk = (geo: BoxGeometry | PlaneGeometry, d: InstanceData) => {
       const g = new InstancedBufferGeometry();
       g.index = geo.index;
@@ -1365,11 +1332,6 @@ export class Lattice {
     this.glow.visible = l.haze > 0 && this.config.haze > 0;
   }
 
-  /** MSAA on the scene target: the wall bands resolve by alpha to coverage, else a hard cut. */
-  setSamples(samples: number): void {
-    this.dissolve.uDisCut.value = samples > 0 ? 0.02 : 0.5;
-  }
-
   /**
    * Per frame. `lampOn` 0..1 (the lamp's light-map mix): the warm spill from the room follows it.
    * `heightPx` is the drawing buffer's height in device pixels.
@@ -1380,10 +1342,8 @@ export class Lattice {
     u.uTime.value = this.time;
     u.uPx.value = (2 * Math.tan((camera.fov * Math.PI) / 360)) / Math.max(1, heightPx);
     u.uWarm.value = 0.3 + 0.7 * lampOn;
-    // the wall bands' light: the lattice's own just above the walls (spill about 0.9 there)
-    const spill = 0.9;
-    const L = this.config.brightness * 0.9 * (LIGHT.base + LIGHT.near * spill * (1 - spill + spill * u.uWarm.value));
-    this.dissolve.uDisLight.value.set(1, 1 - 0.26 * 0.6 * spill, 1 - 0.52 * 0.6 * spill).multiplyScalar(L);
+    // the dusk at the wall tops follows the lamp: dimmer with it off
+    this.dissolve.uDisDusk.value.copy(this.duskBase).multiplyScalar(0.45 + 0.55 * lampOn);
     this.pollQuery();
   }
 

@@ -1,257 +1,457 @@
 "use client";
 
-import gsap from "gsap";
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
-import { projects, shelveProjects, type Project } from "@/lib/projects";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import type { RoomCore } from "@/lib/room/engine/core";
-import { manifest, type ManifestEntry } from "@/lib/room/manifest";
-import { ABOUT, CONTACT, OWNER, projectUrl } from "@/lib/room/site";
-import Echo from "./Echo";
+import type { ReadFace, ReadState, Reading } from "@/lib/room/engine/reading";
+import type { Block, ReadDoc } from "@/lib/room/reading/content";
+import { INK, PAGE_H, fontFamily, type Page, type Run } from "@/lib/room/reading/layout";
+import "./reader.css";
 
 /*
-  The sheet: a printed page that lies over the room when an object is chosen (port of the Vite
-  build's ui/panel.ts). Project objects read from lib/projects.ts; the framed photo is About; the
-  envelope is Contact; everything else shows its short note. Back (and Escape) steps out to where
-  the visitor was standing.
+  Reading in the room (the overlay half of engine/reading.ts). Nothing opens over the room: a book
+  opens with the project on its pages, the CV is on the clipboard, a screen shows its own words,
+  anything else stands a card beside itself. While a page moves it is a texture; at rest this
+  component lays the same lines (one layout, reading/layout.ts) over it as real DOM text, mapped
+  onto the page's projected corners with a matrix3d. So the type is as sharp as the screen, and
+  the links in it are real links.
+
+  Also here: page turns (click a page's outer edge, the arrow keys, a swipe), the whole text for
+  assistive technology (visually hidden), and on a narrow screen, where type set on the object
+  would be too small, a plain sheet along the bottom with the same text.
 */
 
-const shelved = shelveProjects(projects);
+const KEY_NEXT = new Set(["ArrowRight", "PageDown"]);
+const KEY_PREV = new Set(["ArrowLeft", "PageUp"]);
 
-function Foot({ link, onBack }: { link?: { label: string; href: string }; onBack: () => void }) {
+/** matrix3d that takes a w x h box onto the quad tl, tr, br, bl (screen pixels). */
+function quadMatrix(w: number, h: number, q: [number, number][]): string | null {
+  const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = q as [[number, number], [number, number], [number, number], [number, number]];
+  const dx1 = x1 - x2;
+  const dx2 = x3 - x2;
+  const dx3 = x0 - x1 + x2 - x3;
+  const dy1 = y1 - y2;
+  const dy2 = y3 - y2;
+  const dy3 = y0 - y1 + y2 - y3;
+  let a: number, b: number, d: number, e: number, g: number, hh: number;
+  if (Math.abs(dx3) < 1e-9 && Math.abs(dy3) < 1e-9) {
+    a = x1 - x0;
+    b = x2 - x1;
+    d = y1 - y0;
+    e = y2 - y1;
+    g = 0;
+    hh = 0;
+  } else {
+    const det = dx1 * dy2 - dx2 * dy1;
+    if (Math.abs(det) < 1e-9) return null;
+    g = (dx3 * dy2 - dx2 * dy3) / det;
+    hh = (dx1 * dy3 - dx3 * dy1) / det;
+    a = x1 - x0 + g * x1;
+    b = x3 - x0 + hh * x3;
+    d = y1 - y0 + g * y1;
+    e = y3 - y0 + hh * y3;
+  }
+  a /= w;
+  d /= w;
+  g /= w;
+  b /= h;
+  e /= h;
+  hh /= h;
+  const v = [a, d, 0, g, b, e, 0, hh, 0, 0, 1, 0, x0, y0, 0, 1];
+  if (!v.every(Number.isFinite)) return null;
+  return `matrix3d(${v.map((n) => +n.toFixed(8)).join(",")})`;
+}
+
+const u = (n: number) => `calc(${+n.toFixed(2)} * var(--u))`;
+
+function RunText({ r }: { r: Run }) {
+  const style: CSSProperties = {
+    left: u(r.x),
+    top: u(r.top),
+    height: u(r.lh),
+    lineHeight: u(r.lh),
+    fontSize: u(r.size),
+    fontFamily: fontFamily(r.font),
+    fontStyle: r.font === "serifItalic" ? "italic" : undefined,
+    fontWeight: r.font === "serifMedium" || r.font === "sans" ? 500 : 400,
+    color: `var(--ink-${r.ink})`,
+  };
+  if (!r.href) {
+    return (
+      <span className="reader-run" style={style} aria-hidden="true">
+        {r.text}
+      </span>
+    );
+  }
+  const cls = "reader-run reader-link";
+  return r.href.startsWith("/") ? (
+    <Link className={cls} style={style} href={r.href}>
+      {r.text}
+    </Link>
+  ) : (
+    <a className={cls} style={style} href={r.href} {...(r.href.startsWith("mailto:") ? {} : { target: "_blank", rel: "noopener" })}>
+      {r.text}
+    </a>
+  );
+}
+
+function PageInk({ page, ox }: { page: Page; ox: number }) {
   return (
-    <div className="sheet-foot">
-      {link ? (
-        link.href.startsWith("/") ? (
-          <Link href={link.href}>{link.label}</Link>
+    <>
+      {page.boxes.map((b, i) =>
+        b.kind === "image" && b.src ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img key={i} className="reader-img" src={b.src} alt="" aria-hidden="true" draggable={false} style={{ left: u(b.x + ox), top: u(b.y), width: u(b.w), height: u(b.h) }} />
         ) : (
-          <a href={link.href} target="_blank" rel="noopener">
-            {link.label}
-          </a>
-        )
-      ) : (
-        <span />
+          <i key={i} className="reader-redact" aria-hidden="true" style={{ left: u(b.x + ox), top: u(b.y), width: u(b.w), height: u(b.h) }} />
+        ),
       )}
-      <button type="button" onClick={onBack}>
-        Back · Esc
-      </button>
+      {page.runs.map((r, i) => (
+        <RunText key={i} r={ox ? { ...r, x: r.x + ox } : r} />
+      ))}
+    </>
+  );
+}
+
+/** The whole document as plain HTML: read aloud, and the narrow screen's sheet. */
+function DocText({ doc, tabbable }: { doc: ReadDoc; tabbable: boolean }) {
+  const tab = tabbable ? undefined : -1;
+  const out: ReactNode[] = [];
+  doc.blocks.forEach((b: Block, i) => {
+    switch (b.t) {
+      case "title":
+        out.push(
+          <h2 key={i} className="reader-doc-title">
+            {b.text}
+          </h2>,
+        );
+        break;
+      case "line":
+        out.push(
+          <p key={i} className="reader-doc-line">
+            {b.text}
+          </p>,
+        );
+        break;
+      case "para":
+        out.push(
+          <p key={i} className={b.lead ? "reader-doc-lead" : undefined}>
+            {b.text}
+          </p>,
+        );
+        break;
+      case "bullets":
+        out.push(
+          <ul key={i}>
+            {b.items.map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ul>,
+        );
+        break;
+      case "image":
+        // eslint-disable-next-line @next/next/no-img-element
+        out.push(<img key={i} src={b.src} alt={b.alt} width={b.w} height={b.h} loading="lazy" />);
+        break;
+      case "links":
+        out.push(
+          <ul key={i} className="reader-doc-links">
+            {b.items.map((l) => (
+              <li key={l.href}>
+                <a href={l.href} tabIndex={tab} {...(l.href.startsWith("mailto:") ? {} : { target: "_blank", rel: "noopener" })}>
+                  {l.label}: {l.value}
+                </a>
+              </li>
+            ))}
+          </ul>,
+        );
+        break;
+      case "redact":
+        out.push(
+          <p key={i} className="reader-doc-redact">
+            The rest is redacted.
+          </p>,
+        );
+        break;
+      case "break":
+        break;
+    }
+  });
+  return (
+    <>
+      {out}
+      {doc.link && (
+        <p className="reader-doc-more">
+          <Link href={doc.link.href} tabIndex={tab}>
+            {doc.link.label} →
+          </Link>
+        </p>
+      )}
+    </>
+  );
+}
+
+interface FaceProps {
+  face: Pick<ReadFace, "key" | "pages" | "w" | "cols" | "theme">;
+  view: number;
+  edge: "prev" | "next" | "both" | null;
+  canPrev: boolean;
+  canNext: boolean;
+  onTurn: (dir: 1 | -1) => void;
+  close: ReactNode;
+  register: (key: string, el: HTMLDivElement | null) => void;
+}
+
+function Face({ face, view, edge, canPrev, canNext, onTurn, close, register }: FaceProps) {
+  const colW = face.w / face.cols;
+  const ink = INK[face.theme];
+  return (
+    <div
+      ref={(el) => register(face.key, el)}
+      className="reader-face"
+      data-key={face.key}
+      data-view={view}
+      data-theme={face.theme}
+      style={
+        {
+          "--w": face.w,
+          "--ink-ink": ink.ink,
+          "--ink-soft": ink.soft,
+          "--ink-accent": ink.accent,
+          "--ink-faint": ink.faint,
+        } as CSSProperties
+      }
+    >
+      {face.pages.map((p, i) => (
+        <PageInk key={`${view}-${i}`} page={p} ox={i * colW} />
+      ))}
+      {(edge === "prev" || edge === "both") && canPrev && (
+        <button type="button" className="reader-edge reader-edge-prev" aria-label="Previous page" onClick={() => onTurn(-1)}>
+          <span aria-hidden="true">‹</span>
+        </button>
+      )}
+      {(edge === "next" || edge === "both") && canNext && (
+        <button type="button" className="reader-edge reader-edge-next" aria-label="Next page" onClick={() => onTurn(1)}>
+          <span aria-hidden="true">›</span>
+        </button>
+      )}
+      {close}
     </div>
   );
 }
 
-const Title = ({ text }: { text: string }) => <Echo as="h2" className="sheet-title" text={text} id="sheet-title" tabIndex={-1} />;
-
-const Meta = ({ left, right }: { left: string; right: string }) => (
-  <p className="sheet-meta">
-    <span>{left}</span>
-    <span>{right}</span>
-  </p>
-);
-
-function ProjectSheet({ p, onBack }: { p: Project; onBack: () => void }) {
-  const s = shelved.find((x) => x.project.slug === p.slug);
-  if (p.classified) {
-    return (
-      <>
-        <div className="sheet-scroll">
-          <span className="sheet-no" aria-hidden="true">{s?.number ?? ""}</span>
-          <Title text={p.title} />
-          <Meta left={p.context} right={p.dates} />
-          <p className="sheet-summary">{p.summary}</p>
-          <div className="sheet-redact" aria-hidden="true">
-            {[100, 92, 97, 64, 0, 100, 88, 41].map((w, i) => (
-              <i key={i} style={{ width: `${w}%`, visibility: w ? undefined : "hidden" }} />
-            ))}
-          </div>
-        </div>
-        <Foot onBack={onBack} />
-      </>
-    );
-  }
-  return (
-    <>
-      <div className="sheet-scroll">
-        <span className="sheet-no" aria-hidden="true">{s?.number ?? ""}</span>
-        <Title text={p.title} />
-        <Meta left={p.context} right={p.dates} />
-        {p.award && <p className="sheet-award">{p.award}</p>}
-        <p className="sheet-summary">{p.summary}</p>
-        {p.bullets.length > 0 && (
-          <ul className="sheet-rows">
-            {p.bullets.map((b) => (
-              <li key={b}>
-                <span>{b}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-        {p.tags.length > 0 && <p className="sheet-tags">{p.tags.join("  /  ")}</p>}
-      </div>
-      <Foot link={{ label: "The full page", href: projectUrl(p.slug) }} onBack={onBack} />
-    </>
-  );
-}
-
-function AboutSheet({ onBack }: { onBack: () => void }) {
-  return (
-    <>
-      <div className="sheet-scroll">
-        <Title text={OWNER} />
-        <Meta left="Biomedical engineer" right="Hyderabad" />
-        <p className="sheet-summary">{ABOUT.lead}</p>
-        <p className="sheet-summary">{ABOUT.definition}</p>
-        <dl className="sheet-facts">
-          {ABOUT.facts.map(([k, v]) => (
-            <div key={k}>
-              <dt>{k}</dt>
-              <dd>{v}</dd>
-            </div>
-          ))}
-        </dl>
-      </div>
-      <Foot onBack={onBack} />
-    </>
-  );
-}
-
-function ContactSheet({ onBack }: { onBack: () => void }) {
-  return (
-    <>
-      <div className="sheet-scroll">
-        <Title text="Write to me" />
-        <Meta left="Contact" right="Open to opportunities" />
-        <ul className="sheet-links">
-          {CONTACT.map((c) => (
-            <li key={c.label}>
-              <a href={c.href} {...(c.href.startsWith("mailto:") ? {} : { target: "_blank", rel: "noopener" })}>
-                {c.label}
-                <span>{c.value}</span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      </div>
-      <Foot onBack={onBack} />
-    </>
-  );
-}
-
-function NoteSheet({ entry, onBack }: { entry: ManifestEntry; onBack: () => void }) {
-  const note = entry.note ?? { title: entry.label, body: [] };
-  return (
-    <>
-      <div className="sheet-scroll">
-        <Title text={note.title} />
-        <Meta left={entry.label} right={entry.zone} />
-        {note.body.map((line) => (
-          <p key={line} className="sheet-summary">
-            {line}
-          </p>
-        ))}
-      </div>
-      <Foot link={note.link} onBack={onBack} />
-    </>
-  );
-}
-
-function contentFor(propId: string, onBack: () => void): ReactNode {
-  const entry = manifest[propId]!;
-  const project = entry.projectSlug ? projects.find((p) => p.slug === entry.projectSlug) : undefined;
-  if (project) return <ProjectSheet p={project} onBack={onBack} />;
-  if (entry.kind === "contact") return <ContactSheet onBack={onBack} />;
-  if (entry.note) return <NoteSheet entry={entry} onBack={onBack} />;
-  return <AboutSheet onBack={onBack} />;
-}
-
 export default function Sheet({ core, hostRef }: { core: RoomCore; hostRef: RefObject<HTMLDivElement | null> }) {
-  /** What is shown, and a counter so re-opening animates again. */
-  const [shown, setShown] = useState<{ propId: string; n: number; wasOpen: boolean } | null>(null);
-  const [closing, setClosing] = useState(false);
-  const sheet = useRef<HTMLElement>(null);
+  const [reading, setReading] = useState<Reading | null>(core.reading);
+  const [st, setSt] = useState<ReadState | null>(null);
+  const faceEls = useRef(new Map<string, HTMLDivElement>());
+  const rootRef = useRef<HTMLDivElement>(null);
   const lastFocus = useRef<Element | null>(null);
-  const reduced = core.reducedMotion;
-  const onBack = () => void core.back();
-  const isOpen = useRef(false);
-  useEffect(() => {
-    isOpen.current = !!shown && !closing;
-  }, [shown, closing]);
+  const shown = useRef<number>(-1);
 
+  // the reading controller exists once the room has loaded
   useEffect(() => {
-    let n = 0;
-    const show = (propId: string) => {
-      const entry = manifest[propId];
-      if (!entry || entry.kind === "toy" || entry.kind === "none") return;
-      if (entry.sheet === false) {
-        hide();
-        return;
-      }
-      n += 1;
-      const wasOpen = isOpen.current;
-      if (!wasOpen) lastFocus.current = document.activeElement;
-      isOpen.current = true;
-      setClosing(false);
-      setShown({ propId, n, wasOpen });
-    };
-    const hide = () => {
-      if (!isOpen.current) return;
-      isOpen.current = false;
-      setClosing(true);
-    };
-    // a book's sheet opens from the frame loop (when the book lands): defer the React update
-    const later = (fn: () => void) => window.setTimeout(fn, 0);
-    const offs = [
-      core.events.on("select", (id) => later(() => show(id))),
-      core.events.on("home", () => later(hide)),
-      core.events.on("close", () => later(hide)),
-    ];
-    return () => offs.forEach((off) => off());
+    const pick = () => setReading(core.reading);
+    pick();
+    const off = core.events.on("ready", () => window.setTimeout(pick, 0));
+    return off;
   }, [core]);
 
-  // open: animate in, focus the title, mark the host (the foot and the hint move aside)
-  useLayoutEffect(() => {
-    const el = sheet.current;
-    const host = hostRef.current;
-    if (!el || !shown || closing) return;
-    if (host) host.dataset.sheet = "1";
-    gsap.killTweensOf(el);
-    if (!reduced) {
-      const was = shown.wasOpen;
-      gsap.fromTo(
-        el,
-        { x: was ? 14 : 48, opacity: was ? 0.6 : 0, rotate: was ? 0 : 0.6 },
-        { x: 0, opacity: 1, rotate: 0, duration: was ? 0.35 : 0.7, ease: "power3.out", delay: was ? 0 : 0.25 },
-      );
-      gsap.from(el.querySelectorAll(".sheet-scroll > *"), { y: 14, opacity: 0, duration: 0.6, ease: "power3.out", stagger: 0.045, delay: was ? 0.05 : 0.4 });
-    }
-    el.querySelector<HTMLElement>("#sheet-title")?.focus({ preventScroll: true });
-  }, [shown, closing, reduced, hostRef]);
-
-  // close: animate out, then unmount; focus goes back where it came from
   useEffect(() => {
-    const el = sheet.current;
+    if (!reading) return;
+    // changes arrive from inside the frame loop: React hears of them a tick later
+    let timer = 0;
+    const off = reading.subscribe(() => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setSt(reading.state()), 0);
+    });
+    timer = window.setTimeout(() => setSt(reading.state()), 0);
+    return () => {
+      off();
+      window.clearTimeout(timer);
+    };
+  }, [reading]);
+
+  const open = !!st?.propId && !!st.doc;
+  // what assistive technology hears: what opened, and which page it is on
+  const said = st?.doc ? (st.views > 1 ? `${st.doc.title}. Page ${st.view + 1} of ${st.views}.` : st.doc.title) : "";
+  const narrow = !!st?.narrow;
+  const propId = st?.propId ?? null;
+
+  // per drawn frame: each face's text onto its page's corners (transform only; no layout reads)
+  useEffect(() => {
+    if (!reading) return;
+    const place = () => {
+      const faces = reading.faces();
+      const want = reading.state().view;
+      let showing = faces.length > 0 && !reading.state().narrow;
+      const els = faceEls.current;
+      for (const el of els.values()) {
+        const f = faces.find((x) => x.key === el.dataset.key);
+        if (!f || Number(el.dataset.view) !== want) {
+          showing = false;
+          break;
+        }
+      }
+      for (const [key, el] of els) {
+        const f = faces.find((x) => x.key === key);
+        if (!showing || !f) {
+          if (el.dataset.on !== "0") el.dataset.on = "0";
+          continue;
+        }
+        const [tl, tr, br, bl] = f.corners as [[number, number], [number, number], [number, number], [number, number]];
+        // units to CSS pixels at about the size it is drawn: the text rasterises near scale 1
+        const hPx = (Math.hypot(bl[0] - tl[0], bl[1] - tl[1]) + Math.hypot(br[0] - tr[0], br[1] - tr[1])) / 2;
+        const unit = Math.max(0.05, hPx / PAGE_H);
+        const prev = Number(el.dataset.u ?? 0);
+        if (Math.abs(prev - unit) / unit > 0.04) {
+          el.dataset.u = String(unit);
+          el.style.setProperty("--u", `${unit}px`);
+        }
+        const k = Number(el.dataset.u);
+        const m = quadMatrix(f.w * k, PAGE_H * k, f.corners);
+        if (!m) {
+          el.dataset.on = "0";
+          continue;
+        }
+        el.style.transform = m;
+        if (el.dataset.on !== "1") el.dataset.on = "1";
+      }
+      const v = showing ? want : -1;
+      if (v !== shown.current) {
+        shown.current = v;
+        reading.setOverlay(v);
+      }
+    };
+    const off = core.onFrame(place);
+    return () => {
+      off();
+      shown.current = -1;
+      reading.setOverlay(-1);
+    };
+  }, [core, reading]);
+
+  // keys: turn pages; the arrows are not for walking while a page is open
+  useEffect(() => {
+    if (!reading || !open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const t = e.target;
+      if (t instanceof Element && t.closest("input, textarea, select, [contenteditable]")) return;
+      if (KEY_NEXT.has(e.key) || KEY_PREV.has(e.key)) {
+        e.preventDefault();
+        e.stopPropagation();
+        reading.turn(KEY_NEXT.has(e.key) ? 1 : -1);
+      }
+    };
+    window.addEventListener("keydown", onKey, { capture: true });
+    return () => window.removeEventListener("keydown", onKey, { capture: true });
+  }, [reading, open]);
+
+  // focus: into the reading on open (keys stop walking), back where it was on close
+  useEffect(() => {
     const host = hostRef.current;
-    if (!closing || !el) return;
+    if (propId) {
+      if (!lastFocus.current) lastFocus.current = document.activeElement;
+      rootRef.current?.focus({ preventScroll: true });
+      if (host && narrow) host.dataset.sheet = "1";
+      return;
+    }
     if (host) delete host.dataset.sheet;
-    const active = document.activeElement;
-    const adrift = !active || active === document.body || el.contains(active);
     const back = lastFocus.current;
     lastFocus.current = null;
+    const active = document.activeElement;
+    const adrift = !active || active === document.body || !!rootRef.current?.contains(active);
     if (adrift && back instanceof HTMLElement && back.isConnected) back.focus({ preventScroll: true });
     else if (adrift) host?.focus({ preventScroll: true });
-    gsap.killTweensOf(el);
-    const done = () => {
-      setShown(null);
-      setClosing(false);
-    };
-    if (reduced) done();
-    else gsap.to(el, { x: 36, opacity: 0, duration: 0.3, ease: "power2.in", onComplete: done });
-  }, [closing, reduced, hostRef]);
+  }, [propId, narrow, hostRef]);
 
-  if (!shown) return null;
+  // a swipe across the pages turns them
+  const swipe = useRef<{ x: number; y: number; id: number } | null>(null);
+
+  if (!reading || !st || !open) {
+    return (
+      <div className="reader-live" aria-live="polite">
+        {said}
+      </div>
+    );
+  }
+  const doc = st.doc!;
+  const onTurn = (dir: 1 | -1) => reading.turn(dir);
+  const onBack = () => void core.back();
+  const canPrev = st.view > 0;
+  const canNext = st.view < st.views - 1;
+  const register = (key: string, el: HTMLDivElement | null) => {
+    if (el) faceEls.current.set(key, el);
+    else faceEls.current.delete(key);
+  };
+
+  const close = (
+    <button type="button" className="reader-close" onClick={onBack}>
+      Close <kbd>Esc</kbd>
+    </button>
+  );
+
+  // the faces of this view, rendered ahead so they are ready the frame the page comes to rest
+  const plan = reading.facesPlan();
   return (
-    <aside ref={sheet} key={shown.propId} className="sheet" role="dialog" aria-modal="false" aria-labelledby="sheet-title" data-prop={shown.propId}>
-      <div className="sheet-frame" aria-hidden="true" />
-      {contentFor(shown.propId, onBack)}
-    </aside>
+    <div
+      ref={rootRef}
+      className="reader"
+      role="dialog"
+      aria-modal="false"
+      aria-label={doc.title}
+      data-narrow={narrow ? "1" : "0"}
+      data-prop={st.propId ?? undefined}
+      tabIndex={-1}
+      onPointerDown={(e) => {
+        swipe.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
+      }}
+      onPointerUp={(e) => {
+        const s = swipe.current;
+        swipe.current = null;
+        if (!s || s.id !== e.pointerId) return;
+        const dx = e.clientX - s.x;
+        if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(e.clientY - s.y) * 1.4) reading.turn(dx < 0 ? 1 : -1);
+      }}
+    >
+      {!narrow && (
+        <div className="reader-faces">
+          {plan.map((f, i) => (
+            <Face
+              key={f.key}
+              face={f}
+              view={st.view}
+              edge={st.kind === "book" ? (f.key === "left" ? "prev" : "next") : "both"}
+              canPrev={canPrev}
+              canNext={canNext}
+              onTurn={onTurn}
+              close={i === plan.length - 1 ? close : null}
+              register={register}
+            />
+          ))}
+        </div>
+      )}
+      <article className="reader-doc" data-theme={st.kind === "screen" ? "screen" : "paper"}>
+        {narrow && (
+          <div className="reader-doc-bar">
+            {st.views > 1 && (
+              <span className="reader-doc-turn">
+                <button type="button" onClick={() => onTurn(-1)} disabled={!canPrev} aria-label="Previous page on the object">
+                  ‹
+                </button>
+                <button type="button" onClick={() => onTurn(1)} disabled={!canNext} aria-label="Next page on the object">
+                  ›
+                </button>
+              </span>
+            )}
+            {close}
+          </div>
+        )}
+        <DocText doc={doc} tabbable={narrow} />
+      </article>
+      <div className="reader-live" aria-live="polite">
+        {said}
+      </div>
+    </div>
   );
 }

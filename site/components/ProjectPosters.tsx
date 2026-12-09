@@ -2,6 +2,7 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { Renderer, Camera, Transform, Plane, Program, Mesh, Texture, type OGLRenderingContext } from "ogl";
 import type { Shelved } from "@/lib/projects";
+import { DISPLAY_FAMILY, UI_FAMILY } from "@/lib/fonts";
 
 /* Adapted from React Bits <FlyingPosters /> — posters are generated
    typographic paper cards (no photos), drawn on 2D canvases and used
@@ -135,8 +136,8 @@ function drawPoster(entry: Shelved): HTMLCanvasElement {
   canvas.height = POSTER_H;
   const ctx = canvas.getContext("2d")!;
   const ink = posterInks[binding % posterInks.length];
-  const serif = "'EB Garamond', Georgia, serif";
-  const sans = "'Inter', Helvetica, sans-serif";
+  const serif = DISPLAY_FAMILY;
+  const sans = UI_FAMILY;
 
   // Paper
   ctx.fillStyle = "#F3EBD8";
@@ -179,12 +180,12 @@ function drawPoster(entry: Shelved): HTMLCanvasElement {
   ctx.fillStyle = ink.foil;
   // A companion shares its parent's number and carries a volume mark, so the
   // pair reads as two volumes of one work rather than two unrelated projects.
-  ctx.font = `italic 400 ${volume ? 180 : 210}px ${serif}`;
+  ctx.font = `500 ${volume ? 180 : 210}px ${serif}`;
   ctx.fillText(number, POSTER_W / 2, 60 + blockH / 2 + (volume ? -6 : 14));
   if (volume) {
-    ctx.font = `600 30px ${sans}`;
+    ctx.font = `500 32px ${sans}`;
     ctx.globalAlpha = 0.8;
-    ctx.fillText(letterSpace(`VOL. ${volume}`), POSTER_W / 2, 60 + blockH / 2 + 96);
+    ctx.fillText(letterSpace(`Vol. ${volume}`), POSTER_W / 2, 60 + blockH / 2 + 96);
     ctx.globalAlpha = 1;
   }
 
@@ -197,10 +198,10 @@ function drawPoster(entry: Shelved): HTMLCanvasElement {
   ctx.globalAlpha = 1;
 
   // Context eyebrow
-  ctx.font = `600 26px ${sans}`;
+  ctx.font = `500 28px ${sans}`;
   ctx.fillStyle = "#A0402A";
   ctx.textAlign = "center";
-  const eyebrow = `${project.context.toUpperCase()}  ·  ${project.dates.toUpperCase()}`;
+  const eyebrow = `${project.context}  ·  ${project.dates}`;
   ctx.fillText(letterSpace(eyebrow), POSTER_W / 2, blockH + 150);
 
   // Title
@@ -223,7 +224,7 @@ function drawPoster(entry: Shelved): HTMLCanvasElement {
   if (companion) {
     ctx.font = `500 22px ${sans}`;
     ctx.fillStyle = ink.block;
-    ctx.fillText(letterSpace(`BOUND WITH ${companion.title.toUpperCase()}`), POSTER_W / 2, ty + 96);
+    ctx.fillText(letterSpace(`Bound with ${companion.title}`), POSTER_W / 2, ty + 96);
   }
 
   if (project.classified) {
@@ -268,13 +269,13 @@ function drawPoster(entry: Shelved): HTMLCanvasElement {
     ctx.font = `500 24px ${sans}`;
     ctx.fillStyle = "#A0402A";
     const tags = project.tags.slice(0, 4).join("  ·  ");
-    ctx.fillText(letterSpace(tags.toUpperCase()), POSTER_W / 2, POSTER_H - 100);
+    ctx.fillText(letterSpace(tags), POSTER_W / 2, POSTER_H - 100);
   }
 
   if (project.award) {
     ctx.font = `600 24px ${sans}`;
     ctx.fillStyle = "#C28A33";
-    ctx.fillText(`★ ${letterSpace(project.award.toUpperCase())}`, POSTER_W / 2, POSTER_H - 150);
+    ctx.fillText(`★ ${letterSpace(project.award)}`, POSTER_W / 2, POSTER_H - 150);
   }
 
   return canvas;

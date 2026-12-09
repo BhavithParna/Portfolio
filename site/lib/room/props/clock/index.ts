@@ -84,6 +84,8 @@ export default defineProp({
         update();
       },
       frame() {
+        // the TV tape stops the clock (engine/scare.ts); it catches up with the time when the tape ends
+        if (ctx.scare?.active) return;
         update();
       },
       pointer() {},

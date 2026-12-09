@@ -95,7 +95,8 @@ PROPS = {
     "wall_screen": dict(at=(0.36, 0.0, 1.28), yaw=180),
     "drawer": dict(at=(1.92, 0.66, 0.24), yaw=180),      # middle drawer front of the drawer unit
     "books": dict(at=(0.125, 1.34, SHELF_A["z"] + SHELF_A["t"]), yaw=90),
-    "tv": dict(at=(2.72, 0.20, 0.48), yaw=177),
+    # look pass 11: an old box CRT (0.46 x 0.36 deep): 1.5 cm further out so its back clears the wall
+    "tv": dict(at=(2.72, 0.215, 0.48), yaw=177),
     # look pass 3: off the desk corner, where it sat right behind the lamp from home (one merged
     # silhouette, and its close-up was blocked by the shade); now on the book shelf past the books
     "speaker": dict(at=(0.115, 1.985, SHELF_A["z"] + SHELF_A["t"]), yaw=96),

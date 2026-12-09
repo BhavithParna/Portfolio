@@ -30,7 +30,8 @@ import { registerAllProps } from '../props';
 import { propDefinitionFor, type PropContext, type PropModule, type PropPointerEvent } from '../props/types';
 import { RoomAudio } from './audio';
 import { createAmbient, type Ambient } from './ambient';
-import { Bookshelf, tagBooks, type BookLanding } from './books';
+import { Bookshelf, tagBooks } from './books';
+import { Reading } from './reading';
 import { HOME_FRAME, defaultHomeFor, effectiveFov, frameAround, normalizeCameras, type CameraFrame, type CamerasFile, type Vec3 } from './camera';
 import { buildOccupancy } from './clearance';
 import { FALLBACK_COLLISION, normalizeCollision, type CollisionMap } from './collision';
@@ -115,6 +116,17 @@ export interface RoomCore {
   back(): Promise<boolean>;
   flyToZone(zone: Zone): Promise<boolean>;
   select(propId: string): void;
+  /** Reading in the room (reading.ts): what is open, its pages, and their place on screen. */
+  readonly reading: Reading | null;
+  /** A named frame (cameras.json, or a prop's computed one), sized for the canvas now. */
+  frame(frameId: string): CameraFrame | null;
+  /** The camera at a pose at once, nothing opened (the entrance starts in the dark from here). */
+  placeAt(frame: CameraFrame): void;
+  /**
+   * Fly to a frame without opening anything (the entrance and the tour). Whatever is open closes.
+   * `seconds` overrides the move's length; reduced motion still cuts.
+   */
+  show(frameId: string, seconds?: number): Promise<boolean>;
   attract(): void;
   screenBox(propId: string): { x0: number; y0: number; x1: number; y1: number } | null;
   /**
@@ -289,6 +301,8 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
   let veilShown = 0;
   let timeScale = 1;
   let bookshelf: Bookshelf | null = null;
+  /** Reading in the room: pages, paper, screens and cards (reading.ts); null until the room has loaded. */
+  let reading: Reading | null = null;
   let loopHeld = false;
   let loadHeld = true;
   let redNow = 0;
@@ -394,6 +408,11 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
           if (!open) select(result.propId);
           return;
         }
+        // something open for reading, and a tap beside it: close it and step back
+        if (activeProp && reading?.isOpen) {
+          void back();
+          return;
+        }
         // nothing to pick: walk there
         const at = floorTarget(e.clientX, e.clientY);
         if (at) rig.walkTo(at.x, at.z);
@@ -473,7 +492,6 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
     rr.setSmaa(pr < 0.999 || (s.tier === 'auto' && s.samples === 0));
     rr.setGradeLow(s.tier === 'smooth' || pr < 0.999);
     rig.setAspect(view.w / view.h);
-    lattice?.setSamples(s.samples);
     lattice?.setLevel(latticeLevel(s.tier, cap));
     opts.invalidate();
   }
@@ -600,7 +618,8 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
         get active() {
           return scare.active;
         },
-        toggle: () => void (scare.active ? scare.end() : startScare()),
+        // first click arms the tape (a prompt), the second plays it; a click while it plays skips it
+        toggle: () => void (scare.phase === 'on' ? scare.end() : startScare()),
       },
     };
   }
@@ -626,36 +645,42 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
     const prev = activeProp;
     activeProp = null;
     callModule(prev, (m) => m.blur());
-    if (bookshelf?.owns(prev)) bookshelf.close();
+    if (reading?.isOpen) reading.close();
+    else if (bookshelf?.owns(prev)) bookshelf.close();
     events.emit('close', { propId: prev });
     wake();
   }
 
-  function openBook(propId: string): void {
-    if (!bookshelf || activeProp === propId) return;
+  /** Where reading frames are framed for: the canvas now; narrow screens read from a sheet below. */
+  const readView = () => ({ aspect: view.w / view.h, narrow: view.w < 760 || view.h < 480 });
+
+  /**
+   * Opens a prop for reading (reading.ts): a book comes off the shelf and opens, anything else
+   * shows its words on itself or on a card beside it; the camera comes in square to the page.
+   * False when it has nothing to read.
+   */
+  function openReading(propId: string): boolean {
+    if (!reading || !reading.readable(propId)) return false;
+    if (activeProp === propId && reading.isOpen) return true;
     if (!activeProp) rememberPlace();
     const prev = activeProp;
     activeProp = propId;
-    if (prev) {
+    const isBook = !!bookshelf?.owns(propId);
+    if (prev && prev !== propId) {
       callModule(prev, (m) => m.blur());
-      events.emit('close', { propId: prev });
+      if (isBook) events.emit('close', { propId: prev });
     }
-    const landing = bookshelf.open(propId, () => {
-      if (!disposed && activeProp === propId) events.emit('select', propId);
+    if (!isBook) callModule(propId, (m) => m.focus());
+    const frame = reading.open(propId, readView(), () => {
+      if (isBook && !disposed && activeProp === propId) events.emit('select', propId);
     });
-    if (!landing) return;
-    computedFrames.set(frameIdFor(propId, manifest), bookFrame(landing));
+    if (!frame) return false;
+    const frameId = `read:${propId}`;
+    computedFrames.set(frameId, frame);
     setZone(manifest[propId]?.zone);
-    events.emit('frame', { frameId: frameIdFor(propId, manifest), propId });
-    void rig.flyToFrame(frameIdFor(propId, manifest));
-  }
-
-  function bookFrame(l: BookLanding): CameraFrame {
-    const right = new Vector3().crossVectors(l.toRoom, new Vector3(0, 1, 0)).negate();
-    const reach = Math.max(0.62, Math.max(l.width, l.depth) * 2.7);
-    const target = l.centre.clone().addScaledVector(right, reach * 0.24);
-    const position = target.clone().addScaledVector(l.toRoom, reach * 0.7).add(new Vector3(0, reach * 0.8, 0));
-    return { position: position.toArray() as Vec3, target: target.toArray() as Vec3, fov: 40 };
+    events.emit('frame', { frameId, propId });
+    void rig.flyToFrame(frameId);
+    return true;
   }
 
   function focusProp(propId: string): void {
@@ -664,7 +689,8 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
       const prev = activeProp;
       activeProp = propId;
       if (prev) callModule(prev, (m) => m.blur());
-      if (prev && bookshelf?.owns(prev)) bookshelf.close();
+      if (prev && reading?.isOpen) reading.close();
+      else if (prev && bookshelf?.owns(prev)) bookshelf.close();
       callModule(propId, (m) => m.focus());
     }
     const frameId = frameIdFor(propId, manifest);
@@ -678,12 +704,12 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
     hoverFx.cancelSweep();
     wake();
     if (bookshelf?.owns(propId)) {
-      openBook(propId);
+      openReading(propId);
       return;
     }
     events.emit('select', propId);
     if (propId === WINDOW_PROP) lookOutside();
-    else if (fliesOnSelect(manifest[propId])) focusProp(propId);
+    else if (fliesOnSelect(manifest[propId]) && !openReading(propId)) focusProp(propId);
   }
 
   // --- the TV's red event ------------------------------------------------------------------
@@ -704,7 +730,16 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
       events.emit('scare', { active: on });
       wake();
     },
+    // the tape (lib/room/horror): the renderer for the TV's camera, the light, the screen, the room, sound
+    gl,
+    host: canvas.parentElement,
+    assetBase: base,
+    setLight: (k) => rr.setExposure(exposureBase * k),
+    screens: () => prepared?.screens.get('tv') ?? [],
+    room: () => prepared?.root ?? null,
+    audio: () => audio.horror(),
   });
+  const exposureBase = gl.toneMappingExposure;
 
   function startScare(): boolean {
     const room = prepared;
@@ -982,6 +1017,7 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
       // only a strip along the top edge (latticeAtHome: LATTICE.homeFps)
       (lattice?.animating === true && !latticeAtHome()) ||
       (bookshelf?.moving ?? false) ||
+      (reading?.moving ?? false) ||
       awaitingFirstFrame
     );
   }
@@ -1002,6 +1038,7 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
     if (outside.driving) outside.update(dt);
     else rig.update(dt);
     bookshelf?.update(dt);
+    reading?.update(dt);
     scare.update(dt);
     if (rig.veil !== veilShown) {
       veilShown = rig.veil;
@@ -1211,7 +1248,7 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
     if (shellInfo) {
       const shell = shellFrom(shellInfo);
       lattice = new Lattice({ scene, shell, reducedMotion, config: latticeConfig });
-      dissolveWalls(room.root, shell, lattice.dissolve, lattice.config.paletteShare);
+      dissolveWalls(room.root, shell, lattice.dissolve);
       const sky = room.root.getObjectByName('sky_backdrop');
       lattice.setWindow(windowRect, sky ? new Box3().setFromObject(sky) : null);
       applySize();
@@ -1223,6 +1260,25 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
       cue: (name, propId, volume) => events.emit('cue', { name, propId, volume }),
     });
     if (!bookshelf.size) bookshelf = null;
+    reading?.dispose();
+    reading = new Reading({
+      root: room.root,
+      scene,
+      camera,
+      bookshelf,
+      manifest,
+      screens: room.screens,
+      propMeshes: (id) => room.props.get(id)?.meshes ?? [],
+      frameFor: (id) => cameras.frames[id] ?? null,
+      home: () => new Vector3(...cameras.home.position),
+      occluders: room.occluders,
+      anisotropy: maxAniso,
+      reducedMotion,
+      flying: () => rig.flying,
+      viewport: () => ({ w: view.w, h: view.h }),
+      cue: (name, propId, volume) => events.emit('cue', { name, propId, volume }),
+      wake: () => wake(),
+    });
 
     if (!normalizeCameras(camerasJson)) cameras = { home: defaultHomeFor(room.bounds), frames: {} };
     rig.setCameras(cameras);
@@ -1486,6 +1542,8 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
     resolveFirstFrame(false);
     rig.dispose();
     scare.dispose();
+    reading?.dispose();
+    reading = null;
     bookshelf?.dispose();
     audio.dispose();
     for (const m of modules.values()) {
@@ -1569,6 +1627,28 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
       return goHome();
     },
     select,
+    get reading() {
+      return reading;
+    },
+    frame: (id) => rig.getFrame(id),
+    placeAt(frame) {
+      hoverFx.cancelSweep();
+      closeActive();
+      rig.placeAt(frame);
+      wake();
+    },
+    show(frameId, seconds) {
+      if (disposed) return Promise.resolve(false);
+      hoverFx.cancelSweep();
+      closeActive();
+      const home = frameId === HOME_FRAME;
+      if (home) place = { kind: 'walk', pose: { position: cameras.home.position, yaw: 0, pitch: 0, fov: cameras.home.fov }, home: true };
+      setZone(home || isZone(frameId) ? frameId : manifest[frameId]?.zone);
+      if (home) events.emit('home', undefined);
+      else events.emit('frame', { frameId, propId: manifest[frameId] ? frameId : null });
+      wake();
+      return rig.flyToFrame(frameId, seconds);
+    },
     attract() {
       if (reducedMotion || !prepared || picker.hovered || activeProp || rig.frameId !== HOME_FRAME) return;
       hoverFx.sweep(focusItems.filter((i) => i.x > 0 && i.x < 1).map((i) => ({ id: i.id, at: i.x * 1.5 })));

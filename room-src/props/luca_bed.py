@@ -1,5 +1,7 @@
 """Luca's bed on the floor, his lead and collar on a hook on the back wall above it, a rope chew
-toy on the floor. No dog model (owner). The bed is a soft round bolster bed: a plump bolster,
+toy on the floor. Look pass 11 (owner): Luca himself asleep in it, curled on the cushion: a
+CC BY 4.0 scan of a curly-coated dog (props via tools/prep_look11.py, luca_dog; credit in
+plan/LICENSES.md), bent into a curl and re-tinted to his apricot-brown coat. The bed is a soft round bolster bed: a plump bolster,
 lower at the front where he steps in and a little uneven all round, a domed cushion with the
 dent where he sleeps, and a striped throw rumpled over the back of it. The lead hangs as a
 long loop over the hook with its snap clip, the collar hangs in front of it with a buckle,
@@ -16,13 +18,17 @@ import bmesh  # noqa: E402
 from mathutils import Matrix, Vector  # noqa: E402
 
 import layout as LY  # noqa: E402
-from lib import geo as G, prop as PR  # noqa: E402
+from lib import common as C, geo as G, imported as IM, prop as PR  # noqa: E402
 from lib.palette import P  # noqa: E402
 
 # look pass 6: the bed stands out of the corner (layout.PROPS), the hook stays on the back wall:
 # its local y is the bed centre's distance from that wall (the bed is placed at yaw 180)
 HX, HY, HZ = -0.33, float(LY.PROPS["luca_bed"]["at"][1]), 1.10       # hook base on the wall (local)
-SPEC = dict(id="luca_bed", size=(0.89, round(HY + 0.44, 2), 1.13), tris=9000, lm_density=1.2, atlas="props")
+SPEC = dict(id="luca_bed", size=(0.89, round(HY + 0.44, 2), 1.13), tris=17000, lm_density=1.2, atlas="props")
+DOG_GLB = C.ROOT / ".work" / "assets-prepped" / "luca_dog" / "luca_dog.glb"
+# where he lies: centre of the curl's bounding box on the cushion (local), turned DOG_YAW degrees,
+# sunk DOG_SINK into the cushion's foam
+DOG_AT, DOG_YAW, DOG_SINK = (0.0, -0.03), 0.0, 0.010
 SEG = 64                             # round the bed
 CUSH = 0.088                         # cushion top at its rim
 FRONT = -math.pi / 2                 # local -Y: where he gets in
@@ -157,6 +163,33 @@ class Bed:
         faces.append(bm.faces.new([r[-1] for r in rings][::-1]))
         self._faces(faces, P.dogbed_in)
 
+    def dog(self):
+        """Luca, asleep: the prepared scan (lib.imported: one mesh, base-colour map in uv0), laid
+        on the cushion. Returns the object; its triangles also go into the throw's ray casts so the
+        throw can lie over his back."""
+        (ob,) = IM.import_model("luca_bed_dog", DOG_GLB, at=(0.0, 0.0, 0.0), yaw=0.0, atlas="props",
+                                lm_density=SPEC["lm_density"], collide=False)
+        me = ob.data
+        bm = bmesh.new()                      # glTF splits vertices along UV seams: weld them back
+        bm.from_mesh(me)
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        bm.to_mesh(me)
+        bm.free()
+        me.transform(Matrix.Rotation(math.radians(DOG_YAW), 4, "Z"))
+        vs = [v.co for v in me.vertices]
+        cx = (min(v.x for v in vs) + max(v.x for v in vs)) / 2
+        cy = (min(v.y for v in vs) + max(v.y for v in vs)) / 2
+        x, y = DOG_AT
+        me.transform(Matrix.Translation(Vector((x - cx, y - cy, _cushion_z(math.hypot(x, y), x, y, math.atan2(y, x))
+                                                  - DOG_SINK))))
+        me.update()
+        ob.location = (0, 0, 0)
+        for p in me.polygons:
+            p.use_smooth = True
+        self.dog_tris = [[me.vertices[i].co.copy() for i in p.vertices] for p in me.polygons]
+        return ob
+
     def throw(self):
         """A striped throw rumpled over the back of the bed. Look pass 3: one draped sheet on a
         1.5 cm grid with soft, wide folds (smoothed), lying on the bed as built (ray-cast), and a
@@ -165,7 +198,7 @@ class Bed:
         (black holes), and its edges bridged the hollow by the bolster (a dark tent)."""
         bm = self.bm
         L, D = 0.44, 0.30
-        cx, cy, rot = -0.06, 0.085, math.radians(24)
+        cx, cy, rot = -0.07, 0.10, math.radians(24)      # look pass 11: over his back half, his head out
         stripes = (L / 2 - 0.075, L / 2 - 0.058, L / 2 - 0.046, L / 2 - 0.038)
         us = sorted(set([round(-L / 2 + L * i / 30, 6) for i in range(31)] + [-L / 2 + 0.008, L / 2 - 0.008]
                         + list(stripes)))
@@ -193,7 +226,13 @@ class Bed:
         # grid point lifted to the highest point within 1.6 cm so the sheet clears the bolster's
         # convex shoulder between grid points
         from mathutils.bvhtree import BVHTree
-        tree = BVHTree.FromBMesh(bm)
+        verts = [v.co.copy() for v in bm.verts]
+        bm.verts.index_update()
+        polys = [[v.index for v in f.verts] for f in bm.faces]
+        for tri in getattr(self, "dog_tris", []):           # look pass 11: over Luca's back too
+            polys.append(list(range(len(verts), len(verts) + len(tri))))
+            verts += tri
+        tree = BVHTree.FromPolygons(verts, polys)
 
         def hit(x, y):
             loc, *_ = tree.ray_cast(Vector((x, y, 0.6)), Vector((0, 0, -1)), 1.0)
@@ -318,12 +357,14 @@ class Bed:
     def build(self):
         self.shell()
         self.cushion()
+        dog = self.dog()
         self.throw()
         self.hook()
         self.lead()
         self.collar()
         self.toy()
-        return self.b.finish("luca_bed")
+        bed = self.b.finish("luca_bed_body")
+        return G.join([bed, dog], "luca_bed")
 
 
 def build():

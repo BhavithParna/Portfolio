@@ -30,10 +30,13 @@ ROW_H = 1024
 Z0, ZH = -0.01, 2.72
 STRIPS = {"back": (8, 0, 3.9), "left": (1490, 0, 3.6), "right": (8, 1, 3.6), "front": (1378, 1, 3.9)}  # x px, row, m
 WALL_BASE = (128, 104, 72)        # sRGB, the mean paper tone (ochre-grey)
-# paler rectangles where something hung: strip, u0, u1, z0, z1 (metres)
-GHOSTS = [("back", 3.28, 3.62, 1.36, 1.84), ("left", 2.52, 2.94, 1.18, 1.74), ("left", 0.10, 0.34, 1.10, 1.40),
-          ("back", 2.26, 2.44, 1.78, 2.02), ("right", 1.55, 1.95, 1.20, 1.75), ("left", 3.05, 3.25, 1.50, 1.78),
-          ("right", 2.85, 3.30, 1.05, 1.62), ("front", 0.55, 1.25, 1.10, 1.70), ("front", 1.70, 1.92, 1.48, 1.78)]
+# paler rectangles where something hung: strip, u0, u1, z0, z1 (metres). Look pass 11 (owner: "ghost
+# rectangles" on the side wall round the cork board, the lead and the Five Bands poster): the two on
+# the side wall (y 1.55..1.95 and 2.85..3.30) and the one on the back wall by the lead (x 3.28..3.62)
+# are gone; they read as baked shadows of frames that were not there
+GHOSTS = [("left", 2.52, 2.94, 1.18, 1.74), ("left", 0.10, 0.34, 1.10, 1.40),
+          ("back", 2.26, 2.44, 1.78, 2.02), ("left", 3.05, 3.25, 1.50, 1.78),
+          ("front", 0.55, 1.25, 1.10, 1.70), ("front", 1.70, 1.92, 1.48, 1.78)]
 
 
 def fbm(h, w, seed, base=3, octaves=5, aspect=None):
@@ -143,6 +146,8 @@ def wall_strip(name, length, seed):
     # chips: the paper gone to the plaster in small ragged patches, mostly low and at the seams
     chipn = fbm(h, w, seed + 5, base=24, octaves=3)
     where = 0.06 + 0.035 * np.exp(-np.maximum(Z - 0.09, 0) / 0.5) + 0.05 * seam + 0.04 * np.clip(crack * 2, 0, 1)
+    if name == "right":        # look pass 11: the side wall round Luca's board read blotchy (pale marks)
+        where = where * np.where(Z > 0.45, 0.35, 1.0)
     chip = sstep(1.0 - where * 1.25, 1.0 - where * 1.05, chipn / chipn.max())
     pale += chip
     pale += 0.55 * tp
