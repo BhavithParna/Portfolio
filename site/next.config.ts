@@ -39,7 +39,9 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       // versioned by ?v= (lib/room/engine/net.ts roomUrl): safe to keep for good
-      { source: "/room/:path*", headers: [{ key: "Cache-Control", value: IMMUTABLE }] },
+      // in dev the ?v= hash is computed once at server start, so a rebake mid-session would keep
+      // the old files: never cache them in dev
+      { source: "/room/:path*", headers: [{ key: "Cache-Control", value: process.env.NODE_ENV === "production" ? IMMUTABLE : "no-store" }] },
       { source: "/images/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }] },
     ];
   },
