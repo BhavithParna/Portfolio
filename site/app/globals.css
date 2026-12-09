@@ -382,11 +382,24 @@ body {
   transition: color 0.2s;
 }
 
-/* ─── Hero (photo) ───────────────────────────────────────────── */
+/* ─── Hero: the cover of the Night Edition (components/sections/Hero.tsx) ───
+   A tall track with a sticky full-screen stage: the sink and the name's dock
+   play out over the track (~180vh), then the page carries on into About.
+   At scroll 0 the stage is exactly the old hero (the room hands off to it). */
 
 .hs-hero {
   position: relative;
-  min-height: 100%;
+  height: calc(100vh + 160vh);
+  height: calc(100dvh + 160vh);
+  /* the last of the track is all night: let About come up over it */
+  margin-bottom: -70vh;
+  background: var(--ed-navy, #0b1a2e);
+}
+.hs-stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100dvh;
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -396,9 +409,10 @@ body {
   padding: 10vh 5vw 6vh;
   /* the photo's own average under the overlay, so the frame before the photo
      decodes is dusk, not black (the room hands off to this page mid-sky) */
-  background: #252530;
+  background: #483f3e;
 }
 
+.hs-layers { position: absolute; inset: 0; z-index: 0; overflow: hidden; }
 .hs-bg {
   position: absolute;
   inset: 0;
@@ -409,6 +423,29 @@ body {
   object-fit: cover;
   object-position: center 42%;
 }
+/* above the layers until the sink starts */
+.hs-layers > .hs-bg { z-index: 4; }
+/* the cloud layers: the same photo, same crop, cut by masks the Hero draws
+   from the photo itself; invisible until those exist */
+.hs-l {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center 42%;
+  background-repeat: no-repeat;
+  mask-size: cover;
+  mask-position: center 42%;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: cover;
+  -webkit-mask-position: center 42%;
+  -webkit-mask-repeat: no-repeat;
+  transform-origin: 50% 100%;
+  will-change: transform;
+}
+.hs-l-sky { z-index: 1; transform-origin: 50% 0%; }
+.hs-l-back { z-index: 2; }
+.hs-l-front { z-index: 3; transform-origin: 46% 100%; }
+.hs-l:not([data-ready]) { visibility: hidden; }
 
 .hs-overlay {
   position: absolute;
@@ -417,6 +454,16 @@ body {
   pointer-events: none;
   background: linear-gradient(180deg, rgba(15,13,10,0.55) 0%, rgba(15,13,10,0.15) 32%, rgba(15,13,10,0.25) 60%, rgba(15,13,10,0.8) 100%);
 }
+/* below the clouds: the night of the pages that follow */
+.hs-night {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(180deg, #0d1f38 0%, var(--ed-navy, #0b1a2e) 55%);
+  will-change: opacity;
+}
 
 .hs-content {
   position: relative;
@@ -424,72 +471,56 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  /* offset the removed eyebrow so the wordmark keeps its position */
-  /* + clearance so the moon in the photo sits above the wordmark, not behind the h */
+  /* clearance so the moon in the photo sits above the wordmark, not behind the h */
   margin-top: calc(2.2vh + 13px + clamp(0px, 3.2vw, 48px));
 }
 
+/* as the original: two inline blocks that sit on one line when the screen is
+   wide enough and wrap to two when it isn't */
 .hs-name {
   position: relative;
   text-align: center;
   line-height: 0.86;
+  font-size: inherit;
+  font-weight: inherit;
+  margin: 0;
 }
-
 .hs-name-row {
   position: relative;
   display: inline-block;
+  transform-origin: 0 0;
+  will-change: transform;
 }
 .hs-name-row + .hs-name-row { margin-top: 0.02em; }
+/* docked: the masthead's own small name has taken over */
+.hs-hero[data-docked="1"] .hs-name-row { visibility: hidden; }
 
-.hs-name-echo,
-.hs-name-main {
+.hs-word {
+  display: inline-grid;
   font-family: var(--font-display);
   font-size: clamp(56px, 13vw, 190px);
   letter-spacing: 0.01em;
+  line-height: 0.86;
   white-space: nowrap;
+  /* at rest: the original single outline, 0.05em down-right at 55% */
+  --echo-width: 1.5px;
+  --echo-step: 0.05em;
 }
+.hs-word-first { font-weight: 700; --echo-fill: #f4ecd8; --echo-stroke: #c1502e; }
+.hs-word-last { font-style: italic; font-weight: 600; --echo-fill: #e8763f; --echo-stroke: #3c7268; }
 
-.hs-name-echo {
-  position: absolute;
-  top: 0.05em;
-  left: 0.05em;
-  color: transparent;
-  opacity: 0.55;
-}
-
-.hs-name-main { position: relative; }
-
-/* role label — sits where the old tagline was, under the wordmark */
+/* the one line under the name */
 .hs-role {
-  margin-top: 3vh;
-  font-family: var(--font-ui);
-  font-size: 13px;
-  font-weight: 500;
-  letter-spacing: 0.02em;
-  /* balance the tracking so it reads centered */
-  text-transform: none;
-  text-align: center;
-  color: #e9dfc9;
-  opacity: 0.85;
+  margin-top: 3.4vh;
+  font-family: var(--ed-body);
+  font-style: italic;
+  font-size: clamp(17px, 1.35vw, 20px);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  color: #efe5d1;
+  opacity: 0.9;
   /* a little night behind it where it crosses the top of the clouds */
   text-shadow: 0 1px 14px rgba(8, 18, 32, 0.6);
-}
-
-.hs-credit {
-  position: absolute;
-  z-index: 2;
-  bottom: 1.25rem;
-  right: 1.5rem;
-  font-family: var(--font-ui);
-  font-size: 0.68rem;
-  font-weight: 400;
-  letter-spacing: 0.04em;
-  color: rgba(233,223,201,0.75);
-  text-shadow: 0 1px 4px rgba(0,0,0,0.65);
-}
-.hs-credit a { color: inherit; text-decoration: underline; text-underline-offset: 2px; transition: color 0.2s; padding-block: 14px; }
-@media (hover: hover) {
-  .hs-credit a:hover { color: #e8763f; }
 }
 
 /* Portrait screens (the photo is cropped to the screen's height): the moon in
@@ -499,13 +530,20 @@ body {
    it does on a desktop instead of glowing through the letters.
    cap top = padding + .hs-content margin (2.2vh + 13px) + 0.1375 × font size */
 @media (max-aspect-ratio: 3/2) {
-  .hs-hero {
+  .hs-stage {
     padding-top: calc(18.2vh - 9px - 0.1375 * clamp(56px, 13vw, 190px));
     padding-top: calc(18.2svh - 9px - 0.1375 * clamp(56px, 13vw, 190px));
   }
   .hs-content { margin-top: calc(2.2svh + 13px); }
 }
 
+/* Reduced motion: one still cover, no track */
+.hs-hero[data-motion="off"] { height: auto; margin-bottom: 0; }
+.hs-hero[data-motion="off"] .hs-stage { position: relative; }
+@media (prefers-reduced-motion: reduce) {
+  .hs-hero { height: auto; margin-bottom: 0; }
+  .hs-stage { position: relative; }
+}
 /* ─── Page Header (sub-pages) ────────────────────────────────── */
 
 .page-header {
@@ -558,8 +596,8 @@ body {
    gradient came in over it during the move, so the page cross-fades in over the room with its
    type already in place (components/room/RoomApp.tsx, lib/roomHandoff.ts). */
 @keyframes room-arrive { from { opacity: 0; } to { opacity: 1; } }
-.stage[data-from-room] { animation: room-arrive 0.15s linear both; }
-.stage[data-from-room] .hero-item { animation: none; }
+.ed-home[data-from-room] { animation: room-arrive 0.15s linear both; }
+.ed-home[data-from-room] .hero-item { animation: none; }
 
 /* "/": a static still of the room until the room's own loader is up (app/page.tsx) */
 .room-splash { position: fixed; inset: 0; z-index: 0; background: #0b1a2c; }
@@ -587,8 +625,7 @@ html[data-room] .room-splash { display: none; }
 
 @media (max-width: 768px) {
   .wrap { padding-left: 1.5rem; padding-right: 1.5rem; }
-  .hs-hero { padding-left: 6vw; padding-right: 6vw; }
-  .hs-credit { right: max(1rem, env(safe-area-inset-right, 0px)); bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); font-size: 0.62rem; }
+  .hs-stage { padding-left: 6vw; padding-right: 6vw; }
   .section { padding-top: 4.5rem; padding-bottom: 4.5rem; }
   .skill-row { grid-template-columns: 1fr; gap: 0.75rem; }
   .info-row { grid-template-columns: 1fr; }
@@ -676,298 +713,14 @@ html[data-room] .room-splash { display: none; }
 .sb-deckle-top { top: 0; }
 .sb-deckle-bottom { bottom: 0; transform: scaleY(-1); }
 
-/* ═══ Projects page (The Workshop) on cream ═════════════════════ */
+/* ═══ /home: the Night Edition, one continuous page ═════════════
+   (app/home/page.tsx). Sections sit in normal flow on the window scroller;
+   the masthead, tick rail and grain live in components/edition. */
 
-.sb-page .back-link { color: var(--sb-ink-soft); }
-.sb-page .back-link:active { color: var(--sb-terra); }
-@media (hover: hover) {
-  .sb-page .back-link:hover { color: var(--sb-terra); }
-}
-
-/* The Workshop index: one screen, no page scroll. The WebGL stack under it
-   takes the wheel and touch drags itself (see ProjectPosters). dvh so the
-   bottom caption isn't hidden behind a phone's browser toolbar. */
-.wk-page { padding: 0; height: 100vh; height: 100dvh; overflow: hidden; }
-
-/* heading in the Hero's language: Playfair with an offset outline echo,
-   "The" in italic like "Parna" */
-.wk-h {
+.ed-home {
   position: relative;
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: clamp(2.5rem, 5vw, 4.25rem);
-  line-height: 0.95;
-  letter-spacing: -0.01em;
-  color: var(--sb-ink);
-  text-wrap: balance;
+  background: var(--ed-navy);
+  color: var(--ed-cream);
+  font-family: var(--ed-body);
+  overflow-x: clip;
 }
-.wk-h em { font-style: italic; font-weight: 600; color: var(--sb-terra); }
-.wk-h-main { position: relative; }
-.wk-h-echo {
-  position: absolute; inset: 0;
-  translate: 0.05em 0.05em;
-  color: transparent;
-  -webkit-text-stroke: 1.5px var(--sb-terra);
-  opacity: 0.45;
-  pointer-events: none;
-}
-.wk-h-echo em { color: transparent; -webkit-text-stroke-color: var(--sb-teal); }
-
-.wk-mast {
-  position: absolute; z-index: 5;
-  top: calc(54px + env(safe-area-inset-top, 0px) + clamp(1.2rem, 3vh, 2.6rem));
-  left: max(clamp(1.25rem, 5vw, 5.5rem), env(safe-area-inset-left, 0px));
-  pointer-events: none;
-}
-.wk-mast .back-link { pointer-events: auto; margin-bottom: calc(1.5rem - 13px); }
-.wk-hint {
-  margin-top: 0.6rem;
-  font-family: var(--font-read); font-style: normal;
-  font-size: 1.05rem; color: var(--sb-ink-soft);
-}
-.wk-hint-touch { display: none; }
-@media (hover: none) and (pointer: coarse) {
-  .wk-hint-fine { display: none; }
-  .wk-hint-touch { display: inline; }
-}
-
-.wk-caption-wrap {
-  position: absolute; z-index: 5;
-  right: max(clamp(1.5rem, 5vw, 5.5rem), env(safe-area-inset-right, 0px));
-  bottom: clamp(5.5rem, 12vh, 7.5rem);
-  max-width: 300px; text-align: right; pointer-events: none;
-}
-.wk-cap-num { font-family: var(--font-read); font-style: normal; font-size: 2rem; line-height: 1; color: var(--sb-terra); }
-.wk-cap-num span { font-size: 1rem; color: var(--sb-ink-soft); }
-.wk-cap-vol { margin-top: 0.3rem; font-family: var(--font-ui); font-size: 0.75rem; font-weight: 500; letter-spacing: 0.02em; text-transform: none; color: var(--sb-teal); }
-.wk-cap-title { margin: 0.4rem 0 0.3rem; font-family: var(--font-read); font-size: 1.35rem; line-height: 1.2; color: var(--sb-ink); }
-.wk-cap-meta { font-family: var(--font-ui); font-size: 0.75rem; font-weight: 500; letter-spacing: 0.02em; text-transform: none; color: var(--sb-ink-soft); }
-
-/* Short or narrow screens: a tighter masthead, and the caption is just the
-   counter (the poster prints its own title, context and dates), so it no
-   longer pinches the poster column. */
-@media (max-width: 600px), (max-height: 520px) {
-  .wk-mast { top: calc(54px + env(safe-area-inset-top, 0px) + 0.9rem); }
-  .wk-mast .back-link { margin-bottom: calc(0.6rem - 13px); }
-  .wk-hint { margin-top: 0.4rem; font-size: 1rem; }
-  .wk-caption-wrap { bottom: calc(0.9rem + env(safe-area-inset-bottom, 0px)); }
-  .wk-cap-title, .wk-cap-meta { display: none; }
-}
-/* Phones: heading, then the poster, with the next one peeking in below; the
-   counter moves up to the back link's row (top right), clear of the stack. */
-@media (max-width: 600px) {
-  .wk-caption-wrap {
-    top: calc(54px + env(safe-area-inset-top, 0px) + 0.9rem - 9px); /* the italic numerals sit high; line them up with HOME */
-    bottom: auto;
-    right: max(1.25rem, env(safe-area-inset-right, 0px));
-    min-height: 44px;
-    display: flex; flex-direction: column; justify-content: center;
-  }
-  .wk-cap-num { font-size: 1.5rem; }
-  .wk-cap-vol { margin-top: 0.1rem; }
-}
-
-/* Project detail — a short page, centred in whatever height the phone shows */
-.pj-page {
-  min-height: 100vh; min-height: 100svh;
-  display: flex; align-items: center;
-  padding: max(6rem, calc(54px + env(safe-area-inset-top, 0px) + 2.5rem)) 0 max(6rem, calc(3rem + env(safe-area-inset-bottom, 0px)));
-}
-.pj-h { font-size: clamp(2.3rem, 6vw, 4.5rem); line-height: 1.02; margin: 0 auto 1.1rem; max-width: 16ch; }
-.pj-meta {
-  margin-bottom: 2.4rem;
-  font-family: var(--font-ui);
-  font-size: 0.7rem; font-weight: 500; letter-spacing: 0.02em; line-height: 1.8;
-  text-transform: none; color: var(--sb-ink-soft);
-}
-.pj-meta span { white-space: nowrap; }
-.pj-meta .pj-sep { white-space: pre-wrap; }
-/* phones: a run like "No. 05 · Smart India Hackathon (SIH) 2023 · Dec 2023"
-   can't fit one line and would break after a dot; stack the three parts
-   as short catalogue lines instead */
-@media (max-width: 600px) {
-  .pj-meta { display: flex; flex-direction: column; align-items: center; line-height: 1.9; }
-  .pj-meta .pj-sep { display: none; }
-}
-
-/* ═══ Stage: fly-between scenes (no scroll between sections) ═════ */
-
-.stage { position: fixed; inset: 0; overflow: hidden; background: var(--bg); }
-
-.scene {
-  position: absolute; inset: 0;
-  overflow-y: auto; overflow-x: hidden;
-}
-.scene > section { min-height: 100%; }
-
-/* Character layer sits above the scene */
-.stage-chars { position: absolute; inset: 0; pointer-events: none; z-index: 30; }
-
-/* Project detail — settles out of the Workshop's cream wash on arrival */
-@keyframes pj-enter {
-  from { opacity: 0; transform: translateY(18px) scale(0.985); }
-  to   { opacity: 1; transform: translateY(0) scale(1); }
-}
-.pj-enter { animation: pj-enter 0.6s cubic-bezier(0.2, 0.8, 0.25, 1) 0.05s both; }
-@media (prefers-reduced-motion: reduce) {
-  .pj-enter { animation: none; }
-}
-
-/* ─── Site navigation: a ruled top bar (.nav-*) ──────────────────
-   Wordmark · five links · one call cell, on a hairline with registration
-   crosses. `data-tone` (set by DockNav from whatever is underneath) swaps
-   cream-on-night and ink-on-paper. */
-
-.nav-wrap {
-  --nav-fg: #f4ecd8;
-  --nav-dim: rgba(244, 236, 216, 0.62);
-  --nav-rule: rgba(244, 236, 216, 0.22);
-  --nav-bg: rgba(10, 24, 42, 0.74);
-  --nav-accent: #e8763f;
-  --nav-h: 54px;
-  /* gutters clear the notch / rounded corners in landscape (0 elsewhere) */
-  --nav-pad: clamp(1rem, 2.6vw, 2.5rem);
-  --nav-pad-l: max(var(--nav-pad), env(safe-area-inset-left, 0px));
-  --nav-pad-r: max(var(--nav-pad), env(safe-area-inset-right, 0px));
-
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 40;
-  height: calc(var(--nav-h) + env(safe-area-inset-top, 0px));
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: stretch;
-  padding: env(safe-area-inset-top, 0px) var(--nav-pad-r) 0 var(--nav-pad-l);
-  color: var(--nav-fg);
-  background: var(--nav-bg);
-  backdrop-filter: blur(14px) saturate(1.3);
-  -webkit-backdrop-filter: blur(14px) saturate(1.3);
-  border-bottom: 1px solid var(--nav-rule);
-  transition: background 0.45s ease, color 0.45s ease, border-color 0.45s ease;
-}
-.nav-wrap[data-tone="light"] {
-  --nav-fg: #1d2433;
-  --nav-dim: rgba(29, 36, 51, 0.76);
-  --nav-rule: rgba(29, 36, 51, 0.2);
-  --nav-bg: rgba(243, 236, 221, 0.93);
-  --nav-accent: #b9471d;
-}
-
-/* registration crosses where the rule meets the gutters */
-.nav-cross {
-  position: absolute;
-  bottom: -6px;
-  width: 11px;
-  height: 11px;
-  pointer-events: none;
-  background:
-    linear-gradient(var(--nav-fg), var(--nav-fg)) center / 100% 1px no-repeat,
-    linear-gradient(var(--nav-fg), var(--nav-fg)) center / 1px 100% no-repeat;
-  opacity: 0.8;
-}
-.nav-cross[data-side="l"] { left: calc(var(--nav-pad-l) - 5px); }
-.nav-cross[data-side="r"] { right: calc(var(--nav-pad-r) - 5px); }
-
-.nav-brand, .nav-link, .nav-cta {
-  background: none;
-  border: none;
-  margin: 0;
-  padding: 0;
-  color: inherit;
-  cursor: pointer;
-  text-decoration: none;
-  -webkit-tap-highlight-color: transparent;
-}
-.nav-brand {
-  justify-self: start;
-  align-self: stretch; /* full bar height to tap; the line box keeps the word centred */
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 1.22rem;
-  letter-spacing: 0.01em;
-  line-height: var(--nav-h);
-  white-space: nowrap;
-}
-.nav-brand em { font-style: italic; font-weight: 600; color: var(--nav-accent); }
-
-.nav-links { display: flex; align-items: stretch; gap: clamp(1.1rem, 2.4vw, 2.4rem); }
-.nav-link {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  font-family: var(--font-ui);
-  font-size: 0.72rem;
-  font-weight: 500;
-  letter-spacing: 0.02em;
-  text-transform: none;
-  color: var(--nav-dim);
-  transition: color 0.25s ease;
-  touch-action: manipulation;
-  /* reach into the gaps so the whole bar is tappable (the look is unchanged) */
-  padding: 0 0.6rem;
-  margin: 0 -0.6rem;
-}
-/* the word, full bar height, so the marker can sit on the rule under it */
-.nav-label { position: relative; align-self: stretch; display: inline-flex; align-items: center; }
-.nav-link[data-active="true"], .nav-link:active { color: var(--nav-fg); }
-@media (hover: hover) {
-  .nav-link:hover { color: var(--nav-fg); }
-}
-.nav-link:focus-visible, .nav-brand:focus-visible, .nav-cta:focus-visible { outline: 1px solid var(--nav-fg); outline-offset: 4px; }
-.nav-link:focus-visible { outline-offset: -6px; }
-/* the marker: an ember bar that rides the rule under the current page */
-.nav-mark {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -1px;
-  height: 2px;
-  background: var(--nav-accent);
-}
-
-.nav-cta {
-  justify-self: end;
-  display: inline-flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 2.5rem;
-  min-width: clamp(11rem, 17vw, 16rem);
-  padding: 0 0 0 1.4rem;
-  border-left: 1px solid var(--nav-rule);
-  font-family: var(--font-ui);
-  font-size: 0.72rem;
-  font-weight: 500;
-  letter-spacing: 0.02em;
-  text-transform: none;
-  transition: color 0.25s ease;
-}
-.nav-cta span { display: inline-block; font-family: var(--font-ui); font-size: 1rem; letter-spacing: 0; transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.25, 1); }
-@media (hover: hover) {
-  .nav-cta:hover { color: var(--nav-accent); }
-  .nav-cta:hover span { transform: translateX(6px); }
-}
-
-/* Phones and narrow tablets: no wordmark or call cell; the five links split
-   the bar between them, so every link is a full-height target (≥44px wide
-   even at 320px) instead of a word floating in dead space. The bar is a
-   touch more opaque because long scenes scroll their big type under it. */
-@media (max-width: 820px) {
-  .nav-wrap {
-    --nav-pad: 0.5rem;
-    --nav-bg: rgba(10, 24, 42, 0.9);
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .nav-wrap[data-tone="light"] { --nav-bg: rgba(243, 236, 221, 0.96); }
-  .nav-brand, .nav-cta { display: none; }
-  .nav-room-the { display: none; } /* six links on a phone: "Room" */
-  .nav-links { justify-content: stretch; gap: 0; }
-  .nav-link { flex: 1 1 auto; min-width: 44px; justify-content: center; padding: 0; margin: 0; font-size: 0.7rem; letter-spacing: 0.02em; }
-  .nav-cross[data-side="l"] { left: calc(var(--nav-pad-l) - 5px + 0.5rem); }
-  .nav-cross[data-side="r"] { right: calc(var(--nav-pad-r) - 5px + 0.5rem); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .nav-wrap { transition: none; }
-}
-

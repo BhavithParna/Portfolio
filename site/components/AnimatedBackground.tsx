@@ -16,10 +16,13 @@ const LINES = [
 export default function AnimatedBackground() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   // "/" is the 3D room, which covers the whole window: no 2D loop behind it
-  const onRoom = usePathname() === "/";
+  // ...and the Night Edition pages (/home, /builds) are opaque navy all the way
+  // down, so the lines would be drawn under them for nothing
+  const path = usePathname();
+  const idle = path === "/" || path === "/home" || path.startsWith("/builds");
 
   useEffect(() => {
-    if (onRoom) return;
+    if (idle) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
@@ -59,7 +62,7 @@ export default function AnimatedBackground() {
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", resize);
     };
-  }, [onRoom]);
+  }, [idle]);
 
   return (
     <canvas
@@ -72,7 +75,7 @@ export default function AnimatedBackground() {
         height: "100vh",
         pointerEvents: "none",
         zIndex: 0,
-        display: onRoom ? "none" : undefined,
+        display: idle ? "none" : undefined,
       }}
     />
   );

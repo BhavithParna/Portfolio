@@ -10,7 +10,7 @@ import type { NextConfig } from "next";
                  (components/room), with its models, light maps and textures in public/room/
                  (copied from ../public/room by `npm run sync:room`, run before dev and build)
     /home        the portfolio's home page (the Hero first)
-    everything else is this app's own routes (/projects, /luca, ...).
+    everything else is this app's own routes (/builds, /luca, ...).
 */
 /*
   The room's files under /room/* keep their names, so each URL the engine and the pages request
@@ -43,6 +43,13 @@ const nextConfig: NextConfig = {
       // the old files: never cache them in dev
       { source: "/room/:path*", headers: [{ key: "Cache-Control", value: process.env.NODE_ENV === "production" ? IMMUTABLE : "no-store" }] },
       { source: "/images/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }] },
+    ];
+  },
+  // the old Workshop (/projects) is gone: its links land on the build log, at the project's entry
+  async redirects() {
+    return [
+      { source: "/projects", destination: "/builds", permanent: true },
+      { source: "/projects/:slug", destination: "/builds#:slug", permanent: true },
     ];
   },
   // a second build output beside the default (verification builds must not overwrite a running one)

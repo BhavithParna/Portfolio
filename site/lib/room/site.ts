@@ -24,9 +24,9 @@ export function portfolioPage(path: string): string {
   return `/${path.replace(/^\/+/, '')}`;
 }
 
-/** A project's full page. The one place that route is spelled. */
+/** A project's entry in the build log. The one place that route is spelled. */
 export function projectUrl(slug: string): string {
-  return portfolioPage(`projects/${encodeURIComponent(slug)}`);
+  return `${portfolioPage('builds')}#${encodeURIComponent(slug)}`;
 }
 
 /** About copy, taken verbatim from the portfolio's About section. */

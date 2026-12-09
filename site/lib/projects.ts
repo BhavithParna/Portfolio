@@ -13,6 +13,25 @@ export type Project = {
   /** Slug of the project this one is a companion volume to. Companions share
    *  their parent's number and binding, and sit beside it on the shelf. */
   companionOf?: string;
+  /** The /builds entry. Everything here is plain fact; anything unknown is left out and
+   *  named in `todo` so the owner can fill it in. Never invent numbers. */
+  log?: BuildLog;
+};
+
+export type BuildLog = {
+  /** Sort key, newest first: year + month/12 (month unknown: 0). Not shown. */
+  sort: number;
+  /** What it is, in a sentence or two. */
+  what: string;
+  /** What I built myself (first person, like the rest of the site). */
+  built?: string;
+  /** The hardest part, in your words. */
+  hardest?: string;
+  /** One real number. */
+  number?: { value: string; label: string };
+  photos?: { src: string; w: number; h: number; alt: string }[];
+  /** Facts the owner still needs to supply. Not rendered. */
+  todo: string[];
 };
 
 export const projects: Project[] = [
@@ -29,6 +48,13 @@ export const projects: Project[] = [
     tags: ["Python", "OpenBCI", "LSL", "PsychoPy", "EEG", "Machine Learning"],
     category: ["Neurotech / BCI", "Internship"],
     featured: true,
+    log: {
+      sort: 2026.17,
+      what: "An internship project: controlling a drone from EEG in real time.",
+      built: "The path from headset to drone. An OpenBCI Cyton board reads the signal and streams it over Lab Streaming Layer. PsychoPy presents the mVEP stimuli, and a Python machine-learning pipeline classifies the responses.",
+      photos: [{ src: "/images/about/bci-headset.webp", w: 675, h: 1200, alt: "A 3D-printed EEG headset frame with an OpenBCI board wired to it" }],
+      todo: ["hardest part, in your words", "one number (classes, accuracy, latency, subjects, or flight tests)", "has the drone flown on EEG yet", "your own role versus the lab's"],
+    },
   },
   {
     slug: "gamified-rehab-cerebral-palsy",
@@ -46,6 +72,13 @@ export const projects: Project[] = [
     category: ["Biomedical", "Competition"],
     featured: true,
     award: "Appreciation Award — Anveshana Competition",
+    log: {
+      sort: 2026.08,
+      what: "A wearable that turns physical therapy for children with cerebral palsy into a game, built for the Anveshana competition with a practising doctor.",
+      built: "I led a team of four through design and development, shaped around the needs of the doctor's patients. The project received an Appreciation Award.",
+      number: { value: "4", label: "people on the team" },
+      todo: ["hardest part", "which sensors and which exercise", "any result from a patient or the doctor", "photos (none exist yet)"],
+    },
   },
   {
     slug: "iith-teer-device",
@@ -61,6 +94,12 @@ export const projects: Project[] = [
     tags: ["Biomedical", "Instrumentation", "Impedance", "Electronics", "Cell Culture"],
     category: ["Biomedical", "Internship"],
     featured: true,
+    log: {
+      sort: 2025.5,
+      what: "A benchtop instrument for measuring trans-epithelial electrical resistance (TEER), which shows how intact a layer of cultured cells is. Built during a research internship at IIT Hyderabad.",
+      built: "The analog front end and the electrode interface that measure impedance.",
+      todo: ["hardest part", "one number (noise floor, range, or accuracy against a reference resistor)", "photos (none exist yet)", "exact internship dates"],
+    },
   },
   {
     slug: "teerbench",
@@ -77,6 +116,12 @@ export const projects: Project[] = [
     category: ["Biomedical", "Software"],
     featured: false,
     companionOf: "iith-teer-device",
+    log: {
+      sort: 2026.02,
+      what: "The software for the TEER instrument: a desktop app that drives the device, so it no longer has to be run from a terminal.",
+      built: "Live impedance readout with real-time plotting, plus session logging and export for later analysis.",
+      todo: ["hardest part", "one number (update rate, or measurements per session)", "a screenshot", "stack and export format"],
+    },
   },
   {
     slug: "smart-helmet",
@@ -92,6 +137,14 @@ export const projects: Project[] = [
     tags: ["IoT", "Arduino", "GPS", "API", "Web Dashboard", "Embedded Systems"],
     category: ["IoT & Embedded"],
     featured: true,
+    log: {
+      sort: 2025.4,
+      what: "A minor project: a helmet that detects a crash and the presence of alcohol, and sends an alert.",
+      built: "The sensor build and the software around it. GPS, an accelerometer and an alcohol sensor feed crash detection, which triggers an emergency alert through an API, and a web dashboard shows the live readings.",
+      number: { value: "3", label: "sensors: GPS, accelerometer, alcohol" },
+      photos: [{ src: "/images/about/smart-helmet.webp", w: 1200, h: 900, alt: "Bhavith wearing a helmet with sensor boards and wiring mounted on the side" }],
+      todo: ["hardest part", "the crash threshold and how it was tested", "who receives the alert"],
+    },
   },
   {
     slug: "visual-reaction-timer",
@@ -107,6 +160,14 @@ export const projects: Project[] = [
     tags: ["IoT", "Hardware", "Python", "Web Dashboard", "Embedded Systems"],
     category: ["IoT & Embedded", "Academic"],
     featured: false,
+    log: {
+      sort: 2026.1,
+      what: "A portable device that measures visual reaction time, with a web dashboard that tracks results over time. A third-year project, January to March 2026.",
+      built: "I led a team of two through the whole build: the hardware triggers and the web dashboard.",
+      number: { value: "2", label: "people on the team" },
+      photos: [{ src: "/images/about/reaction-timer.webp", w: 675, h: 1200, alt: "Hands holding a clear box with a lit LCD reading Trial 2 of 10" }],
+      todo: ["hardest part", "timing resolution in milliseconds", "how many trials per session (the photo shows 10)"],
+    },
   },
   {
     slug: "applied-signal-processing-bci",
@@ -122,6 +183,13 @@ export const projects: Project[] = [
     tags: ["Python", "PsychoPy", "SSVEP", "mVEP", "Signal Processing", "EEG"],
     category: ["Neurotech / BCI", "Research"],
     featured: false,
+    log: {
+      sort: 2026.17,
+      what: "Research into how the brain responds to visual stimuli: eliciting, recording and processing SSVEP and mVEP evoked potentials.",
+      built: "The PsychoPy experiments that present the stimuli, and the processing of the recordings.",
+      number: { value: "2", label: "evoked responses studied: SSVEP and mVEP" },
+      todo: ["the research question", "hardest part", "a result or a plot", "supervisor or lab, if you want it named"],
+    },
   },
   {
     slug: "hydro-plantation-geotagging",
@@ -139,6 +207,12 @@ export const projects: Project[] = [
     category: ["IoT & Embedded", "Hackathon"],
     featured: false,
     award: "SIH 2023 Finalist",
+    log: {
+      sort: 2023.92,
+      what: "A suspended mobile unit that geotags and monitors plantations in the catchment of a hydro project. A Smart India Hackathon 2023 finalist.",
+      built: "The unit itself: a Raspberry Pi with a camera, image recognition, colour analysis to follow plant growth, and automatic alerts when something looks wrong.",
+      todo: ["hardest part", "one number (team size, teams in the round, or plants tracked)", "how far the prototype got", "photos"],
+    },
   },
   {
     slug: "zerorisk",
@@ -153,6 +227,12 @@ export const projects: Project[] = [
     tags: ["Next.js", "React", "TypeScript", "Web"],
     category: ["Software", "Web"],
     featured: false,
+    log: {
+      sort: 2026.0,
+      what: "A web platform for risk assessment, built end to end.",
+      built: "The whole front end and the deployment pipeline, in Next.js, React and TypeScript.",
+      todo: ["what it actually assesses and for whom", "hardest part", "one number", "a link or screenshots"],
+    },
   },
   {
     slug: "emergency-dashboard",
@@ -167,6 +247,12 @@ export const projects: Project[] = [
     tags: ["React", "Dashboards", "Data Viz", "Web"],
     category: ["Software", "Web"],
     featured: false,
+    log: {
+      sort: 2026.0,
+      what: "A live dashboard for emergency response, usable from a wall screen down to a phone.",
+      built: "The real-time views and their layout, built in React.",
+      todo: ["what data it shows and where it comes from", "hardest part", "one number", "a link or screenshots"],
+    },
   },
   {
     slug: "brainengine",
@@ -179,6 +265,11 @@ export const projects: Project[] = [
     category: ["Neurotech / BCI"],
     featured: false,
     classified: true,
+    log: {
+      sort: 2027.0,
+      what: "Redacted until further notice.",
+      todo: ["nothing to add until you decide what can be shown"],
+    },
   },
 ];
 
