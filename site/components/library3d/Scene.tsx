@@ -6,10 +6,11 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { HDRLoader } from "three/examples/jsm/loaders/HDRLoader.js";
 import type { BookSpec } from "./books";
 import { FILLER_VARIANTS, paintCover, paintFillerSpine, paintPages, paintSpine, type Faces } from "./paint";
 import type { Page } from "./pages";
-import { buildWall, CASE, caseX, type Filler, type Prop, type Shelved } from "./wall";
+import { buildStaged, buildWall, CASE, caseX, type Filler, type Dressing, type Plate, type Pool, type Prop, type Shelved, type Staged, type Variant } from "./wall";
 
 /*
   The library wall in three.js (R3F): five Poly Haven bookcases (wooden_bookshelf_worn, CC0) in a
@@ -28,6 +29,9 @@ import { buildWall, CASE, caseX, type Filler, type Prop, type Shelved } from "./
 const SHELF_URL = "/models/library/shelf.glb";
 const BOOK_URL = "/models/library/book.glb";
 const LAMP_URL = "/models/library/lamp.glb";
+/* the staged versions (?v=a, ?v=b) use the second set of assets (plan/reviews/library-assets-v2.md) */
+const V2 = "/models/library/v2/";
+const TEX = "/textures/library/";
 const BASE = { t: 0.044, h: 0.245, d: 0.168 };
 /* the export's page block and hinge (book.glb, glTF axes, unscaled) */
 const PAGE = { x: 0.0188, z0: 0.0773, w: 0.158, y0: 0.003, h: 0.239 };
@@ -52,6 +56,8 @@ export type LibStore = {
   open: OpenBook | null;
   narrow: boolean;
   reduced: boolean;
+  /** staged versions only: the camera is held inside these (x: what may be seen; y, d: the camera) */
+  bounds?: { x0: number; x1: number; y0: number; y1: number; d0: number; d1: number };
 };
 
 export type LibEvents = {
@@ -72,6 +78,10 @@ export type SceneProps = {
   onReady: () => void;
   onLayout: (books: { slug: string; x: number; y: number }[]) => void;
   live: boolean;
+  /** /library?v=a or ?v=b: a staged version of the wall (absent: the full wall) */
+  variant?: Variant;
+  /** staged versions: the one-line title shown beside the book under the pointer or focus */
+  titleRef?: RefObject<HTMLDivElement | null>;
 };
 
 /** Leaves of an open book, and the step limits (shared with LibraryApp). */
@@ -152,13 +162,68 @@ function plankTexture() {
   return t;
 }
 
-function Room() {
+function useTiled(name: string, tile: number, w: number, h: number) {
+  const maps = useLoader(THREE.TextureLoader, ["_color", "_normal", "_rough"].map((k) => TEX + name + k + ".webp"));
+  return useMemo(() => {
+    return maps.map((t, i) => {
+      const c = t.clone();
+      c.colorSpace = i === 0 ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+      c.wrapS = c.wrapT = THREE.RepeatWrapping;
+      c.repeat.set(w / tile, h / tile);
+      c.anisotropy = 4;
+      c.needsUpdate = true;
+      return c;
+    });
+  }, [maps, tile, w, h]);
+}
+
+/* staged: the cases alone against a dark wall (panelled for one case, plaster for the five), a parquet floor */
+function StagedRoom({ cases, show, variant }: { cases: THREE.Object3D[]; show: number[]; variant: Variant }) {
+  const wallW = CASE.count * CASE.pitch + 6;
+  const wallT = useTiled(variant === "a" ? "wall-panel" : "wall-plaster", variant === "a" ? 1.4 : 2.0, wallW, 4);
+  const floorT = useTiled("floor-parquet", 3.4, wallW, 4.6);
+  const x0 = caseX(show[0]), x1 = caseX(show[show.length - 1]);
+  const w = x1 - x0 + CASE.pitch;
+  return (
+    <group>
+      {cases.map((c, i) => (
+        <primitive key={i} object={c} />
+      ))}
+      {show.map((i) => (
+        <mesh key={`b${i}`} position={[caseX(i), 1.03, -0.262]} receiveShadow>
+          <planeGeometry args={[CASE.inner * 2 + 0.01, 1.98]} />
+          <meshStandardMaterial color="#1a1d1a" roughness={0.95} />
+        </mesh>
+      ))}
+      <mesh position={[(x0 + x1) / 2, CASE.height + 0.04, 0.02]} castShadow receiveShadow>
+        <boxGeometry args={[w + 0.08, 0.08, 0.64]} />
+        <meshStandardMaterial color="#3a2a1e" roughness={0.7} />
+      </mesh>
+      <mesh position={[(x0 + x1) / 2, CASE.height + 0.1, 0.04]}>
+        <boxGeometry args={[w + 0.14, 0.04, 0.68]} />
+        <meshStandardMaterial color="#2c2018" roughness={0.7} />
+      </mesh>
+      <mesh position={[0, 2, -0.31]} receiveShadow>
+        <planeGeometry args={[wallW, 4]} />
+        <meshStandardMaterial map={wallT[0]} normalMap={wallT[1]} roughnessMap={wallT[2]} color={variant === "a" ? "#4a3a30" : "#3a3a44"} roughness={1} />
+      </mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 2]} receiveShadow>
+        <planeGeometry args={[wallW, 4.6]} />
+        <meshStandardMaterial map={floorT[0]} normalMap={floorT[1]} roughnessMap={floorT[2]} roughness={1} color="#4a3c32" />
+      </mesh>
+    </group>
+  );
+}
+
+const CASE_ALL = Array.from({ length: CASE.count }, (_, i) => i);
+
+function Room({ cases: show, variant }: { cases: number[]; variant?: Variant }) {
   const shelf = useGltf(SHELF_URL);
   // one clone of the model per case (the geometry is shared; the clones keep the node transform
   // that undoes the mesh quantisation)
   const cases = useMemo(() => {
     let mat: THREE.MeshStandardMaterial | null = null;
-    return Array.from({ length: CASE.count }, (_, i) => {
+    return show.map((i) => {
       const c = shelf.scene.clone(true);
       c.position.x = caseX(i);
       c.traverse((o) => {
@@ -176,9 +241,10 @@ function Room() {
       });
       return c;
     });
-  }, [shelf]);
+  }, [shelf, show]);
   const floor = useMemo(() => plankTexture(), []);
   const wallW = CASE.count * CASE.pitch + 6;
+  if (variant) return <StagedRoom cases={cases} show={show} variant={variant} />;
   return (
     <group>
       {cases.map((c, i) => (
@@ -254,12 +320,13 @@ function Fillers({ fillers, src }: { fillers: Filler[]; src: THREE.Object3D }) {
   }, [src]);
   const groups = useMemo(() => {
     const cover = tintKeep(new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.84 }));
+    const mapped = parts.every((p) => p.geo.getAttribute("uv"));
     const pages = new THREE.MeshStandardMaterial({ color: "#cdbf9f", roughness: 0.95 });
     return Array.from({ length: FILLER_VARIANTS }, (_, v) => ({
       list: fillers.filter((f) => f.variant === v),
-      mats: { cover, pages, spine: tintKeep(new THREE.MeshStandardMaterial({ map: tex(paintFillerSpine(v), 4), roughness: 0.8 })) },
+      mats: { cover, pages, spine: mapped ? tintKeep(new THREE.MeshStandardMaterial({ map: tex(paintFillerSpine(v), 4), roughness: 0.8 })) : cover },
     }));
-  }, [fillers]);
+  }, [fillers, parts]);
   const refs = useRef<(THREE.InstancedMesh | null)[]>([]);
   useEffect(() => {
     const M = new THREE.Matrix4();
@@ -378,6 +445,75 @@ function Bookends({ props }: { props: Prop[] }) {
   );
 }
 
+/* ─── Staged: the v2 bronze bookends, picture light, sconces, bust ───── */
+function BronzeBookends({ props }: { props: Prop[] }) {
+  const gltf = useGltf(V2 + "bookend.glb");
+  const ends = props.filter((p) => p.kind === "bookend");
+  const items = useMemo(
+    () =>
+      ends.map((p) => {
+        const o = gltf.scene.clone(true);
+        o.traverse((m) => {
+          if ((m as THREE.Mesh).isMesh) m.castShadow = m.receiveShadow = true;
+        });
+        // the books lean on its +X face; the one at the right-hand end is the mirror
+        o.position.set(p.x, p.y, p.z + 0.06);
+        if (p.dir === 1) o.scale.x = -1;
+        return o;
+      }),
+    [gltf, ends],
+  );
+  return (
+    <>
+      {items.map((o, i) => (
+        <primitive key={i} object={o} />
+      ))}
+    </>
+  );
+}
+
+function SetDressing({ items }: { items: Dressing[] }) {
+  const light = useGltf(V2 + "picture_light.glb");
+  const sconce = useGltf(V2 + "wall_sconce.glb");
+  const bust = useGltf(V2 + "marble_bust.glb");
+  const objs = useMemo(
+    () =>
+      items.map((d) => {
+        const src = d.kind === "pictureLight" ? light : d.kind === "sconce" ? sconce : bust;
+        const o = src.scene.clone(true);
+        o.traverse((m) => {
+          const mesh = m as THREE.Mesh;
+          if (!mesh.isMesh) return;
+          mesh.castShadow = d.kind !== "pictureLight";
+          mesh.receiveShadow = true;
+          const mat = mesh.material as THREE.MeshStandardMaterial;
+          if (/bulb|shade_inner/.test(mat.name)) {
+            const lit = mat.clone();
+            lit.emissive = new THREE.Color("#ffd29a");
+            lit.emissiveIntensity = mat.name.includes("bulb") ? 3 : 0.35;
+            lit.toneMapped = mat.name.includes("bulb") ? false : true;
+            mesh.material = lit;
+          }
+        });
+        o.position.set(d.x, d.y, d.z);
+        o.scale.setScalar(d.s);
+        if (d.kind === "bust") o.rotation.y = -0.45;
+        return { d, o };
+      }),
+    [items, light, sconce, bust],
+  );
+  return (
+    <>
+      {objs.map(({ d, o }, i) => (
+        <group key={i}>
+          <primitive object={o} />
+          {d.kind === "sconce" && <pointLight position={[d.x, d.y + 0.1, d.z + 0.2]} color="#ffb870" intensity={0.18} distance={0.9} decay={1.8} />}
+        </group>
+      ))}
+    </>
+  );
+}
+
 /* ─── One book that does something ────────────────────────────────── */
 type Leaf = { pivot: THREE.Group; geo: THREE.BufferGeometry; back: THREE.BufferGeometry; angle: number; mats: THREE.Material[] };
 const SEG = 20;
@@ -446,7 +582,9 @@ function Book({
     const c = spec.cloth;
     const cover = new THREE.MeshStandardMaterial({ color: new THREE.Color().setRGB(c[0] / 255, c[1] / 255, c[2] / 255, THREE.SRGBColorSpace), roughness: 0.82 });
     const pages = new THREE.MeshStandardMaterial({ color: "#d4c6a8", roughness: 0.94 });
-    return { spine, cover, pages };
+    // the v2 book's headbands: a dark red and cream stitch at head and tail
+    const headband = new THREE.MeshStandardMaterial({ color: "#7a2e24", roughness: 0.7 });
+    return { spine, cover, pages, headband };
   }, [spec, faces, index, aniso]);
   const book = useMemo(() => {
     const root = src.clone(true);
@@ -696,11 +834,23 @@ function advanceCam(s: LibStore, dt: number) {
   return c;
 }
 
+/** Staged: keep the view on the cases (nothing past their outer posts). */
+function holdCam(s: LibStore, aspect: number) {
+  const B = s.bounds;
+  if (!B) return;
+  const cam = s.cam;
+  cam.tdist = Math.min(B.d1, Math.max(B.d0, cam.tdist));
+  const half = (cam.tdist + 0.03) * Math.tan((20 * Math.PI) / 180) * aspect;
+  cam.tx = B.x1 - B.x0 < half * 2 ? (B.x0 + B.x1) / 2 : Math.min(B.x1 - half, Math.max(B.x0 + half, cam.tx));
+  cam.ty = Math.min(B.y1, Math.max(B.y0, cam.ty));
+}
+
 function Rig({ store }: { store: RefObject<LibStore> }) {
   const look = useRef(new THREE.Vector3());
-  useFrame(({ camera }, dt) => {
+  useFrame(({ camera, size }, dt) => {
     const s = store.current;
     if (!s) return;
+    holdCam(s, size.width / Math.max(1, size.height));
     const c = advanceCam(s, dt);
     camera.position.set(c.x, c.y, CASE.front + c.dist);
     look.current.set(c.x, c.y - 0.1 - c.dist * 0.04, 0);
@@ -768,31 +918,230 @@ function PictureLight({ x }: { x: number }) {
   return <spotLight ref={ref} position={[x, 2.5, 0.9]} angle={0.8} penumbra={1} intensity={2.6} decay={1.2} distance={3.4} color="#ffbe80" />;
 }
 
-function Env() {
+/* staged: one warm pool per run of real books, everything else left to fall off into the night */
+function StagedLights({ pools, variant, store }: { pools: Pool[]; variant: Variant; store: RefObject<LibStore> }) {
+  const key = useRef<THREE.SpotLight>(null);
+  const get = useThree((s) => s.get);
+  useEffect(() => {
+    const L = key.current;
+    if (L) get().scene.add(L.target);
+    return () => {
+      if (L) L.target.removeFromParent();
+    };
+  }, [get]);
+  useFrame(() => {
+    const L = key.current;
+    const s = store.current;
+    if (!L || !s) return;
+    L.position.set(s.cam.x - 0.3, 2.9, 2.2);
+    L.target.position.set(s.cam.x, 0.9, 0);
+  });
+  return (
+    <>
+      <hemisphereLight args={["#2c3a56", "#1a1008", variant === "a" ? 0.1 : 0.16]} />
+      {/* a low general light so the bare wood is there, just */}
+      <spotLight ref={key} angle={0.9} penumbra={1} intensity={variant === "a" ? 0.25 : 0.7} decay={1.1} distance={7} color="#ffc38a" />
+      {pools.map((p, i) => (
+        <PoolLight key={i} pool={p} wide={variant === "a"} />
+      ))}
+      <directionalLight position={[2, 2, 3]} intensity={0.05} color="#6f8fc0" />
+    </>
+  );
+}
+
+function PoolLight({ pool, wide }: { pool: Pool; wide: boolean }) {
+  const ref = useRef<THREE.SpotLight>(null);
+  const get = useThree((s) => s.get);
+  // from above and in front, like a picture light on a long arm; the cone just covers the run
+  const pos: [number, number, number] = [pool.x, pool.y + 1.3, 1.5];
+  const dist = Math.hypot(1.3, 1.5);
+  const angle = Math.atan((pool.w / 2) / dist) * (wide ? 1.12 : 1.2);
+  useEffect(() => {
+    const L = ref.current;
+    if (!L) return;
+    L.target.position.set(pool.x, pool.y, 0);
+    get().scene.add(L.target);
+    return () => {
+      L.target.removeFromParent();
+    };
+  }, [get, pool]);
+  return (
+    <>
+      {pool.from && <FixtureLight from={pool.from} to={[pool.x, pool.y - 0.1, 0.1]} />}
+      <spotLight
+        ref={ref}
+        position={pos}
+        angle={angle}
+        penumbra={0.6}
+        intensity={wide ? 8 : 6}
+        decay={1.1}
+        distance={5}
+        color="#ffc68e"
+        castShadow
+        shadow-mapSize={[1024, 1024]}
+        shadow-radius={3}
+        shadow-bias={-0.0004}
+        shadow-normalBias={0.012}
+      />
+    </>
+  );
+}
+
+/** The fixture's own throw (the brass picture light): a soft wash down over the shelf tops. */
+function FixtureLight({ from, to }: { from: [number, number, number]; to: [number, number, number] }) {
+  const ref = useRef<THREE.SpotLight>(null);
+  const get = useThree((s) => s.get);
+  useEffect(() => {
+    const L = ref.current;
+    if (!L) return;
+    L.target.position.set(...to);
+    get().scene.add(L.target);
+    return () => {
+      L.target.removeFromParent();
+    };
+  }, [get, to]);
+  return <spotLight ref={ref} position={from} angle={0.75} penumbra={1} intensity={3} decay={1.2} distance={3} color="#ffd6a0" />;
+}
+
+/** Brass plates on the shelf edges, the run's name engraved in the display face. */
+function paintPlate(text: string, f: Faces) {
+  const H = 112;
+  const probe = document.createElement("canvas").getContext("2d")!;
+  probe.font = `500 ${H * 0.56}px ${f.display}`;
+  const W = Math.ceil(probe.measureText(text).width + H * 1.1);
+  const c = document.createElement("canvas");
+  c.width = W;
+  c.height = H;
+  const g = c.getContext("2d")!;
+  const grad = g.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, "#c9a468");
+  grad.addColorStop(0.5, "#a88350");
+  grad.addColorStop(1, "#7d5e36");
+  g.fillStyle = grad;
+  g.fillRect(0, 0, W, H);
+  g.strokeStyle = "rgba(60,40,18,0.7)";
+  g.lineWidth = 3;
+  g.strokeRect(5, 5, W - 10, H - 10);
+  g.font = probe.font;
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  // engraved: a pale lip under a dark cut
+  g.fillStyle = "rgba(255,236,196,0.45)";
+  g.fillText(text, W / 2, H / 2 + 3);
+  g.fillStyle = "#2e1f0e";
+  g.fillText(text, W / 2, H / 2 + 1);
+  return c;
+}
+
+function Plates({ plates, faces }: { plates: Plate[]; faces: Faces }) {
+  const items = useMemo(
+    () =>
+      plates.map((p) => {
+        const c = paintPlate(p.text, faces);
+        const h = 0.036;
+        const map = tex(c, 8, true);
+        return { p, w: (h * c.width) / c.height, h, mat: new THREE.MeshStandardMaterial({ map, roughness: 0.42, metalness: 0.35 }) };
+      }),
+    [plates, faces],
+  );
+  useEffect(() => () => items.forEach((i) => (i.mat.map?.dispose(), i.mat.dispose())), [items]);
+  return (
+    <>
+      {items.map(({ p, w, h, mat }, i) => (
+        <mesh key={i} position={[p.x, p.y, p.z]} material={mat}>
+          <planeGeometry args={[w, h]} />
+        </mesh>
+      ))}
+    </>
+  );
+}
+
+/** Staged: the title of the book under the pointer (or keyboard focus), one line beside its head. */
+function HoverTitle({ books, store, titleRef }: { books: Shelved[]; store: RefObject<LibStore>; titleRef: RefObject<HTMLDivElement | null> }) {
+  const st = useRef({ slug: null as string | null, w: 0, v: new THREE.Vector3() });
+  useFrame(({ camera, size }) => {
+    const el = titleRef.current;
+    const s = store.current;
+    if (!el || !s) return;
+    const slug = s.open || s.tug ? null : s.hover ?? s.focus;
+    const S = st.current;
+    if (slug !== S.slug) {
+      S.slug = slug;
+      const b = slug ? books.find((q) => q.spec.slug === slug) : null;
+      if (b) {
+        el.textContent = b.spec.title;
+        S.w = el.offsetWidth;
+        el.dataset.on = "";
+      } else delete el.dataset.on;
+    }
+    const b = S.slug ? books.find((q) => q.spec.slug === S.slug) : null;
+    if (!b) return;
+    // the head of the book, slid out
+    let x = b.x, top = b.y + b.h;
+    if (b.flat) {
+      x = b.x + b.h / 2;
+      top = b.y + b.t;
+    } else if (b.lean) x = b.x - b.h * Math.sin(b.lean) + b.t / 2;
+    S.v.set(x, top + 0.006, b.z + b.d / 2 + 0.06).project(camera);
+    const px = ((S.v.x + 1) / 2) * size.width;
+    const py = ((1 - S.v.y) / 2) * size.height;
+    const half = S.w / 2;
+    const cx = Math.min(size.width - 12 - half, Math.max(12 + half, px));
+    el.style.transform = `translate(${cx - half}px, ${py - el.offsetHeight - 6}px)`;
+  });
+  return null;
+}
+
+/** Staged: the interior HDRI, very low, so the brass and bronze have something to catch. */
+function EnvHdr({ variant }: { variant: Variant }) {
+  const hdr = useLoader(HDRLoader, TEX + "wooden_lounge_1k.hdr");
   const get = useThree((s) => s.get);
   useEffect(() => {
     const { gl, scene } = get();
     const pm = new THREE.PMREMGenerator(gl);
-    const rt = pm.fromScene(new RoomEnvironment(), 0.04);
+    const rt = pm.fromEquirectangular(hdr);
     scene.environment = rt.texture;
-    scene.environmentIntensity = 0.08;
-    scene.fog = new THREE.Fog("#0b1a2e", 4.2, 9.5);
+    scene.environmentIntensity = variant === "a" ? 0.06 : 0.09;
+    scene.fog = variant === "a" ? new THREE.Fog("#0b1a2e", 2.4, 6) : new THREE.Fog("#0b1a2e", 4.2, 9.5);
     return () => {
       scene.environment = null;
       scene.fog = null;
       rt.dispose();
       pm.dispose();
     };
-  }, [get]);
+  }, [get, hdr, variant]);
   return null;
 }
 
-function Wall({ projects, life, faces, store, events, onReady, onLayout }: Omit<SceneProps, "live">) {
+function Env({ variant }: { variant?: Variant }) {
+  const get = useThree((s) => s.get);
+  useEffect(() => {
+    const { gl, scene } = get();
+    const pm = new THREE.PMREMGenerator(gl);
+    const rt = pm.fromScene(new RoomEnvironment(), 0.04);
+    scene.environment = rt.texture;
+    scene.environmentIntensity = variant ? 0.04 : 0.08;
+    scene.fog = variant === "a" ? new THREE.Fog("#0b1a2e", 2.4, 6) : new THREE.Fog("#0b1a2e", 4.2, 9.5);
+    return () => {
+      scene.environment = null;
+      scene.fog = null;
+      rt.dispose();
+      pm.dispose();
+    };
+  }, [get, variant]);
+  return null;
+}
+
+function Wall({ projects, life, faces, store, events, onReady, onLayout, variant, titleRef }: Omit<SceneProps, "live">) {
   const bookGltf = useGltf(BOOK_URL);
+  // the v2 book ships without UVs, so it cannot carry a printed spine or cover: the real books stay
+  // on book.glb, and the v2 book stands in for the plain ones (staged versions only)
+  const plainGltf = useGltf(variant ? V2 + "book.glb" : BOOK_URL);
   const gl = useThree((s) => s.gl);
   const get = useThree((s) => s.get);
   const aniso = Math.min(8, gl.capabilities.getMaxAnisotropy());
-  const wall = useMemo(() => buildWall(projects, life), [projects, life]);
+  const wall = useMemo(() => (variant ? buildStaged(variant, projects, life) : buildWall(projects, life)), [variant, projects, life]);
+  const staged = variant ? (wall as Staged) : null;
   const src = bookGltf.scene;
   const reading = useRef<THREE.PointLight>(null);
   const fwd = useRef(new THREE.Vector3());
@@ -829,10 +1178,21 @@ function Wall({ projects, life, faces, store, events, onReady, onLayout }: Omit<
   return (
     <>
       <pointLight ref={reading} color="#ffe2bf" intensity={0} distance={1.6} decay={1.2} />
-      <Room />
-      <Fillers fillers={wall.fillers} src={src} />
-      <Lamps props={wall.props} />
-      <Bookends props={wall.props} />
+      <Room cases={staged ? staged.cases : CASE_ALL} variant={variant} />
+      {staged && <Plates plates={staged.plates} faces={faces} />}
+      {staged && titleRef && <HoverTitle books={wall.books} store={store} titleRef={titleRef} />}
+      <Fillers fillers={wall.fillers} src={plainGltf.scene} />
+      {staged ? (
+        <>
+          <BronzeBookends props={wall.props} />
+          <SetDressing items={staged.dressing} />
+        </>
+      ) : (
+        <>
+          <Lamps props={wall.props} />
+          <Bookends props={wall.props} />
+        </>
+      )}
       {wall.books.map((p, i) => (
         <Book key={p.spec.slug} placed={p} index={i} src={src} faces={faces} store={store} events={events} aniso={aniso} />
       ))}
@@ -841,7 +1201,8 @@ function Wall({ projects, life, faces, store, events, onReady, onLayout }: Omit<
 }
 
 export default function LibraryScene(props: SceneProps) {
-  const { live, store, events } = props;
+  const { live, store, events, variant } = props;
+  const staged = useMemo(() => (variant ? buildStaged(variant, props.projects, props.life) : null), [variant, props.projects, props.life]);
   return (
     <Canvas
       frameloop={live ? "always" : "never"}
@@ -861,8 +1222,8 @@ export default function LibraryScene(props: SceneProps) {
       }}
     >
       <Suspense fallback={null}>
-        <Env />
-        <Lights store={store} />
+        {variant ? <EnvHdr variant={variant} /> : <Env />}
+        {staged && variant ? <StagedLights pools={staged.pools} variant={variant} store={store} /> : <Lights store={store} />}
         <Rig store={store} />
         <Wall {...props} />
       </Suspense>

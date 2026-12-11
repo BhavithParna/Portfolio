@@ -139,9 +139,9 @@ html[data-masthead="hidden"] .mh { display: none; }
   font-size: 17px;
   white-space: nowrap;
   line-height: 0.86;
-  transition: opacity 0.18s linear;
+  transition: opacity 0.5s ease;
 }
-.mh-brand[data-hidden="1"] { opacity: 0; transition: none; }
+.mh-brand[data-hidden="1"] { opacity: 0; transition-duration: 0.3s; }
 .mh-brand [data-dock] { display: inline-block; line-height: 0.86; }
 .mh-brand [data-dock="first"] { font-weight: 700; letter-spacing: 0.01em; }
 .mh-brand [data-dock="last"] { font-style: italic; font-weight: 600; letter-spacing: 0.01em; color: var(--ed-ember); margin-left: 0.28em; }
@@ -188,9 +188,6 @@ html[data-masthead="hidden"] .mh { display: none; }
     font-size: 10.5px;
   }
   .mh-link { padding: 10px 0 !important; }
-  /* the name flies up through this row on its way to the top line */
-  .mh-links { transition: opacity 0.3s ease; }
-  .mh[data-docking="1"] .mh-links { opacity: 0; pointer-events: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

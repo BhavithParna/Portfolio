@@ -1,0 +1,212 @@
+/* /library version c, the books above the clouds. Owned by components/library3d/table/TableApp.tsx. */
+
+.tbl-page {
+  position: fixed;
+  inset: 0;
+  background: #0a1d30;
+  overflow: hidden;
+  overscroll-behavior: none;
+  color: var(--ed-cream, #f1e9dc);
+}
+
+/* while a book is open, the running header steps aside so it never sits over the page */
+body:has(.tbl-page) .mh { transition: opacity 0.5s ease; }
+body:has(.tbl-page[data-reading]) .mh { opacity: 0 !important; pointer-events: none; animation: none; }
+
+.tbl-host {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.tbl-host[data-drag] { cursor: grabbing; }
+.tbl-host[data-hover] { cursor: pointer; }
+.tbl-host[data-reading] { cursor: default; }
+
+.tbl-canvas {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 1.2s ease;
+}
+.tbl-host[data-ready] .tbl-canvas { opacity: 1; }
+/* a little more night under the running header, so its links read over the sky */
+.tbl-host::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 6rem;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(to bottom, rgba(7, 16, 28, 0.55), rgba(7, 16, 28, 0));
+}
+/* the hero's own grade: a warm dark at the top and the foot of the picture */
+.tbl-host::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(15, 13, 10, 0.25) 0%, rgba(15, 13, 10, 0) 30%, rgba(15, 13, 10, 0) 62%, rgba(15, 13, 10, 0.45) 100%),
+    radial-gradient(130% 110% at 50% 45%, transparent 62%, rgba(6, 10, 18, 0.4) 100%);
+}
+
+/* the controls under an open book, and the one way home */
+.tbl-read {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  pointer-events: none;
+  animation: tbl-in 0.6s ease 0.9s both;
+}
+.tbl-read-btn,
+.tbl-reset {
+  pointer-events: auto;
+  font-family: var(--ed-body, Georgia, serif);
+  font-size: 1.15rem;
+  line-height: 1.3;
+  color: var(--ed-cream, #f1e9dc);
+  background: none;
+  border: 0;
+  padding: 0.55rem 0.2rem;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: rgba(217, 119, 63, 0.75);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+  text-shadow: 0 1px 12px rgba(2, 5, 12, 0.9);
+  transition: color 0.2s ease, text-decoration-color 0.2s ease;
+}
+.tbl-read-btn:hover,
+.tbl-reset:hover { color: #fff; text-decoration-color: var(--ed-ember, #d9773f); }
+.tbl-read-btn:focus-visible,
+.tbl-reset:focus-visible { outline: 1px solid var(--ed-cream, #f1e9dc); outline-offset: 4px; }
+.tbl-read-btn:disabled { opacity: 0.32; cursor: default; text-decoration-color: transparent; }
+
+.tbl-reset {
+  position: absolute;
+  z-index: 3;
+  right: max(var(--ed-gutter, 1.5rem), env(safe-area-inset-right, 0px));
+  bottom: max(1.25rem, env(safe-area-inset-bottom, 0px));
+  font-size: 1.2rem;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.6s ease, visibility 0s linear 0.6s;
+}
+.tbl-reset[data-on] { opacity: 1; visibility: visible; transition: opacity 0.6s ease; }
+
+/* the stretch of the path you are in: one line of Playfair, low in the sky */
+.tbl-name {
+  position: absolute;
+  z-index: 2;
+  left: max(var(--ed-gutter, 1.5rem), env(safe-area-inset-left, 0px));
+  bottom: max(1rem, env(safe-area-inset-bottom, 0px));
+  margin: 0;
+  font-family: var(--ed-display, Georgia, serif);
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(1.9rem, 3.2vw, 2.75rem);
+  line-height: 1.1;
+  color: var(--ed-cream, #f1e9dc);
+  opacity: 0.92;
+  pointer-events: none;
+  text-shadow: 0 1px 18px rgba(7, 14, 24, 0.55);
+  transition: opacity 0.45s ease;
+  animation: tbl-in 1s ease 0.8s backwards;
+}
+.tbl-name[data-fade], .tbl-name[data-hidden] { opacity: 0; }
+
+@keyframes tbl-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* no WebGL: the still, the books as a list, the pages flat */
+.tbl-still {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+/* behind the list the still steps back, so the titles read cleanly over it */
+.tbl-page[data-mode="flat"] .tbl-still { filter: brightness(0.3) saturate(0.85) blur(3px); transform: scale(1.03); }
+.tbl-list {
+  position: absolute;
+  z-index: 2;
+  left: max(var(--ed-gutter, 1.5rem), env(safe-area-inset-left, 0px));
+  right: max(var(--ed-gutter, 1.5rem), env(safe-area-inset-right, 0px));
+  top: 7rem;
+  bottom: 2rem;
+  align-content: flex-start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem 4rem;
+  overflow-y: auto;
+  text-shadow: 0 1px 14px rgba(2, 5, 12, 0.95);
+}
+.tbl-list ul { list-style: none; margin: 0; padding: 0; }
+/* while a page is open flat, the list steps out from behind it */
+.tbl-page[data-reading] .tbl-list { visibility: hidden; }
+.tbl-list-name {
+  font-family: var(--ed-display, Georgia, serif);
+  font-style: italic;
+  font-weight: 500;
+  font-size: 1.6rem;
+  margin: 0 0 0.4rem;
+  color: var(--ed-ember, #d9773f);
+}
+.tbl-list button {
+  font-family: var(--ed-display, Georgia, serif);
+  font-size: 1.25rem;
+  line-height: 1.5;
+  color: var(--ed-cream, #f1e9dc);
+  background: none;
+  border: 0;
+  padding: 0.1rem 0;
+  cursor: pointer;
+  text-align: left;
+}
+.tbl-list button:hover { text-decoration: underline; text-decoration-color: var(--ed-ember, #d9773f); text-underline-offset: 0.25em; }
+.tbl-flat {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 4vh 4vw;
+  background: rgba(7, 16, 28, 0.94);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.tbl-flat-spread { display: flex; }
+.tbl-flat-page { height: min(78vh, 120vw); width: auto; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5); }
+.tbl-flat .tbl-read { position: static; width: min(100%, 60rem); animation: none; }
+
+.tbl-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tbl-canvas { transition: none; }
+  .tbl-read, .tbl-name { animation: none; }
+  .tbl-name, .tbl-reset { transition: none; }
+  body:has(.tbl-page) .mh { transition: none; }
+}

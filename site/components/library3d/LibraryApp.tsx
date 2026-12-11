@@ -9,7 +9,7 @@ import { lifeBooks, projectBooks, type BookSpec } from "./books";
 import type { Faces } from "./paint";
 import { paintProjectPages, type Page } from "./pages";
 import { stepInfo, type LibEvents, type LibStore } from "./Scene";
-import { CASE, caseX } from "./wall";
+import { buildStaged, CASE, caseX, type Variant } from "./wall";
 
 /*
   /library: a wall of bookcases you walk along. Drag, scroll or use the arrow keys to move along
@@ -67,12 +67,13 @@ async function loadFaces(): Promise<Faces> {
 
 type Reading = { slug: string; step: number; pages: Page[] | null; narrow: boolean };
 
-export default function LibraryApp() {
+export default function LibraryApp({ variant }: { variant?: Variant } = {}) {
   const router = useRouter();
   const projects = useMemo(() => projectBooks(), []);
   const life = useMemo(() => lifeBooks(), []);
   const all = useMemo(() => [...projects, ...life], [projects, life]);
   const hostRef = useRef<HTMLDivElement>(null);
+  const titleRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const store = useRef<LibStore>({
     cam: { x: 0.1, y: 1.2, dist: 2.35, tx: 0.1, ty: 1.2, tdist: 2.35 },
@@ -106,7 +107,18 @@ export default function LibraryApp() {
     };
     narrow();
     const s = store.current;
-    if (s.narrow) {
+    if (variant) {
+      // staged: start on the lit run at reading distance; the scene keeps the view on the cases
+      const st = buildStaged(variant, projectBooks(), lifeBooks());
+      s.bounds = st.bounds;
+      const xs = st.books.slice(0, projectBooks().length).map((b) => b.x);
+      const mid = (Math.min(...xs) + Math.max(...xs)) / 2;
+      const d = variant === "a" ? (s.narrow ? 1.4 : 1.5) : s.narrow ? 1.4 : 1.6;
+      // aim the view a little above the middle of what should be framed
+      const y = variant === "a" ? 1.86 : 1.62;
+      s.cam = { x: mid, y, dist: d, tx: mid, ty: y, tdist: d };
+      s.cam.x = s.cam.tx;
+    } else if (s.narrow) {
       s.cam.tdist = s.cam.dist = 1.8;
       s.cam.tx = s.cam.x = -0.1;
     }
@@ -126,7 +138,7 @@ export default function LibraryApp() {
       document.removeEventListener("visibilitychange", vis);
       t.forEach((id) => window.clearTimeout(id));
     };
-  }, []);
+  }, [variant]);
 
   const later = (fn: () => void, ms: number) => timers.current.push(window.setTimeout(fn, ms));
 
@@ -334,10 +346,12 @@ export default function LibraryApp() {
     <main className="lib-page">
       <h1 className="lib-sr">Library</h1>
       <div ref={hostRef} className="lib-host" data-ready={ready ? "" : undefined} data-reading={reading ? "" : undefined}>
-        <picture>
-          <source media="(max-width: 719px)" srcSet="/models/library/wall-narrow.webp" />
-          <img className="lib-still" src="/models/library/wall-wide.webp" alt="" width={2400} height={1500} decoding="async" />
-        </picture>
+        {!variant && (
+          <picture>
+            <source media="(max-width: 719px)" srcSet="/models/library/wall-narrow.webp" />
+            <img className="lib-still" src="/models/library/wall-wide.webp" alt="" width={2400} height={1500} decoding="async" />
+          </picture>
+        )}
         {mode === "3d" && faces && (
           <div className="lib-canvas" aria-hidden="true">
             <LibraryScene
@@ -349,9 +363,12 @@ export default function LibraryApp() {
               onReady={onReady}
               onLayout={onLayout}
               live={visible && !gate}
+              variant={variant}
+              titleRef={titleRef}
             />
           </div>
         )}
+        {variant && <div ref={titleRef} className="lib-title" aria-hidden="true" />}
         {mode === "flat" && reading && (
           <div className="lib-flat" onClick={(e) => e.target === e.currentTarget && closed()}>
             {visiblePages.map((p, i) => (

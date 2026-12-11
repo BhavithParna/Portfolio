@@ -181,3 +181,165 @@ export function buildWall(projects: BookSpec[], life: BookSpec[]): Wall {
     return [c[0] * f, c[1] * f, c[2] * f];
   }
 }
+
+/* ─── Staged versions (/library?v=a, ?v=b): the real books lit, the rest quiet ─────────── */
+
+export type Variant = "a" | "b";
+/** A brass plate on a shelf's front edge, naming the run above it. */
+export type Plate = { text: string; x: number; y: number; z: number };
+/** A pool of warm light thrown down onto a run of books. */
+export type Pool = { x: number; y: number; w: number; from?: [number, number, number] };
+/** Set dressing from the v2 models: a picture light, sconces, a bust (scale s). */
+export type Dressing = { kind: "pictureLight" | "sconce" | "bust"; x: number; y: number; z: number; s: number };
+export type Staged = Wall & {
+  cases: number[];
+  dressing: Dressing[];
+  plates: Plate[];
+  pools: Pool[];
+  /** what the camera may see: the cases' outer edges, and the camera height range */
+  bounds: { x0: number; x1: number; y0: number; y1: number; d0: number; d1: number };
+};
+
+/** The cases' outer posts reach about this far past the inner width. */
+const POST = 0.06;
+
+/** Grey a cloth most of the way and take it down: a filler that stays out of the way. */
+function quiet(c: RGB, k = 0.5): RGB {
+  const l = 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
+  return [(c[0] + (l - c[0]) * 0.7) * k, (c[1] + (l - c[1]) * 0.7) * k, (c[2] + (l - c[2]) * 0.7) * k];
+}
+
+/** A run of real books, spaced out, between two bookends; centred on `mid` (world x). */
+function shelveRun(list: BookSpec[], mid: number, y: number, gap: number, r: () => number, books: Shelved[], props: Prop[]) {
+  // first pass at x = 0 to learn the run's width, then shift it to centre on `mid`
+  const out: Shelved[] = [];
+  let x = 0.012;
+  let pileAt = 0;
+  for (const b of list) {
+    const z = CASE.front - 0.03 - b.d / 2 + (r() - 0.5) * 0.006;
+    if (b.flat) {
+      if (!pileAt) {
+        x += 0.03;
+        pileAt = y;
+      }
+      out.push({ spec: b, x, y: pileAt, z, t: b.t, h: b.h, d: b.d, lean: 0, flat: true, yaw: (r() - 0.5) * 0.08 });
+      pileAt += b.t + 0.0006;
+      continue;
+    }
+    if (b.lean) {
+      const th = (b.lean * Math.PI) / 180;
+      const foot = x - gap - 0.0016 + b.h * Math.sin(th) + 0.001;
+      out.push({ spec: b, x: foot, y, z, t: b.t, h: b.h, d: b.d, lean: th, flat: false, yaw: 0 });
+      x = foot + b.t * Math.cos(th) + gap;
+    } else {
+      out.push({ spec: b, x: x + b.t / 2, y, z, t: b.t, h: b.h, d: b.d, lean: 0, flat: false, yaw: 0 });
+      x += b.t + gap;
+    }
+  }
+  if (pileAt) x += Math.max(...list.filter((b) => b.flat).map((b) => b.h)) + 0.012;
+  const w = x + 0.012;
+  const dx = mid - w / 2;
+  for (const b of out) books.push({ ...b, x: b.x + dx });
+  props.push({ kind: "bookend", x: dx - 0.004, y, z: CASE.front - 0.12, dir: -1 });
+  props.push({ kind: "bookend", x: dx + w + 0.004, y, z: CASE.front - 0.12, dir: 1 });
+  return { x0: dx, x1: dx + w };
+}
+
+/** A few plain books lying flat, greyed and dim. */
+function pile(x: number, y: number, n: number, r: () => number, out: Filler[], maxLen = 0.24) {
+  let py = y;
+  const len = 0.17 + r() * (maxLen - 0.17);
+  for (let k = 0; k < n; k++) {
+    const t = 0.022 + r() * 0.026;
+    const d = 0.13 + r() * 0.05;
+    out.push({ x: x + (r() - 0.5) * 0.012, y: py, z: CASE.front - 0.03 - d / 2, t, h: len - r() * 0.03, d, lean: 0, flat: true, yaw: (r() - 0.5) * 0.1, color: quiet(CLOTHS[Math.floor(r() * CLOTHS.length)]), variant: Math.floor(r() * 6) });
+    py += t + 0.0005;
+  }
+  return len;
+}
+
+/** A short standing run of plain books, greyed and dim, maybe leaning at the end. */
+function plainRun(x: number, y: number, n: number, maxH: number, r: () => number, out: Filler[]) {
+  const baseH = 0.17 + r() * (maxH - 0.17);
+  for (let k = 0; k < n; k++) {
+    const t = 0.022 + r() * 0.03;
+    const h = Math.min(maxH, baseH + (r() - 0.5) * 0.04);
+    const d = Math.min(0.22, h * (0.62 + r() * 0.12));
+    const z = CASE.front - 0.03 - d / 2 + (r() - 0.5) * 0.01;
+    const color = quiet(CLOTHS[Math.floor(r() * CLOTHS.length)]);
+    const variant = Math.floor(r() * 6);
+    if (k === n - 1 && r() < 0.45) {
+      const th = (8 + r() * 10) * (Math.PI / 180);
+      out.push({ x: x + h * Math.sin(th), y, z, t, h, d, lean: th, flat: false, yaw: 0, color, variant });
+      return x + h * Math.sin(th) + t;
+    }
+    out.push({ x: x + t / 2, y, z, t, h, d, lean: 0, flat: false, yaw: 0, color, variant });
+    x += t + 0.0015;
+  }
+  return x;
+}
+
+export function buildStaged(v: Variant, projectsIn: BookSpec[], lifeIn: BookSpec[]): Staged {
+  // the real books are bound a little fuller than the room's, so their spine titles read from a step back
+  const fuller = (b: BookSpec): BookSpec => (b.flat ? b : { ...b, t: b.t * 1.65 });
+  const projects = projectsIn.map(fuller), life = lifeIn.map(fuller);
+  const fillers: Filler[] = [];
+  const books: Shelved[] = [];
+  const props: Prop[] = [];
+  const plates: Plate[] = [];
+  const pools: Pool[] = [];
+  const r = rng(v === "a" ? 20261211 : 20261212);
+  const plateY = (s: number) => CASE.tops[s] - 0.024;
+  const plateZ = CASE.front + 0.012;
+
+  if (v === "a") {
+    // one case; the projects on the upper of the two eye-level shelves, the life books below
+    const P = 5, L = 4;
+    const pr = shelveRun(projects, 0, CASE.tops[P], 0.011, r, books, props);
+    const lr = shelveRun(life, -0.12, CASE.tops[L], 0.014, r, books, props);
+    const dressing: Dressing[] = [
+      // a long brass picture light on the case's top rail, thrown down over the two shelves
+      { kind: "pictureLight", x: 0, y: CASE.height + 0.05, z: 0.345, s: 1.6 },
+    ];
+    plates.push({ text: "Projects", x: (pr.x0 + pr.x1) / 2, y: plateY(P), z: plateZ });
+    plates.push({ text: "Beyond the lab", x: (lr.x0 + lr.x1) / 2, y: plateY(L), z: plateZ });
+    // the picture light's own throw: from the brass shade, steeply down across both shelves
+    pools.push({ x: 0, y: (CASE.tops[L] + CASE.tops[P] + 0.3) / 2, w: 1.3, from: [0, CASE.height + 0.05 + 0.095 * 1.6, 0.345 + 0.175 * 1.6] });
+    // the shelves below hold a handful of plain books lying flat, in the dark
+    pile(-0.5, CASE.tops[3], 3, r, fillers);
+    pile(0.28, CASE.tops[2], 2, r, fillers);
+    pile(-0.2, CASE.tops[0], 4, r, fillers, 0.2);
+    const half = CASE.inner + POST;
+    return { fillers, books, props, plates, pools, dressing, cases: [2], bounds: { x0: -half, x1: half, y0: 1.1, y1: 2.05, d0: 0.75, d1: 1.7 } };
+  }
+
+  // b: the wall of five, mostly bare wood; the two runs side by side at eye level
+  const S = 4;
+  const pr = shelveRun(projects, caseX(2), CASE.tops[S], 0.012, r, books, props);
+  const lr = shelveRun(life, caseX(3) - 0.08, CASE.tops[S], 0.014, r, books, props);
+  // sconces on the posts between the cases, above the eye-level shelf
+  const dressing: Dressing[] = [0, 1, 2, 3].map((i) => ({ kind: "sconce" as const, x: caseX(i) + CASE.pitch / 2, y: 1.64, z: 0.291, s: 0.8 }));
+  plates.push({ text: "Projects", x: (pr.x0 + pr.x1) / 2, y: plateY(S), z: plateZ });
+  plates.push({ text: "Beyond the lab", x: (lr.x0 + lr.x1) / 2, y: plateY(S), z: plateZ });
+  pools.push({ x: (pr.x0 + pr.x1) / 2, y: CASE.tops[S] + 0.12, w: pr.x1 - pr.x0 + 0.2 });
+  pools.push({ x: (lr.x0 + lr.x1) / 2, y: CASE.tops[S] + 0.12, w: lr.x1 - lr.x0 + 0.2 });
+  for (let c = 0; c < CASE.count; c++) {
+    for (let s = 0; s < CASE.tops.length; s++) {
+      if (s === S && (c === 2 || c === 3)) continue;
+      const y = CASE.tops[s];
+      const maxH = Math.min(CASE.clear[s] - 0.02, 0.3);
+      const roll = r();
+      if (roll < 0.42) continue; // a bare shelf
+      const cx = caseX(c);
+      if (roll < 0.62) {
+        pile(cx + (r() < 0.5 ? -0.5 : 0.22) + r() * 0.06, y, 2 + Math.floor(r() * 3), r, fillers);
+        continue;
+      }
+      const n = 3 + Math.floor(r() * 5);
+      const x = cx - CASE.inner + 0.03 + r() * (CASE.inner * 2 - 0.36);
+      plainRun(x, y, n, maxH, r, fillers);
+    }
+  }
+  const x0 = caseX(0) - CASE.inner - POST, x1 = caseX(CASE.count - 1) + CASE.inner + POST;
+  return { fillers, books, props, plates, pools, dressing, cases: [0, 1, 2, 3, 4], bounds: { x0, x1, y0: 0.6, y1: 1.85, d0: 0.75, d1: 2.4 } };
+}

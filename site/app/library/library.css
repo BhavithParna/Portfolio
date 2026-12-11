@@ -73,3 +73,26 @@
 @media (prefers-reduced-motion: reduce) {
   .lib-canvas { transition: none; }
 }
+
+/* staged versions (?v=a, ?v=b): the title of the book under the pointer, one line beside its head */
+.lib-title {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 2;
+  pointer-events: none;
+  white-space: nowrap;
+  font-family: var(--ed-display, var(--font-playfair, "Playfair Display")), Georgia, serif;
+  font-size: 1.25rem;
+  line-height: 1.2;
+  color: var(--ed-cream, #efe6d2);
+  text-shadow: 0 1px 10px rgba(6, 10, 18, 0.9);
+  opacity: 0;
+  transition: opacity 0.18s ease;
+  will-change: transform;
+}
+.lib-title[data-on] { opacity: 1; }
+.lib-host[data-reading] .lib-title { display: none; }
+@media (max-width: 719px) {
+  .lib-title { font-size: 1.125rem; max-width: calc(100vw - 24px); overflow: hidden; text-overflow: ellipsis; }
+}

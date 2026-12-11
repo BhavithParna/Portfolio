@@ -3,9 +3,9 @@
 import { useSyncExternalStore } from "react";
 
 /*
-  Has the hero name docked into the masthead? The Hero (on /home) writes it;
-  the masthead (root layout) reads it to show its own small name only once
-  the big one has landed there. Off /home the masthead name always shows.
+  Has the hero name gone (into the clouds)? The Hero (on /home) writes it;
+  the masthead (root layout) reads it to fade in its own small name only once
+  the big one has gone. Off /home the masthead name always shows.
 */
 
 let docked = false;

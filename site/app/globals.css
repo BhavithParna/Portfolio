@@ -383,8 +383,8 @@ body {
 }
 
 /* ─── Hero: the cover of the Night Edition (components/sections/Hero.tsx) ───
-   A tall track with a sticky full-screen stage: the sink and the name's dock
-   play out over the track (~180vh), then the page carries on into About.
+   A tall track with a sticky full-screen stage: the sink and the name's exit
+   into the clouds play out over the track (~180vh), then the page carries on into About.
    At scroll 0 the stage is exactly the old hero (the room hands off to it). */
 
 .hs-hero {
@@ -483,17 +483,21 @@ body {
   line-height: 0.86;
   font-size: inherit;
   font-weight: inherit;
-  margin: 0;
+  /* room around the letters for the cloud mask the exit puts on this box
+     (the glyphs and echoes overhang the 0.86 lines); the negative margin
+     keeps the layout exactly where it was */
+  margin: -80px;
+  padding: 80px;
 }
 .hs-name-row {
   position: relative;
   display: inline-block;
-  transform-origin: 0 0;
-  will-change: transform;
 }
 .hs-name-row + .hs-name-row { margin-top: 0.02em; }
-/* docked: the masthead's own small name has taken over */
-.hs-hero[data-docked="1"] .hs-name-row { visibility: hidden; }
+/* on the way into the clouds the outlines spread a little */
+.hs-hero[data-exit="1"] .hs-name .ed-echo-layer {
+  translate: calc(var(--i) * var(--hs-spread, 0em)) calc(var(--i) * var(--hs-spread, 0em) * 1.5);
+}
 
 .hs-word {
   display: inline-grid;

@@ -9,7 +9,8 @@ import { sectionAtReadingLine, useDocked, type HomeSection } from "./dock";
 /*
   The running header of the Night Edition, on every page but the room ("/",
   which has its own chrome). A magazine head, not a nav bar:
-    left    the name, small, in Playfair (on /home the hero name docks here)
+    left    the name, small, in Playfair (on /home it fades in once the hero
+            name has gone into the clouds)
     centre  "Night edition" and tonight's real moon phase, in mono
     right   About, Library, Builds, Contact, The room
   A hairline rule underneath; a night scrim fades in behind it once the page
@@ -34,7 +35,6 @@ export default function Masthead() {
   const onLibrary = pathname.startsWith("/library");
   const docked = useDocked();
   const [scrim, setScrim] = useState(false);
-  const [moved, setMoved] = useState(false);
   const [active, setActive] = useState<HomeSection>("hero");
 
   useEffect(() => {
@@ -45,8 +45,6 @@ export default function Masthead() {
       const y = window.scrollY;
       const s = onLibrary ? false : onHome ? y > window.innerHeight * 0.9 : y > 8;
       setScrim((p) => (p === s ? p : s));
-      const m = y > 4;
-      setMoved((p) => (p === m ? p : m));
       if (onHome) {
         const a = sectionAtReadingLine();
         setActive((p) => (p === a ? p : a));
@@ -74,8 +72,7 @@ export default function Masthead() {
   };
 
   return (
-    // data-docking: the hero name is on its way up here (phones clear the link row for it)
-    <header className="mh" data-scrim={scrim ? "1" : "0"} data-docking={onHome && moved && !docked ? "1" : "0"}>
+    <header className="mh" data-scrim={scrim ? "1" : "0"}>
       <Link
         href={HOME}
         className="mh-brand"

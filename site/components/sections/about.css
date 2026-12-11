@@ -1,191 +1,277 @@
 /*
-  About: the feature article. Tokens come from components/edition/edition.css;
+  About: "Doesn't sit still". Tokens come from components/edition/edition.css;
   each var() carries a fallback so the section still sets if it loads alone.
+
+  The base rules are the still page (reduced motion, no JS): portrait, name,
+  every line in order, the Library line last. The fixed stage is layered on
+  under prefers-reduced-motion: no-preference once the script has added
+  .ab-live (About.tsx).
 */
 
 .ab {
   --ab-cream: var(--ed-cream, #f1e9dc);
   --ab-ember: var(--ed-ember, #d9773f);
   --ab-navy: var(--ed-navy, #0b1a2e);
-  --ab-dim: color-mix(in oklab, var(--ab-cream) 58%, transparent);
-  --ab-rule: color-mix(in oklab, var(--ab-cream) 22%, transparent);
   --ab-display: var(--ed-display, var(--font-playfair), "Playfair Display", Georgia, serif);
   --ab-body: var(--ed-body, var(--font-newsreader), Georgia, serif);
-  --ab-mono: var(--ed-mono, var(--font-geist-mono), ui-monospace, monospace);
-
-  /* one centred reading column; plates run a little wider */
   --ab-pad: clamp(1.25rem, 5vw, 4rem);
-  --ab-measure: 41rem;
-  --ab-plate: 900px;
+  /* the slot's line height; masks and the rolling word are cut to it */
+  --ab-lh: 1.16;
 
+  box-sizing: border-box;
   position: relative;
   color: var(--ab-cream);
-  /* the top is clear: the article comes up over the last of the cover's
+  /* the top is clear: the section comes up over the last of the cover's
      night (Hero.tsx) instead of sliding a hard navy edge over it */
   background: linear-gradient(180deg, color-mix(in oklab, var(--ab-navy) 0%, transparent) 0, var(--ab-navy) 45vh);
-  padding: clamp(4rem, 10vh, 6.5rem) 0 clamp(6rem, 14vh, 10rem);
+  padding: clamp(5rem, 14vh, 9rem) 0 clamp(6rem, 16vh, 10rem);
   font-family: var(--ab-body);
   overflow-x: clip;
 }
 
-/* ── headline and the reading column ──────────────────────────── */
-.ab-head,
-.ab-txt {
-  width: min(100% - 2 * var(--ab-pad), var(--ab-measure));
-  margin-left: auto;
-  margin-right: auto;
+/* ── the still page ───────────────────────────────────────────── */
+.ab-stage {
+  width: min(100% - 2 * var(--ab-pad), 46rem);
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(2rem, 5vh, 3.25rem);
 }
-.ab-head { margin-bottom: clamp(2.5rem, 7vh, 4.5rem); }
+
+.ab-frame { width: min(100%, 30rem); }
+/* the photo failed to load: no empty frame */
+.ab-frame:has(.ab-photo[data-error]) { display: none; }
+.ab-tilt {
+  position: relative;
+  border-radius: 4px;
+  overflow: hidden;
+  background: color-mix(in oklab, var(--ab-navy) 70%, black);
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--ab-cream) 10%, transparent),
+    0 40px 90px -40px rgb(0 0 0 / 0.85);
+}
+
+.ab-head { margin-bottom: clamp(0.75rem, 2.2vh, 1.5rem); }
 .ab-title {
   margin: 0;
   font-family: var(--ab-display);
   font-weight: 500;
-  font-size: clamp(2.75rem, 7vw, 6.5rem);
-  line-height: 0.98;
+  font-size: clamp(3rem, 6.5vw, 6.5rem);
+  line-height: 1;
   letter-spacing: -0.02em;
+  /* the echo copies trail down-right: room for them inside the box */
+  padding: 0 0.16em 0.08em 0;
+}
+
+.ab-slot {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+  font-family: var(--ab-display);
+  font-weight: 400;
+  font-size: clamp(1.75rem, 3.2vw, 3.5rem);
+  line-height: var(--ab-lh);
+  letter-spacing: -0.005em;
+}
+.ab-line {
+  margin: 0;
+  max-width: 100%;
   text-wrap: balance;
 }
+.ab-split { display: block; }
 
-.ab-txt {
-  margin-top: 0;
-  margin-bottom: 0;
-  font-size: clamp(1.125rem, 0.55vw + 1rem, 1.375rem);
-  line-height: 1.6;
-  font-optical-sizing: auto;
-  hanging-punctuation: first;
-  text-wrap: pretty;
-}
-.ab-txt + .ab-txt { margin-top: 1.15em; }
-
-/* the drop cap: Playfair, cut four lines into the first paragraph */
-.ab-cap {
-  float: left;
-  font-family: var(--ab-display);
-  font-weight: 500;
-  font-size: 5.2em;
-  line-height: 0.8;
-  margin: 0.07em 0.07em -0.04em -0.04em;
-  color: var(--ab-cream);
-}
-
-/* ── plates ───────────────────────────────────────────────────── */
-.ab-plate {
-  width: min(100% - 2 * var(--ab-pad), var(--ab-plate));
-  margin: clamp(3.5rem, 9vh, 5.5rem) auto;
-  display: grid;
-  gap: clamp(0.75rem, 1.6vw, 1.25rem);
-}
-.ab-plate-pair { grid-template-columns: 1fr 1fr; }
-.ab-plate-fig { margin: 0; }
-
-.ab-plate-frame {
+/* the objects' 3D layer only exists on the stage; the still page shows
+   the settled cluster as a picture instead */
+.ab-objects { display: none; }
+.ab-still {
   position: relative;
-  overflow: hidden;
-  container-type: size;
-  border-radius: 2px;
-  background: color-mix(in oklab, var(--ab-navy) 80%, black);
-  box-shadow:
-    0 0 0 1px color-mix(in oklab, var(--ab-cream) 12%, transparent),
-    0 28px 60px -32px rgb(0 0 0 / 0.75);
+  width: min(100%, 40rem);
+  aspect-ratio: 4 / 3;
+  margin-top: clamp(1rem, 3vh, 2rem);
 }
-/* the helmet at its own proportions; the pair cropped to an even 3:4 */
-.ab-plate-one .ab-plate-frame { aspect-ratio: 4 / 3; }
-.ab-plate-pair .ab-plate-frame { aspect-ratio: 3 / 4; }
+.ab-still img { object-fit: contain; }
+.ab-roll,
+.ab-roll-stop { display: none; }
 
-/*
-  The photo, its lines and its labels share this box. It is sized to cover
-  the frame (like object-fit: cover) and placed by --fx/--fy, so the marks,
-  given in image pixels, stay on their parts whatever the crop.
-*/
-.ab-plate-img {
-  --pw: max(100cqw, 100cqh * var(--ar));
-  --ph: calc(var(--pw) / var(--ar));
-  position: absolute;
-  width: var(--pw);
-  height: var(--ph);
-  left: calc((100cqw - var(--pw)) * var(--fx));
-  top: calc((100cqh - var(--ph)) * var(--fy));
-}
-.ab-plate-img img { object-fit: cover; }
-/* an even veil of night, heavier on bright photos (--dim), so the labels hold */
-.ab-plate-img::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  background: var(--ab-navy);
-  opacity: var(--dim);
-  pointer-events: none;
-}
-
-.ab-lead {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 2;
-  overflow: visible;
-}
-.ab-lead-line {
-  fill: none;
-  stroke: var(--ab-cream);
-  stroke-width: 1;
-  vector-effect: non-scaling-stroke;
-  filter: drop-shadow(0 0 2px rgb(5 10 20 / 0.7));
-}
-.ab-lead-dot {
-  fill: var(--ab-navy);
-  stroke: var(--ab-cream);
-  stroke-width: 1.2;
-  vector-effect: non-scaling-stroke;
-}
-
-.ab-tag {
-  position: absolute;
-  left: var(--lx);
-  top: var(--ly);
-  z-index: 2;
-  display: block;
-  overflow: hidden;
-  padding: 0.1em 0;
-  transform: translate(0.5rem, -50%);
-  font-family: var(--ab-mono);
-  font-size: 0.75rem;
-  line-height: 1.3;
-  white-space: nowrap;
-  color: var(--ab-cream);
-  text-shadow: 0 0 10px rgb(5 10 20 / 0.95), 0 0 4px rgb(5 10 20 / 0.95), 0 0 1px rgb(5 10 20);
-}
-.ab-plate-pair .ab-tag { font-size: 0.6875rem; }
-.ab-tag[data-side="l"] { transform: translate(calc(-100% - 0.5rem), -50%); }
-.ab-lead-line[data-fit="narrow"] { display: none; }
-.ab-tag > span { display: block; }
-
-/* ── the pull-quote ───────────────────────────────────────────── */
-.ab-quote {
-  width: min(100% - 2 * var(--ab-pad), var(--ab-plate));
-  margin: clamp(4rem, 11vh, 7rem) auto;
-}
-.ab-quote blockquote { margin: 0; }
-.ab-quote-text {
-  margin: 0;
+.ab-hand {
+  margin: clamp(1.5rem, 5vh, 3rem) 0 0;
   font-family: var(--ab-display);
-  font-style: italic;
   font-weight: 500;
-  font-size: clamp(2.1rem, 4.6vw, 4.5rem);
+  font-size: clamp(2.75rem, 5vw, 5rem);
   line-height: 1.08;
   letter-spacing: -0.015em;
   text-wrap: balance;
 }
 
-/* ── phone ────────────────────────────────────────────────────── */
-@media (max-width: 899px) {
-  .ab-plate-pair { grid-template-columns: 1fr; }
-  .ab-plate-pair .ab-plate-frame { aspect-ratio: 4 / 5; }
-  .ab-tag,
-  .ab-plate-pair .ab-tag { font-size: 0.625rem; }
-  .ab-tag { left: var(--mlx); top: var(--mly); transform: translate(0.45rem, -50%); }
-  .ab-tag[data-mside="l"] { transform: translate(calc(-100% - 0.45rem), -50%); }
-  .ab-lead-line[data-fit="wide"] { display: none; }
-  .ab-lead-line[data-fit="narrow"] { display: inline; }
+.ab-link {
+  position: relative;
+  display: inline-block;
+  color: var(--ab-ember);
+  text-decoration: none;
+  border-radius: 2px;
+}
+.ab-rule {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0.02em;
+  height: 2px;
+  background: currentColor;
+  transform-origin: 0% 50%;
+}
+.ab-link:focus-visible {
+  outline: 2px solid var(--ab-cream);
+  outline-offset: 0.18em;
+}
+
+/* ── the stage ────────────────────────────────────────────────── */
+/* With scripts on, the section has the stage's length from the first paint,
+   so a reload mid-section restores to the right place instead of being
+   clamped to the still page's shorter height before the script mounts. */
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  .ab { min-height: 620svh; }
+  /* the 3D layer stands in for the still picture: never fetch it here */
+  .ab-still { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) and (max-width: 899px) {
+  .ab { min-height: 560svh; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ab.ab-live {
+    height: 620svh;
+    padding: 0;
+  }
+
+  .ab-live .ab-stage {
+    position: sticky;
+    top: 0;
+    box-sizing: border-box;
+    width: 100%;
+    height: 100svh;
+    margin: 0;
+    display: grid;
+    /* the text holds the left; the right is open: the portrait stands
+       there for the opening, then the objects land there */
+    grid-template-columns: minmax(0, 36rem) minmax(0, 1fr);
+    align-items: center;
+    gap: 0 clamp(2rem, 4.2vw, 4.75rem);
+    /* content sits in a measure of about 84rem, below the masthead */
+    padding: calc(var(--mh-h, 56px) + clamp(1.25rem, 4vh, 2.5rem)) max(var(--ab-pad), (100% - 84rem) / 2) clamp(1.25rem, 4vh, 2.5rem);
+  }
+
+  /* the 3D layer covers the stage, behind everything else */
+  .ab-live .ab-objects {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+  }
+  .ab-live .ab-still { display: none; }
+
+  .ab-live .ab-frame {
+    position: relative;
+    z-index: 1;
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: center;
+    width: min(40vw, 68svh);
+    perspective: 1100px;
+    will-change: transform;
+  }
+  .ab-live .ab-tilt {
+    overflow: visible;
+    clip-path: inset(0% 49% 0% 49% round 4px);
+    will-change: transform, clip-path;
+  }
+  .ab-live .ab-photo { will-change: transform; }
+
+  .ab-live .ab-text {
+    position: relative;
+    z-index: 1;
+    grid-column: 1;
+    grid-row: 1;
+    min-width: 0;
+  }
+
+  /* one slot: every line in the same cell, only the current one shown */
+  .ab-live .ab-slot {
+    display: grid;
+    gap: 0;
+  }
+  .ab-live .ab-line {
+    grid-area: 1 / 1;
+    opacity: 0;
+  }
+
+  /* line masks (SplitText's and the two hand-made ones) with room for
+     Playfair's descenders */
+  .ab-live .ab-l-mask,
+  .ab-live .ab-mask {
+    display: block;
+    overflow: clip;
+    padding-bottom: 0.16em;
+    margin-bottom: -0.16em;
+  }
+  .ab-live .ab-mask-in { display: block; }
+
+  /* the rolling word: a window one line tall, the six words in a column */
+  .ab-live .ab-roll {
+    display: inline-block;
+    vertical-align: top;
+    height: calc(var(--ab-lh) * 1em);
+    overflow: clip;
+  }
+  .ab-live .ab-roll-col { display: block; }
+  /* the full stop rides on the window's right edge as it widens and narrows */
+  .ab-live .ab-roll-stop { display: inline; }
+  .ab-live .ab-word {
+    display: block;
+    width: max-content;
+    white-space: nowrap;
+    overflow: clip;
+  }
+  .ab-live .ab-roll-plain {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* the hand-off line takes the centre of the stage */
+  .ab-live .ab-hand {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    margin: 0;
+    padding: 0 var(--ab-pad);
+    display: grid;
+    place-content: center;
+    text-align: center;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .ab-live .ab-hand .ab-mask-in { white-space: nowrap; }
+  .ab-live .ab-hand[data-on="1"] .ab-link { pointer-events: auto; }
+  /* once the lines have landed their masks open, so the focus ring is whole */
+  .ab-live .ab-hand[data-open="1"] .ab-mask { overflow: visible; }
+  .ab-live .ab-rule { transform: scaleX(0); }
+
+  @media (max-width: 899px) {
+    .ab.ab-live { height: 560svh; }
+    .ab-live .ab-stage {
+      /* the upper part is open (portrait, then the objects); the text
+         sits in the lower part */
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr) auto;
+      row-gap: clamp(1rem, 3svh, 2rem);
+      padding-bottom: clamp(2rem, 7svh, 4rem);
+    }
+    /* the portrait sits just above the name, so the two read together */
+    .ab-live .ab-frame { grid-column: 1; grid-row: 1; width: 76vw; align-self: end; }
+    .ab-live .ab-text { grid-column: 1; grid-row: 2; }
+  }
 }

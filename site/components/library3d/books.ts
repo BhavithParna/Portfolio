@@ -74,7 +74,6 @@ export function projectBooks(): BookSpec[] {
 export function lifeBooks(): BookSpec[] {
   const s = (px: number) => px / 1220; // the old CSS books were about 1220 px to the metre
   return [
-    { slug: "basketball", title: "Basketball", cloth: [154, 69, 24], ink: "light", t: s(52), h: s(298), d: 0.16, act: { kind: "liminal" } },
     { slug: "reading", title: "Reading", cloth: [44, 90, 48], ink: "light", t: s(46), h: s(284), d: 0.155, act: { kind: "liminal" } },
     { slug: "music", title: "The Soundtrack", cloth: [50, 98, 122], ink: "light", t: s(58), h: s(312), d: 0.17, act: { kind: "liminal" } },
     { slug: "luca", title: "Luca", cloth: [181, 142, 34], ink: "dark", t: s(48), h: s(304), d: 0.165, act: { kind: "go", href: "/luca" } },
