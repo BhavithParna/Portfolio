@@ -32,9 +32,7 @@ export function projectUrl(slug: string): string {
 /** About copy, taken verbatim from the portfolio's About section. */
 export const ABOUT = {
   lead:
-    'I’m Bhavith, a fourth-year biomedical engineering student in Hyderabad. I build things that sit between people and machines: a drone you steer with brain signals, a rehab game for kids with cerebral palsy. It started with Lego. It never really stopped.',
-  definition:
-    'Bhavith (noun): a state of restless building, characterized by an inability to leave a working thing alone. Triggered by brain signals, loose wires and unsolved problems. Usually found between a breadboard and a deadline, reading EEG at an hour that should not exist. The condition is incredibly persistent and can only be managed with coffee.',
+    'I’m Bhavith, a fourth-year biomedical engineering student in Hyderabad. I build things that sit between people and machines: a drone you steer with brain signals, a rehab game for kids with cerebral palsy.',
   facts: [
     ['Studies', 'B.Tech, Biomedical Engineering, B.V. Raju Institute of Technology'],
     ['Class of', '2027'],

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import type { RoomCore } from "@/lib/room/engine/core";
 import { QUALITY_TIERS, type QualityTier } from "@/lib/room/engine/quality";
 import { captionFor, manifest, type Zone } from "@/lib/room/manifest";
+import type { MusicState } from "@/lib/room/sound/music";
 import { DOG_CREDIT, OWNER, SKY_CREDIT } from "@/lib/room/site";
 
 /*
@@ -55,6 +56,17 @@ export default function Chrome({
   const order = useMemo(() => (ready ? core.focusOrder() : []), [core, ready]);
 
   useEffect(() => core.audio.onChange((s) => setSound(s.enabled)), [core]);
+
+  // the tapes that exist (names, '' for an unnamed one); none until the playlist index has loaded
+  const [tapeNames, setTapeNames] = useState<string[]>([]);
+  useEffect(() => {
+    const read = (s: MusicState) => {
+      const names = s.ready ? s.tapes.map((t) => t.name) : [];
+      setTapeNames((prev) => (prev.length === names.length && prev.every((n, i) => n === names[i]) ? prev : names));
+    };
+    read(core.audio.music.state);
+    return core.audio.music.onChange(read);
+  }, [core]);
 
   // hover label, focus mark, zone marker, hint: imperative, from the engine's events and frames
   useEffect(() => {
@@ -284,6 +296,10 @@ export default function Chrome({
           {order.map((id) => {
             const entry = manifest[id];
             if (!entry || entry.kind === "none") return null;
+            // a tape is listed once it exists, named by what clicking it does (as its caption says)
+            const tape = /^tape_(\d+)$/.exec(id);
+            const name = tape ? tapeNames[Number(tape[1]) - 1] : undefined;
+            if (tape && name === undefined) return null;
             return (
               <li key={id}>
                 <button
@@ -295,7 +311,7 @@ export default function Chrome({
                     core.keySelect(id, e.nativeEvent);
                   }}
                 >
-                  {entry.label}
+                  {tape ? (name ? `Play ${name}` : "Play this tape") : entry.label}
                 </button>
               </li>
             );

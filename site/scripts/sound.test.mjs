@@ -8,7 +8,8 @@ import { Stepper, surfaceAt } from '../lib/room/sound/steps.ts';
 import { CityClock, MIN_GAP, isCityEvent, nextSecond } from '../lib/room/sound/city.ts';
 import { SOUNDS, FILES, LEVEL } from '../lib/room/sound/catalog.ts';
 import { SampleBank } from '../lib/room/sound/bank.ts';
-import { distanceGain, panFor, shouldRun, parseStored, nearGain, LEAVE_FADE } from '../lib/room/engine/audio.ts';
+import { loopGain, clampRate, MUSIC_LEVEL, MUSIC_FADE_IN, MUSIC_BASE, MUSIC_FILE, MusicPlayer } from '../lib/room/sound/music.ts';
+import { distanceGain, panFor, shouldRun, parseStored, nearGain, LEAVE_FADE, AMBIENCE_ENABLED } from '../lib/room/engine/audio.ts';
 
 test('round robin never repeats a take and uses them all', () => {
   for (const n of [2, 3, 5, 8]) {
@@ -208,4 +209,30 @@ test('leaving the room stops the sound; small sources are heard only close', () 
   assert.equal(nearGain(0.3), 1);
   assert.ok(nearGain(1.4) < 0.25);
   assert.ok(nearGain(3) < 0.06);
+});
+
+test('music: loop seam fades, level is soft, controls are safe with no context or file', () => {
+  assert.equal(loopGain(60, 120), 1);
+  assert.equal(loopGain(0, 120), 0);
+  assert.ok(loopGain(0.6, 120) > 0 && loopGain(0.6, 120) < 1);
+  assert.ok(loopGain(119.4, 120) < 1 && loopGain(120, 120) === 0);
+  assert.equal(loopGain(1, NaN), 1, 'unknown duration: no seam fade');
+  assert.equal(loopGain(1, 2), 1, 'a very short file is left alone');
+  assert.equal(clampRate(0.6), 0.6);
+  assert.equal(clampRate(0), 0.25);
+  assert.equal(clampRate(NaN), 1);
+  assert.ok(MUSIC_LEVEL > 0 && MUSIC_LEVEL <= 0.4, 'soft background level');
+  assert.ok(MUSIC_FADE_IN >= 3 && MUSIC_FADE_IN <= 5);
+  assert.equal(MUSIC_BASE + MUSIC_FILE, '/room/music/track.mp3');
+  const m = new MusicPlayer();
+  assert.doesNotThrow(() => {
+    m.duck(0.3, 1);
+    m.setRate(0.6, 1);
+    m.setLowpass(800, 1);
+    m.setLowpass(null, 1);
+    m.reset(1);
+    m.setActive(true);
+    m.setActive(false);
+  });
+  assert.equal(AMBIENCE_ENABLED, false, 'the everyday room sound is off');
 });

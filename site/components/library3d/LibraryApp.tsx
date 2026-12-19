@@ -12,7 +12,8 @@ import { stepInfo, type LibEvents, type LibStore } from "./Scene";
 import { buildStaged, CASE, caseX, type Variant } from "./wall";
 
 /*
-  /library: a wall of bookcases you walk along. Drag, scroll or use the arrow keys to move along
+  /library?v=wall (and the staged ?v=a, ?v=b): the earlier wall of bookcases you walk along; plain
+  /library is now VoidApp.tsx. Drag, scroll or use the arrow keys to move along
   the shelves (pinch, ctrl + scroll, or up / down to step closer). A book that does something
   slides out under the pointer.
 

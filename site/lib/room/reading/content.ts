@@ -85,7 +85,6 @@ function aboutDoc(id: string): ReadDoc {
       { t: 'title', text: OWNER },
       { t: 'line', text: 'Biomedical engineer, Hyderabad' },
       { t: 'para', text: ABOUT.lead, lead: true },
-      { t: 'para', text: ABOUT.definition },
       { t: 'para', text: ABOUT.facts.map(([k, v]) => `${k}: ${v}.`).join(' ') },
     ],
   };

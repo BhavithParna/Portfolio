@@ -1,6 +1,5 @@
 import {
   CanvasTexture,
-  Color,
   HalfFloatType,
   LinearFilter,
   PerspectiveCamera,
@@ -13,6 +12,8 @@ import {
   type Scene,
   type WebGLRenderer,
 } from 'three';
+import { MONO } from '../props/_shared/palette';
+import { CARDS, type CardId } from './beats';
 import { FIGURE_LAYER } from './figure';
 
 /**
@@ -21,13 +22,11 @@ import { FIGURE_LAYER } from './figure';
  *
  * Two layers, mixed in one shader:
  *   - the room itself, filmed from the TV: a camera at the screen renders the scene into a small
- *     target at camcorder rate, graded like night-vision tape. Only this camera sees the figure
- *     while it stands behind the visitor (FIGURE_LAYER): it is on the tape, not in the room. It
- *     follows on from the TV's own security-camera feed (public/room/video/tv-horror.mp4, "CAM 4"):
- *     the tape cuts to CAM 1, which is this room.
- *   - a canvas on top: the VCR's own text, the 180, the red door, the rewind arrows.
+ *     target at a low rate, graded like a cheap camcorder in low light (washed colour, crushed
+ *     blacks, grain). Only this camera sees the figure (FIGURE_LAYER): it is on the tape, not in
+ *     the room.
+ *   - a canvas on top: the cards, the corner text, the VCR prompt.
  *
- * The canvas keeps the screen's aspect (4:3 for a box CRT, measured from the mesh, not assumed).
  * Nothing here changes brightness more than three times a second; the snow is fine and dim.
  */
 const VERT = /* glsl */ `
@@ -46,35 +45,73 @@ uniform float uGain;
 uniform float uTime;
 uniform float uTear;
 uniform float uSnow;
-uniform vec3 uTint;
+uniform float uOff;
+uniform float uRoll;
 varying vec2 vUv;
 float hash( vec2 p ) { return fract( sin( dot( p, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ); }
 void main() {
   vec2 uv = vUv;
-  // tracking: a band that pushes lines sideways (uTear 0..1, stronger in the rewind)
-  float band = smoothstep( 0.0, 0.04, 0.04 - abs( fract( uv.y * 0.7 + uTime * ( 0.3 + 2.2 * uTear ) ) - 0.5 ) );
-  uv.x += ( 0.004 + 0.05 * uTear ) * band * ( hash( vec2( floor( uv.y * 90.0 ), floor( uTime * 12.0 ) ) ) - 0.5 );
-  uv.x += uTear * 0.006 * ( hash( vec2( floor( uv.y * 140.0 ), floor( uTime * 20.0 ) ) ) - 0.5 );
+  // the set going off: the picture squeezes to a line across the middle and fades
+  float squeeze = max( 0.004, 1.0 - uOff * 1.15 );
+  uv.y = ( uv.y - 0.5 ) / squeeze + 0.5;
+  float inside = step( 0.0, uv.y ) * step( uv.y, 1.0 );
+  // a slow tracking band (uRoll 0..1 how much), pushed lines when uTear is up
+  float band = smoothstep( 0.0, 0.05, 0.05 - abs( fract( uv.y * 0.6 - uTime * 0.045 ) - 0.5 ) ) * uRoll;
+  uv.x += ( 0.003 + 0.04 * uTear ) * band * ( hash( vec2( floor( uv.y * 90.0 ), floor( uTime * 8.0 ) ) ) - 0.5 );
+  uv.x += uTear * 0.008 * ( hash( vec2( floor( uv.y * 120.0 ), floor( uTime * 10.0 ) ) ) - 0.5 );
   vec3 col = vec3( 0.0 );
   if ( uFeedAmt > 0.0 ) {
     vec3 f = texture2D( uFeed, uv ).rgb * uFeedGain;
     f = f / ( 1.0 + f );
     float l = dot( f, vec3( 0.3, 0.59, 0.11 ) );
-    l = pow( l, 0.85 );
-    col += uFeedAmt * vec3( l * 0.82, l * 0.98, l * 0.86 );
+    // a cheap tape in a dark room: most of the colour gone, the blacks crushed, a cold cast
+    vec3 c = mix( vec3( l ), f, 0.36 );
+    c = max( c - 0.035, 0.0 ) * 1.08;
+    c = pow( c, vec3( 1.12 ) ) * vec3( 0.93, 1.0, 1.02 );
+    // the middle of the picture (the far wall and the door, behind whoever stands there) a touch lighter
+    vec2 m = uv - vec2( 0.5, 0.45 );
+    c *= 1.0 + 0.22 * exp( -dot( m, m ) * 9.0 );
+    col += uFeedAmt * c;
   }
   vec4 osd = texture2D( uOsd, uv );
   col = mix( col, osd.rgb, osd.a );
-  float n = hash( floor( vUv * vec2( 320.0, 240.0 ) ) + floor( uTime * 15.0 ) * 1.7 );
+  float n = hash( floor( vUv * vec2( 320.0, 240.0 ) ) + floor( uTime * 12.0 ) * 1.7 );
   col += ( n - 0.5 ) * uSnow;
-  col *= 0.86 + 0.14 * sin( vUv.y * 720.0 );
+  col *= 0.88 + 0.12 * sin( vUv.y * 720.0 );
   vec2 q = vUv - 0.5;
   col *= 1.0 - 0.9 * dot( q, q );
-  col += band * 0.04 * ( 0.4 + uTear );
-  gl_FragColor = vec4( max( col, 0.0 ) * uTint * uGain, 1.0 );
+  col += band * 0.025;
+  float fade = 1.0 - smoothstep( 0.55, 1.0, uOff );
+  col = mix( col, vec3( 0.7 ), smoothstep( 0.2, 0.8, uOff ) * 0.35 ) * inside * fade;
+  gl_FragColor = vec4( max( col, 0.0 ) * uGain, 1.0 );
 }`;
 
-export type OsdMode = 'armed' | 'loading' | 'leader' | 'tape' | 'door' | 'open' | 'rewind' | 'blank';
+export type OsdMode = 'armed' | 'loading' | 'black' | 'card' | 'feed' | 'blank';
+
+export interface OsdState {
+  mode: OsdMode;
+  /** Seconds in the mode (prompt pulse) or tape seconds. */
+  t: number;
+  card?: CardId;
+  /** Card opacity (reduced motion fades them). */
+  alpha?: number;
+  /** The count in the feed's corner. */
+  count?: number;
+  reduced: boolean;
+}
+
+/** The visitor's own date and time, as a VCR prints it. */
+function stamp(d: Date, seconds: boolean): { date: string; time: string } {
+  const months = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+  const h = d.getHours();
+  const hh = h % 12 === 0 ? 12 : h % 12;
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  const ss = String(d.getSeconds()).padStart(2, '0');
+  return {
+    date: `${months[d.getMonth()]} ${d.getDate()} ${d.getFullYear()}`,
+    time: `${h < 12 ? 'AM' : 'PM'} ${hh}:${mm}${seconds ? `:${ss}` : ''}`,
+  };
+}
 
 export class TapeScreen {
   readonly canvas: HTMLCanvasElement;
@@ -89,6 +126,8 @@ export class TapeScreen {
   private sinceFeed = Infinity;
   private sinceOsd = Infinity;
   private lastKey = '';
+  /** When the tape started (wall clock): the first card's "recorded" line. */
+  private readonly recorded = new Date();
 
   constructor(
     private readonly meshes: Mesh[],
@@ -97,8 +136,9 @@ export class TapeScreen {
     origin: Vector3,
     forward: Vector3,
   ) {
-    this.w = 512;
-    this.h = Math.round(512 / Math.max(0.5, Math.min(2.5, aspect)));
+    // the text layer is sharp at the seat's size (the screen is ~600 px wide there); the feed stays coarse
+    this.w = 1024;
+    this.h = Math.round(1024 / Math.max(0.5, Math.min(2.5, aspect)));
     this.canvas = document.createElement('canvas');
     this.canvas.width = this.w;
     this.canvas.height = this.h;
@@ -107,13 +147,14 @@ export class TapeScreen {
     this.osd.colorSpace = SRGBColorSpace;
     this.osd.minFilter = LinearFilter;
     this.osd.generateMipmaps = false;
-    const fw = 320;
+    // small on purpose: the figure must never be sharp enough to inspect
+    const fw = 256;
     this.target = new WebGLRenderTarget(fw, Math.round(fw / aspect), { type: HalfFloatType, depthBuffer: true });
     this.target.texture.name = 'horror.tape';
-    this.camera = new PerspectiveCamera(72, aspect, 0.05, 30);
+    this.camera = new PerspectiveCamera(70, aspect, 0.05, 30);
     this.camera.layers.enable(FIGURE_LAYER);
     this.camera.position.copy(origin).addScaledVector(forward, 0.04);
-    this.camera.lookAt(origin.clone().addScaledVector(forward, 2).setY(origin.y + 0.12));
+    this.camera.lookAt(origin.clone().addScaledVector(forward, 2).setY(origin.y + 0.32));
     this.camera.updateMatrixWorld(true);
     this.material = new ShaderMaterial({
       vertexShader: VERT,
@@ -127,7 +168,8 @@ export class TapeScreen {
         uTime: { value: 0 },
         uTear: { value: 0 },
         uSnow: { value: 0.06 },
-        uTint: { value: new Color(1, 1, 1) },
+        uOff: { value: 0 },
+        uRoll: { value: 1 },
       },
     });
     this.material.name = 'horror:screen';
@@ -162,7 +204,7 @@ export class TapeScreen {
     this.meshes.forEach((m, i) => (m.visible = own[i]!));
   }
 
-  set(u: { feed?: number; feedGain?: number; gain?: number; time?: number; tear?: number; snow?: number; tint?: Color }): void {
+  set(u: { feed?: number; feedGain?: number; gain?: number; time?: number; tear?: number; snow?: number; off?: number; roll?: number }): void {
     const U = this.material.uniforms;
     if (u.feed !== undefined) U.uFeedAmt!.value = u.feed;
     if (u.feedGain !== undefined) U.uFeedGain!.value = u.feedGain;
@@ -170,136 +212,77 @@ export class TapeScreen {
     if (u.time !== undefined) U.uTime!.value = u.time;
     if (u.tear !== undefined) U.uTear!.value = u.tear;
     if (u.snow !== undefined) U.uSnow!.value = u.snow;
-    if (u.tint) (U.uTint!.value as Color).copy(u.tint);
+    if (u.off !== undefined) U.uOff!.value = u.off;
+    if (u.roll !== undefined) U.uRoll!.value = u.roll;
   }
 
-  /**
-   * The canvas layer. `t` is tape time, `k` 0..1 progress through the mode (door dolly, rewind).
-   * Redrawn at most 12 times a second, and only when what it shows changes.
-   */
-  drawOsd(mode: OsdMode, t: number, k: number, dt: number, reduced: boolean): void {
+  /** The canvas layer, redrawn at most 8 times a second and only when what it shows changes. */
+  drawOsd(s: OsdState, dt: number): void {
     this.sinceOsd += dt;
-    const counter = Math.min(180, Math.floor(161 + Math.max(0, t) * 2.5));
-    const key = `${mode}|${counter}|${Math.floor(Math.min(t, 6.8))}|${mode === 'door' || mode === 'open' || mode === 'rewind' || mode === 'armed' ? Math.floor(t * 12) : 0}`;
-    if (key === this.lastKey || this.sinceOsd < 1 / 12) return;
+    const now = new Date();
+    const alpha = Math.round((s.alpha ?? 1) * 20) / 20;
+    const key = `${s.mode}|${s.card ?? ''}|${alpha}|${s.count ?? ''}|${s.mode === 'feed' ? now.getSeconds() : ''}|${s.mode === 'armed' ? Math.floor(s.t * 2) % 2 : ''}`;
+    if (key === this.lastKey || this.sinceOsd < 1 / 8) return;
     this.sinceOsd = 0;
     this.lastKey = key;
     const { g, w: W, h: H } = this;
     g.clearRect(0, 0, W, H);
     const u = H / 384;
-    const font = (px: number, weight = 600) => `${weight} ${Math.round(px * u)}px "JetBrains Mono", ui-monospace, monospace`;
-    const text = (s: string, x: number, y: number, align: CanvasTextAlign = 'left', color = 'rgba(236,240,228,0.92)', px = 22) => {
+    const font = (px: number, weight = 600) => `${weight} ${Math.round(px * u)}px ${MONO}`;
+    const text = (str: string, x: number, y: number, align: CanvasTextAlign, px: number, color = 'rgba(232,234,228,0.94)') => {
       g.font = font(px);
       g.textAlign = align;
       g.textBaseline = 'top';
-      g.fillStyle = 'rgba(0,0,0,0.6)';
-      g.fillText(s, x + 2 * u, y + 2 * u);
+      g.fillStyle = 'rgba(0,0,0,0.55)';
+      g.fillText(str, x + 2 * u, y + 2 * u);
       g.fillStyle = color;
-      g.fillText(s, x, y);
+      g.fillText(str, x, y);
     };
-    const m = 26 * u;
-    switch (mode) {
+    const m = 30 * u;
+    switch (s.mode) {
       case 'armed':
       case 'loading': {
         // a VCR's blue screen: the tape is in, waiting
         g.fillStyle = '#1b2f9e';
         g.fillRect(0, 0, W, H);
-        text('VIDEO 1', m, m);
-        text('TAPE  0161', W - m, m, 'right');
-        text(mode === 'loading' ? 'LOADING TAPE...' : '▶ PLAY', W / 2, H * 0.42, 'center', 'rgba(240,242,236,0.95)', 34);
-        // the hint pulses at 1 Hz (well under the 3 Hz rule), still under reduced motion
-        const on = reduced || Math.floor(t * 2) % 2 === 0;
-        if (mode === 'armed' && on) text('click to play · esc to eject', W / 2, H * 0.58, 'center', 'rgba(220,226,255,0.8)', 18);
+        text('VIDEO 1', m, m, 'left', 24);
+        text(s.mode === 'loading' ? 'LOADING TAPE' : '\u25B6 PLAY', W / 2, H * 0.4, 'center', 40, 'rgba(240,242,236,0.96)');
+        // the hint pulses at 1 Hz (well under the 3 Hz rule), steady under reduced motion
+        const on = s.reduced || Math.floor(s.t * 2) % 2 === 0;
+        if (s.mode === 'armed' && on) text('click to play \u00B7 esc to eject', W / 2, H * 0.6, 'center', 22, 'rgba(220,226,255,0.85)');
         break;
       }
-      case 'leader':
-        g.fillStyle = '#000';
-        g.fillRect(0, 0, W, H);
-        text('▶ PLAY', m, m);
-        break;
-      case 'tape': {
-        text('\u25B6 PLAY', m, m);
-        text(`TAPE  ${String(counter).padStart(4, '0')}`, W - m, m, 'right');
-        text('CAM 1', m, H - m - 22 * u);
-        // the security feed's clock runs on (it read 2:25:50 on CAM 4); it stops with the room's clock
-        const sec = 60 + Math.floor(Math.min(t, 6.8));
-        text(`AM 2:${25 + Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`, W - m, H - m - 50 * u, 'right');
-        text('NOV.18 1998', W - m, H - m - 22 * u, 'right');
-        break;
-      }
-      case 'door':
-      case 'open': {
-        // the Further: black, and a red door at the end of it, coming closer
-        g.fillStyle = '#000';
-        g.fillRect(0, 0, W, H);
-        const s = 0.55 + 0.45 * k;
-        const dw = W * 0.24 * s;
-        const dh = H * 0.7 * s;
-        const x = W / 2 - dw / 2;
-        const y = H * 0.56 - dh / 2;
-        const glow = g.createRadialGradient(W / 2, H * 0.56, 4, W / 2, H * 0.56, dh * 0.9);
-        glow.addColorStop(0, mode === 'open' ? 'rgba(150,10,6,0.55)' : 'rgba(90,6,4,0.4)');
-        glow.addColorStop(1, 'rgba(0,0,0,0)');
-        g.fillStyle = glow;
-        g.fillRect(0, 0, W, H);
-        g.fillStyle = '#1a0201';
-        g.fillRect(x - dw * 0.08, y - dw * 0.08, dw * 1.16, dh + dw * 0.08);
-        if (mode === 'open') {
-          // open: nothing behind it but black; whatever was there is out
-          g.fillStyle = '#000';
-          g.fillRect(x, y, dw, dh);
-          g.fillStyle = 'rgba(200,24,14,0.9)';
-          g.beginPath();
-          g.moveTo(x, y);
-          g.lineTo(x - dw * 0.42, y - dh * 0.05);
-          g.lineTo(x - dw * 0.42, y + dh * 1.04);
-          g.lineTo(x, y + dh);
-          g.fill();
-        } else {
-          const door = g.createLinearGradient(x, y, x + dw, y + dh);
-          door.addColorStop(0, '#7a0c08');
-          door.addColorStop(1, '#3d0403');
-          g.fillStyle = door;
-          g.fillRect(x, y, dw, dh);
-          g.strokeStyle = 'rgba(0,0,0,0.45)';
-          g.lineWidth = 2 * u;
-          g.strokeRect(x + dw * 0.14, y + dh * 0.08, dw * 0.72, dh * 0.36);
-          g.strokeRect(x + dw * 0.14, y + dh * 0.52, dw * 0.72, dh * 0.4);
-          g.fillStyle = '#c9a25a';
-          g.beginPath();
-          g.arc(x + dw * 0.84, y + dh * 0.52, 3 * u * s, 0, Math.PI * 2);
-          g.fill();
-          // light under it: something on the other side
-          g.fillStyle = 'rgba(255,190,140,0.55)';
-          g.fillRect(x + 2, y + dh - 2 * u, dw - 4, 2 * u);
-        }
-        break;
-      }
-      case 'rewind':
-        text('◀◀ REW', m, m, 'left', 'rgba(236,240,228,0.95)', 26);
-        text(`TAPE  ${String(Math.max(0, counter)).padStart(4, '0')}`, W - m, H - m - 22 * u, 'right');
-        break;
+      case 'black':
       case 'blank':
         break;
+      case 'card': {
+        // a plain broadcast card: black, a few lines of white, centred
+        g.fillStyle = '#000';
+        g.fillRect(0, 0, W, H);
+        g.globalAlpha = s.alpha ?? 1;
+        const lines = s.card ? CARDS[s.card] : [];
+        const px = 40;
+        const lh = 54 * u;
+        const extra = s.card === 'c1' ? 1 : 0;
+        const top = H / 2 - ((lines.length + extra) * lh) / 2;
+        lines.forEach((l, i) => text(l, W / 2, top + i * lh, 'center', px));
+        if (s.card === 'c1') {
+          const r = stamp(this.recorded, false);
+          text(`RECORDED ${r.date}  ${r.time}`, W / 2, top + lines.length * lh + 22 * u, 'center', 26, 'rgba(214,216,210,0.9)');
+        }
+        g.globalAlpha = 1;
+        break;
+      }
+      case 'feed': {
+        const r = stamp(now, true);
+        text('CAM 1', m, H - m - 26 * u, 'left', 26);
+        text(r.time, W - m, H - m - 26 * u, 'right', 26);
+        text(`OCCUPANTS ${s.count ?? 1}`, W - m, m, 'right', 26);
+        text('\u25B6 PLAY', m, m, 'left', 26);
+        break;
+      }
     }
     this.osd.needsUpdate = true;
-  }
-
-  /** The 180: one big number across the picture, inside a tear (drawn over the tape OSD). */
-  draw180(): void {
-    const { g, w: W, h: H } = this;
-    const u = H / 384;
-    g.fillStyle = 'rgba(0,0,0,0.55)';
-    g.fillRect(0, H * 0.3, W, H * 0.4);
-    g.font = `700 ${Math.round(150 * u)}px "JetBrains Mono", ui-monospace, monospace`;
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.fillStyle = 'rgba(245,240,230,0.92)';
-    g.fillText('180', W / 2 + 6 * u, H / 2);
-    g.fillStyle = 'rgba(0,0,0,0.5)';
-    for (let y = H * 0.3; y < H * 0.7; y += 6 * u) g.fillRect(0, y, W, 2 * u);
-    this.osd.needsUpdate = true;
-    this.lastKey = '180';
   }
 
   dispose(): void {

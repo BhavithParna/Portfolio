@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "value": "L: outgoing radiance per unit albedo (Cycles DIFFUSE direct+indirect, no colour). A surface shows albedo * L. three.js irradiance E = PI * L (lightMapIntensity = PI).",
+  "encodings": {
+    "log2-rgb8": {
+      "decode": "L = exp2(lo + v * (hi - lo)), v = texel.rgb in [0,1]",
+      "texture": "8-bit RGB; sample as data (colorSpace NoColorSpace), flipY false, channel 1 (TEXCOORD_1)",
+      "params": [
+        "lo",
+        "hi"
+      ]
+    }
+  },
+  "atlases": [
+    {
+      "id": "deck",
+      "size": 1024,
+      "uv": 1,
+      "encoding": "log2-rgb8",
+      "files": {
+        "on": {
+          "url": "deck.on.avif",
+          "bytes": 110742,
+          "params": {
+            "lo": -15.2158,
+            "hi": 0.7842
+          }
+        },
+        "off": {
+          "url": "deck.off.avif",
+          "bytes": 105947,
+          "params": {
+            "lo": -15.6166,
+            "hi": 0.3834
+          }
+        }
+      }
+    },
+    {
+      "id": "decktapes",
+      "size": 512,
+      "uv": 1,
+      "encoding": "log2-rgb8",
+      "files": {
+        "on": {
+          "url": "decktapes.on.avif",
+          "bytes": 55680,
+          "params": {
+            "lo": -15.5797,
+            "hi": 0.4203
+          }
+        },
+        "off": {
+          "url": "decktapes.off.avif",
+          "bytes": 54433,
+          "params": {
+            "lo": -15.9553,
+            "hi": 0.0447
+          }
+        }
+      }
+    }
+  ]
+}

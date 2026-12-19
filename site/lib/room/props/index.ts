@@ -8,6 +8,7 @@ import monitor from './monitor';
 import mug from './mug';
 import phone from './phone';
 import reactionTimer from './reaction-timer';
+import tapeDeck from './tape-deck';
 import tv from './tv';
 import wallScreen from './wall-screen';
 import { registerProp, type PropDefinition } from './types';
@@ -26,6 +27,7 @@ export const propDefinitions: readonly PropDefinition[] = [
   drawer,
   mug,
   leds,
+  tapeDeck,
 ];
 
 let registered = false;

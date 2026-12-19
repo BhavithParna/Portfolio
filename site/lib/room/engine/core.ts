@@ -52,6 +52,7 @@ import { HoverFx, Picker, resolvePropId, type PickResult } from './picking';
 import { AUTO_STEPS, QualityGovernor, cappedPixelRatio, readStoredTier, type QualityTier } from './quality';
 import { RoomRenderer, type RenderStats } from './renderer';
 import { Scare } from './scare';
+import { TAPE_DECK_FRAME, TAPE_DECK_ID, addTapeDeck, loadTapeDeck } from './tape-deck-load';
 import { addShaderPatch } from './shaderPatch';
 import { WalkRig, type Rest } from './walk';
 
@@ -639,6 +640,7 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
         },
       },
       audio: audioHook(propId),
+      music: audio.music,
       reducedMotion,
       registerScreen: (screenId, texture, o) => registerScreen(propId, screenId, texture, o?.intensity ?? 1),
       setLightState: (state) => {
@@ -771,7 +773,28 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
     screens: () => prepared?.screens.get('tv') ?? [],
     room: () => prepared?.root ?? null,
     audio: () => audio.horror(),
+    // the tape's seat: closer to the TV, free to look round from (walk mode keeps the narrow view
+    // until the visitor walks); null flies back to where they were
+    seat: (frame, seconds) => {
+      if (frame) {
+        tapeSeatBack ??= rig.mode === 'frame' && rig.frameId !== HOME_FRAME ? { frameId: rig.frameId } : { pose: rig.pose() };
+        computedFrames.set(TAPE_SEAT, frame);
+        void rig.flyToFrame(TAPE_SEAT, seconds).then((ok) => {
+          if (ok && rig.frameId === TAPE_SEAT) {
+            rig.mode = 'walk';
+            rig.frameId = 'walk';
+          }
+        });
+      } else if (tapeSeatBack) {
+        const back = tapeSeatBack;
+        tapeSeatBack = null;
+        void ('frameId' in back ? rig.flyToFrame(back.frameId, seconds) : rig.flyToPose(back.pose));
+      }
+      wake();
+    },
   });
+  const TAPE_SEAT = 'tv:tape-seat';
+  let tapeSeatBack: { frameId: string } | { pose: ReturnType<typeof rig.pose> } | null = null;
   const exposureBase = gl.toneMappingExposure;
 
   function startScare(): boolean {
@@ -1051,6 +1074,7 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
       (lattice?.animating === true && !latticeAtHome()) ||
       (bookshelf?.moving ?? false) ||
       (reading?.moving ?? false) ||
+      [...modules.values()].some((m) => m.animating === true) ||
       awaitingFirstFrame
     );
   }
@@ -1200,11 +1224,13 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
   // --- load ------------------------------------------------------------------------------------
   async function load(): Promise<boolean> {
     progress('manifest', 0, 3, 'items');
-    const [camerasJson, bakeJson, collisionJson] = await Promise.all([
+    const [camerasJson, bakeJson, collisionJson, tapeDeck] = await Promise.all([
       fetchJSON(`${base}gl/cameras.json`, signal),
       fetchJSON(`${base}bake/manifest.json`, signal),
       // optional: room-src writes it once the shell is closed; the built-in table otherwise
       fetchJSON(`${base}gl/collision.json`, signal).catch(() => null),
+      // the cassette deck by the TV (tape-deck-load.ts): its own model and light-map atlas
+      loadTapeDeck(base, signal),
     ]);
     progress('manifest', 3, 3, 'items', true);
     collision = normalizeCollision(collisionJson) ?? FALLBACK_COLLISION;
@@ -1214,6 +1240,7 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
     const sky = loadSkyBitmap();
 
     for (const def of normalizeBakeManifest(bakeJson)) lightMaps.add(fileAtlas(def, `${base}bake/`));
+    for (const def of tapeDeck?.atlases ?? []) lightMaps.add(fileAtlas(def, tapeDeck!.base));
     const atlasBytes = new Map<string, { loaded: number; total: number | null }>();
     const [root] = await Promise.all([
       loadGLB(`${base}gl/room.glb`, { signal, onProgress: (l, t) => progress('glb', l, t, 'bytes') }),
@@ -1233,6 +1260,7 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
       throw new Error('the room file is missing');
     }
     cameras = normalizeCameras(camerasJson) ?? cameras;
+    if (tapeDeck) cameras.frames[TAPE_DECK_ID] ??= TAPE_DECK_FRAME;
     progress('lightmaps', 1, 1, 'items', true);
 
     if (disposed) {
@@ -1241,6 +1269,7 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
       return false;
     }
 
+    if (tapeDeck) addTapeDeck(root, tapeDeck);
     tagBooks(root);
     tagWindow(root);
     // the lattice: ceiling out, the walls' own material (before merging), the glass's rectangle

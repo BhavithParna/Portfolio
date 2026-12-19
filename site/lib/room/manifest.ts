@@ -87,17 +87,26 @@ export const manifest: Manifest = {
     label: 'Television',
     kind: 'about',
     zone: 'library',
-    note: { title: 'Horror films', body: ['2am, the scarier the better.'] },
+    note: { title: 'Horror films', body: ['Horror films'] },
     // clicking it starts the red event (engine/scare.ts); there is nothing to read
     action: 'Put the tape on',
     sheet: false,
   },
+  // the cassette deck by the TV and its tapes (engine/tape-deck-load.ts, props/tape-deck): added at
+  // runtime, not built by room-src/build.py, hence spread in (its manifest check reads two-space keys).
+  // The tape module sets each tape's caption to its playlist; the deck's to "Next song" once you are at it.
+  ...{
+    tape_deck: { label: 'Cassette deck', action: 'Look at the cassette deck', kind: 'about', zone: 'library', sheet: false },
+    ...Object.fromEntries(
+      [1, 2, 3, 4, 5, 6, 7, 8].map((n) => [`tape_${n}`, { label: `Tape ${n}`, action: 'Play this tape', kind: 'toy', zone: 'library' }] as const),
+    ),
+  } satisfies Manifest,
   speaker: {
     label: 'Speaker',
     action: 'Ask about the playlists',
     kind: 'about',
     zone: 'library',
-    note: { title: 'Making playlists', body: ['Nobody asked. Everybody gets one.'] },
+    note: { title: 'Making playlists', body: ['Making playlists'] },
   },
 
   // About
@@ -107,21 +116,21 @@ export const manifest: Manifest = {
     action: 'Look at the Lego kaiju',
     kind: 'about',
     zone: 'about',
-    note: { title: 'Lego', body: ['It started with Lego. It never really stopped.'] },
+    note: { title: 'Lego', body: ['Lego'] },
   },
   mug: {
     label: 'Coffee',
     action: 'Look at the coffee',
     kind: 'about',
     zone: 'about',
-    note: { title: 'Too much coffee', body: ['№ 3 is a lifestyle.'] },
+    note: { title: 'Coffee', body: ['Coffee'] },
   },
   basketball: {
     label: 'Basketball',
     action: 'Bounce the ball',
     kind: 'about',
     zone: 'about',
-    note: { title: 'Basketball', body: ['Pick-up games, questionable ankles.'] },
+    note: { title: 'Basketball', body: ['Basketball'] },
   },
   luca_bed: {
     label: 'Luca’s bed',

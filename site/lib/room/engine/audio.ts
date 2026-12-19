@@ -5,7 +5,15 @@ import { buildGraph, glide, type BusName, type RoomGraph } from '../sound/graph'
 import { CityClock, nextSecond, type CityEvent } from '../sound/city';
 import { RECIPES, makeNoise, type CueName } from '../sound/recipes';
 import type { StepEvent } from '../sound/steps';
+import { MusicPlayer, type MusicControl } from '../sound/music';
 import { airCutoff, reverbSend, windowFilter, windowOpenness } from '../sound/variation';
+
+/**
+ * The room's everyday sound (ambience beds, wind, city gusts, footsteps, prop foley, synthesized cues) is OFF:
+ * the owner replaced it with one background song (sound/music.ts). Set true to bring all of it back; nothing
+ * else needs to change. The TV tape's own path (scare cues, horror bus, reverb) works either way.
+ */
+export const AMBIENCE_ENABLED = false;
 
 /** The small-bedroom impulse response for the reverb (synthesised; .work/audio/tools/ir.py). */
 const IR_FILE = 'ir-bedroom.wav';
@@ -201,6 +209,9 @@ export class RoomAudio {
   private readonly reducedMotion: boolean;
   private readonly ac = new AbortController();
   readonly bank: SampleBank<SoundName>;
+  /** Background music and the horror event's control surface over it (safe to call any time). */
+  readonly music = new MusicPlayer();
+  private irRequested = false;
 
   private entered = false;
   private enabled = true;
@@ -324,6 +335,8 @@ export class RoomAudio {
   enter(): void {
     if (this.disposed || this.entered) return;
     this.entered = true;
+    // the tapes by the deck (sound/music.ts): their list is read now, sound on or off
+    this.music.enter();
     this.sync();
     this.emit();
   }
@@ -379,7 +392,7 @@ export class RoomAudio {
   }
 
   private startTimers(): void {
-    if (this.intervals.length) return;
+    if (!AMBIENCE_ENABLED || this.intervals.length) return;
     this.clockScheduled = Math.floor(Date.now() / 1000);
     this.intervals.push(
       window.setInterval(() => this.clockTick(), CLOCK_EVERY),
@@ -417,6 +430,7 @@ export class RoomAudio {
       const c = this.ensure();
       if (!c || !this.graph) return;
       this.startTimers();
+      this.music.setActive(true);
       void c.resume().then(
         () => {
           if (this.disposed || !this.graph || !this.wanted()) return;
@@ -436,6 +450,7 @@ export class RoomAudio {
       const leave = this.away || this.leaving;
       const fade = leave ? LEAVE_FADE : 0.12;
       this.stopTimers();
+      this.music.setActive(false, fade);
       glide(this.graph.master.gain, 0, c.currentTime, fade / 4);
       window.clearTimeout(this.suspendTimer);
       this.suspendTimer = window.setTimeout(() => {
@@ -486,21 +501,18 @@ export class RoomAudio {
       if (c.state !== 'running' && c.state !== 'closed' && this.wanted()) this.armGesture();
       this.emit();
     });
-    this.startEmitters(c);
-    void this.loadAll(c);
+    this.music.attach(c, this.graph.music);
+    if (AMBIENCE_ENABLED) {
+      this.startEmitters(c);
+      void this.loadAll(c);
+    }
     return c;
   }
 
   /** Small and needed-first files first; the outside events after; rain only when it rains. */
   private async loadAll(c: AudioContext): Promise<void> {
     const signal = this.ac.signal;
-    const ir = fetch(this.bank.base + IR_FILE, { signal })
-      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
-      .then((d) => c.decodeAudioData(d))
-      .then((b) => {
-        if (this.graph && !this.disposed) this.graph.convolver.buffer = b;
-      })
-      .catch(() => undefined);
+    const ir = this.loadReverb(c);
     await this.bank.load(c, 'first', signal);
     if (this.disposed) return;
     this.startBeds(c);
@@ -510,6 +522,19 @@ export class RoomAudio {
     this.startEmitters(c);
     await this.bank.load(c, 'outside', signal);
     if (this.weather.rain) this.applyWeather();
+  }
+
+  /** The reverb's impulse response (once). With the ambience off it is fetched only when the TV tape asks for the bus. */
+  private loadReverb(c: AudioContext): Promise<void> {
+    if (this.irRequested) return Promise.resolve();
+    this.irRequested = true;
+    return fetch(this.bank.base + IR_FILE, { signal: this.ac.signal })
+      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+      .then((d) => c.decodeAudioData(d))
+      .then((b) => {
+        if (this.graph && !this.disposed) this.graph.convolver.buffer = b;
+      })
+      .catch(() => undefined);
   }
 
   // --- beds ----------------------------------------------------------------------------------
@@ -558,7 +583,7 @@ export class RoomAudio {
   private applyWeather(): void {
     const c = this.ctx;
     const g = this.graph;
-    if (!c || !g) return;
+    if (!AMBIENCE_ENABLED || !c || !g) return;
     const want = this.weather.rain && c.currentTime < this.weather.until;
     if (want && !this.beds.rain) {
       if (!this.bank.has('rain')) {
@@ -657,7 +682,7 @@ export class RoomAudio {
   update(): void {
     const c = this.ctx;
     const g = this.graph;
-    if (!c || !g || !this.running) return;
+    if (!AMBIENCE_ENABLED || !c || !g || !this.running) return;
     const now = performance.now();
     if (now - this.lastUpdate < 120) return;
     this.lastUpdate = now;
@@ -695,6 +720,7 @@ export class RoomAudio {
   private lastWindowAt = 0;
 
   private windowFlight(phase: 'start' | 'cover' | 'arrived' | 'return' | 'inside', seconds: number): void {
+    if (!AMBIENCE_ENABLED && phase === 'start') return;
     if (phase === 'start') {
       this.sample({ sound: 'latch' }, 'props', this.locate('window'), seconds * 0.35);
       this.setWindowOpenness(1);
@@ -764,6 +790,7 @@ export class RoomAudio {
   private cityEvent(e: CityEvent, fromWindow: boolean): void {
     const c = this.ctx;
     const g = this.graph;
+    if (!AMBIENCE_ENABLED) return;
     if (fromWindow && c && !this.city.heard(c.currentTime, e.kind)) return;
     if (e.kind === 'rain') {
       this.setWeather('rain', e.duration ?? 180);
@@ -787,7 +814,7 @@ export class RoomAudio {
   // --- footsteps (S5) ------------------------------------------------------------------------
   private step(s: StepEvent): void {
     const c = this.ctx;
-    if (!c || !this.running) return;
+    if (!AMBIENCE_ENABLED || !c || !this.running) return;
     const name: SoundName = s.surface === 'rug' ? 'step-rug' : 'step-wood';
     if (!this.bank.has(name)) return;
     // slower walking lands softer; the stopping step softer still
@@ -802,13 +829,16 @@ export class RoomAudio {
    * into the master (so the sound switch still governs it) and a duck on the room's ambience and
    * the city. Null while sound is not running: the tape then plays silent.
    */
-  horror(): { ctx: AudioContext; out: AudioNode; duck(level: number, seconds: number): void } | null {
+  horror(): { ctx: AudioContext; out: AudioNode; duck(level: number, seconds: number): void; music: MusicControl } | null {
     const c = this.ctx;
     const g = this.graph;
     if (!c || !g || !this.running) return null;
+    void this.loadReverb(c);
     return {
       ctx: c,
       out: g.bus.horror,
+      /** The background music's control surface (duck, setRate, setLowpass, reset). */
+      music: this.music,
       duck(level, seconds) {
         for (const d of g.tapeDuck) glide(d.gain, clamp(level, 0, 1), c.currentTime, Math.max(0.005, seconds / 3));
       },
@@ -819,6 +849,8 @@ export class RoomAudio {
   private cue(name: CueName, propId: string | null, volume = 1, delay = 0): void {
     const c = this.ctx;
     if (!c || !this.graph || !this.running) return;
+    // everyday cues are off; only the TV tape's own synthesized cues (scare-*) still sound
+    if (!AMBIENCE_ENABLED && !name.startsWith('scare-')) return;
     const at = propId ? this.locate(propId) : null;
     // the TV's power button as the tape starts (engine/scare.ts asks for 'focus' at the TV)
     const mapped: CueSample | undefined = name === 'focus' && propId === 'tv' ? { sound: 'tv-on' } : CUE_SAMPLES[name];
@@ -835,6 +867,7 @@ export class RoomAudio {
 
   /** Play a recorded sound: at a place in the room (`at`), or in the head (`at` null, with `pan`). */
   private sample(s: CueSample, bus: BusName, at: Vec3 | null, delay = 0, when?: number, pan = 0, send?: number): Voice | null {
+    if (!AMBIENCE_ENABLED) return null;
     const p = this.bank.pick(s.sound);
     if (!p) return null;
     if (this.played.samples.length < 400) this.played.samples.push(s.sound);
@@ -967,6 +1000,7 @@ export class RoomAudio {
     this.sources = [];
     this.voices.clear();
     this.emitters = [];
+    this.music.dispose();
     this.listeners.clear();
     const c = this.ctx;
     this.ctx = null;

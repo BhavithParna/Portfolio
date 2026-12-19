@@ -123,3 +123,15 @@
   .bl-body { padding-left: 0; }
   .bl-detail.has-photo { grid-template-columns: 1fr; }
 }
+
+/* placeholder until the owner supplies the build log */
+.bl-soon {
+  max-width: 70rem;
+  margin: 3rem auto 0;
+  font-family: var(--ed-display, var(--font-playfair), serif);
+  font-style: italic;
+  font-size: clamp(1.6rem, 3.2vw, 2.6rem);
+  line-height: 1.2;
+  color: var(--cream);
+  text-align: left;
+}

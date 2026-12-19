@@ -130,8 +130,11 @@ export function lines(ctx: CanvasRenderingContext2D, text: string, width: number
 
 export type Faces = { display: string; body: string };
 
-export function paintSpine(b: BookSpec, f: Faces, i: number) {
-  const W = 160, H = Math.round((b.h / b.t) * 160 * 0.855); // the rounded wrap is about 1.17 x t of cloth
+/** The spine map, `res` px across the wrap. The title's font size in px of the map ends up in
+ *  `canvas.dataset.font` (VoidScene measures the lettering on screen from it). */
+export function paintSpine(b: BookSpec, f: Faces, i: number, res = 160, maxLines = 2) {
+  const W = res, H = Math.round((b.h / b.t) * res * 0.855); // the rounded wrap is about 1.17 x t of cloth
+  const px = res / 160;
   const c = canvas(W, H);
   const ctx = c.getContext("2d")!;
   cloth(ctx, W, H, b.cloth, 40 + i * 7, true);
@@ -140,8 +143,8 @@ export function paintSpine(b: BookSpec, f: Faces, i: number) {
     ctx.fillStyle = css(b.band, 0.95);
     ctx.fillRect(W * 0.38, 0, W * 0.24, H);
     ctx.fillStyle = css(mix(b.band, [0, 0, 0], 0.4), 0.5);
-    ctx.fillRect(W * 0.38, 0, 2, H);
-    ctx.fillRect(W * 0.62 - 2, 0, 2, H);
+    ctx.fillRect(W * 0.38, 0, 2 * px, H);
+    ctx.fillRect(W * 0.62 - 2 * px, 0, 2 * px, H);
   }
   const ink = INK[b.ink];
   const tink = INK[b.titleInk ?? b.ink];
@@ -150,10 +153,10 @@ export function paintSpine(b: BookSpec, f: Faces, i: number) {
   // paired rules across the spine at the head and the tail
   const x0 = W * 0.17, x1 = W * 0.83;
   for (const [y, wpx, col] of [
-    [H * 0.045, 2.6, rule],
-    [H * 0.058, 1.2, soft],
-    [H * 0.955, 2.6, rule],
-    [H * 0.942, 1.2, soft],
+    [H * 0.045, 2.6 * px, rule],
+    [H * 0.058, 1.2 * px, soft],
+    [H * 0.955, 2.6 * px, rule],
+    [H * 0.942, 1.2 * px, soft],
   ] as [number, number, RGB][]) {
     ctx.fillStyle = css(col, 0.92);
     ctx.fillRect(x0, y - wpx / 2, x1 - x0, wpx);
@@ -172,8 +175,21 @@ export function paintSpine(b: BookSpec, f: Faces, i: number) {
     ctx.font = `500 ${size}px ${f.display}`;
     ls = lines(ctx, b.title, room, 2);
   }
-  while (Math.max(...ls.map((l) => ctx.measureText(l).width)) > room && size > 10) {
-    size *= 0.94;
+  const fit = () => {
+    while (Math.max(...ls.map((l) => ctx.measureText(l).width)) > room && size > 10 * px) {
+      size *= 0.94;
+      ctx.font = `500 ${size}px ${f.display}`;
+    }
+  };
+  fit();
+  if (maxLines >= 3 && ls.length === 2 && size < W * 0.2) {
+    // a long title set in three shorter lines comes out larger
+    const two = { ls, size };
+    size = W * 0.2;
+    ctx.font = `500 ${size}px ${f.display}`;
+    ls = lines(ctx, b.title, room, 3);
+    fit();
+    if (size <= two.size) ({ ls, size } = two);
     ctx.font = `500 ${size}px ${f.display}`;
   }
   ctx.fillStyle = css(tink, 0.95);
@@ -182,6 +198,8 @@ export function paintSpine(b: BookSpec, f: Faces, i: number) {
   const lh = size * 1.08;
   ls.forEach((l, k) => ctx.fillText(l, 0, (k - (ls.length - 1) / 2) * lh + size * 0.04));
   ctx.restore();
+  c.dataset.font = String(size);
+  c.dataset.slug = b.slug;
   return c;
 }
 

@@ -15,6 +15,8 @@
  * OfflineAudioContext renders the same mix (scripts/sound.test.mjs wires a fake context).
  */
 
+import { MUSIC_LEVEL } from './music';
+
 export type BusName = 'ambience' | 'outside' | 'props' | 'ui' | 'horror';
 export const BUSES: readonly BusName[] = ['ambience', 'outside', 'props', 'ui', 'horror'];
 
@@ -39,6 +41,8 @@ export interface RoomGraph {
   master: GainNode;
   compressor: DynamicsCompressorNode;
   bus: Record<BusName, GainNode>;
+  /** The background music's bus (sound/music.ts), straight into the master: not ducked by reading or the tape. */
+  music: GainNode;
   /** Input of the convolution reverb (sends go here). */
   reverb: GainNode;
   convolver: ConvolverNode;
@@ -96,6 +100,8 @@ export function buildGraph(c: BaseAudioContext, out: AudioNode, ir: AudioBuffer 
   bus.props.connect(master);
   bus.ui.connect(master);
   bus.horror.connect(master);
+  const music = gain(MUSIC_LEVEL);
+  music.connect(master);
 
   // reverb send/return
   const reverb = gain(1);
@@ -107,7 +113,7 @@ export function buildGraph(c: BaseAudioContext, out: AudioNode, ir: AudioBuffer 
   convolver.connect(wet);
   wet.connect(master);
 
-  return { master, compressor, bus, reverb, convolver, window: { lowpass, shelf, gain: windowGain }, readDuck, tapeDuck };
+  return { master, compressor, bus, music, reverb, convolver, window: { lowpass, shelf, gain: windowGain }, readDuck, tapeDuck };
 }
 
 /** Glide a gain toward `level` with a time constant `tau` (seconds) from now. */

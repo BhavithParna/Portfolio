@@ -2,6 +2,7 @@ import type { Mesh, Object3D, Texture, Vector2, Vector3 } from 'three';
 import type { RoomEvents } from '../engine/events';
 import type { LightState } from '../engine/lightmap';
 import type { ManifestEntry } from '../manifest';
+import type { MusicPlayer } from '../sound/music';
 
 /**
  * Prop module contract (plan 4.4). A module owns one or more prop ids and talks
@@ -53,6 +54,8 @@ export interface PropContext {
   readonly events: RoomEvents;
   readonly camera: CameraHook;
   readonly audio: AudioHook;
+  /** The background music's tapes (sound/music.ts): the cassette deck reads and changes them. */
+  readonly music?: Pick<MusicPlayer, 'state' | 'transport' | 'onChange' | 'selectTape' | 'next'>;
   readonly reducedMotion: boolean;
   /** Draws `texture` on this prop's meshes tagged `screen: screenId`. Returns an unregister function. */
   registerScreen(screenId: string, texture: Texture, opts?: ScreenOptions): () => void;
@@ -75,6 +78,8 @@ export interface PropModule {
   /** Focus moved elsewhere (home or another prop). */
   blur(): void;
   dispose(): void;
+  /** True while it moves and wants every frame (otherwise frame() runs at the idle cadence when the room is still). */
+  readonly animating?: boolean;
 }
 
 export interface PropDefinition {

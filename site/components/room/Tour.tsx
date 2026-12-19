@@ -6,10 +6,10 @@ import { TOUR, TOUR_HANDOFF, rememberTour, tourOffered } from "@/lib/room/tour";
 import "./intro-tour.css";
 
 /*
-  The guided tour. On a first visit it starts by itself the moment the entrance hands the room
-  over; finishing or skipping it (Skip on every card, or Escape) is kept in localStorage
-  (lib/room/tour.ts), so a returning visitor is not toured again. The foot's "Tour" button starts
-  it any time.
+  The guided tour. Once per browser session (per tab) it starts by itself the moment the entrance
+  hands the room over; finishing or skipping it (Skip on every card, or Escape) is kept in
+  sessionStorage (lib/room/tour.ts), so a reload or a return from /home in the same tab does not
+  tour again, while a new tab or visit does. The foot's "Tour" button starts it any time.
 
   Each stop is a note in the room (engine/tour-note.ts): a small paper card set down beside the
   object, pinned to the wall or standing on the desk, with the stop's title and one sentence,
@@ -26,7 +26,7 @@ type Phase = "off" | "on";
 
 function storage(): Storage | null {
   try {
-    return window.localStorage;
+    return window.sessionStorage;
   } catch {
     return null;
   }
@@ -52,7 +52,7 @@ export default function Tour({
   const [index, setIndex] = useState(0);
   const [arrived, setArrived] = useState(false);
   const [handoff, setHandoff] = useState(false);
-  // a first visit: the tour is coming (the chrome holds its own hint from the start)
+  // not toured yet in this tab: the tour is coming (the chrome holds its own hint from the start)
   const [willOffer, setWillOffer] = useState(() => tourOffered(storage()));
   const nextBtn = useRef<HTMLButtonElement>(null);
   const flightId = useRef(0);
@@ -90,7 +90,7 @@ export default function Tour({
 
   const end = useCallback(
     (flyHome: boolean) => {
-      // finished, skipped or taken over: either way, not again on the next visit
+      // finished, skipped or taken over: either way, not again in this session
       rememberTour(storage(), "taken");
       flightId.current++;
       core.tourNote?.hide();
@@ -104,7 +104,7 @@ export default function Tour({
     [core],
   );
 
-  // first visit: straight into stop 1 as soon as the room is handed over (a beat for the fade)
+  // not toured yet this session: straight into stop 1 as soon as the room is handed over (a beat for the fade)
   useEffect(() => {
     if (!entered || !willOffer) return;
     const t = window.setTimeout(start, 350);

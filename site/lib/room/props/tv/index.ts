@@ -10,7 +10,6 @@ import {
   type Texture,
 } from 'three';
 import { defineProp, type PropContext, type PropModule } from '../types';
-import { MONO } from '../_shared/palette';
 import { crtUniforms, fitFor, patchCrt } from './crt';
 
 /**
@@ -21,8 +20,8 @@ import { crtUniforms, fitFor, patchCrt } from './crt';
  * screen is off camera, the room is not drawing, or the tab is hidden. Until it can play (or if it
  * cannot load, or under reduced motion) the screen shows the tape's poster frame under snow.
  *
- * Clicking the TV starts the room's red event (engine/scare.ts): while it runs the feed drops to
- * red static with a figure in it, as before. The screen material gets a light CRT treatment
+ * Clicking the TV starts the tape (engine/scare.ts), which puts its own picture on the screen;
+ * underneath, this canvas goes black. The screen material gets a light CRT treatment
  * (crt.ts) that fits the 4:3 picture to whatever shape the screen mesh is.
  */
 const VIDEO = {
@@ -131,7 +130,6 @@ export default defineProp({
     let lastFrameAt = -Infinity;
     let elapsed = 0;
     let lastDraw = -Infinity;
-    let scareT = 0;
     let wasScare = false;
     let frameNo = 0;
     const abort = new AbortController();
@@ -158,40 +156,12 @@ export default defineProp({
       snow(ctx.reducedMotion ? 0.06 : 0.1);
     };
 
-    const drawScare = (t: number, still: boolean) => {
+    // under the tape's own screen (lib/room/horror/screen.ts) while it runs: black, faint snow
+    const drawScare = () => {
       if (!g) return;
-      const bgGrad = g.createRadialGradient(W / 2, H * 0.45, 6, W / 2, H / 2, W * 0.6);
-      bgGrad.addColorStop(0, '#a01410');
-      bgGrad.addColorStop(1, '#2a0303');
-      g.fillStyle = bgGrad;
+      g.fillStyle = '#000';
       g.fillRect(0, 0, W, H);
-      snow(0.5);
-      g.globalCompositeOperation = 'multiply';
-      g.fillStyle = '#d0201a';
-      g.fillRect(0, 0, W, H);
-      g.globalCompositeOperation = 'source-over';
-      // the figure: head and shoulders, coming slowly closer
-      const k = still ? 0.5 : Math.min(1, t / 14);
-      const s = (0.8 + 0.75 * k) * (H / 270);
-      const cx = W / 2;
-      const cy = H * (0.5 + 0.06 * k);
-      g.fillStyle = '#050101';
-      g.beginPath();
-      g.ellipse(cx, cy - 46 * s, 21 * s, 27 * s, 0, 0, Math.PI * 2);
-      g.fill();
-      g.beginPath();
-      g.moveTo(cx - 12 * s, cy - 24 * s);
-      g.lineTo(cx + 12 * s, cy - 24 * s);
-      g.quadraticCurveTo(cx + 62 * s, cy - 14 * s, cx + 70 * s, cy + 40 * s);
-      g.lineTo(cx + 76 * s, H + 10);
-      g.lineTo(cx - 76 * s, H + 10);
-      g.lineTo(cx - 70 * s, cy + 40 * s);
-      g.quadraticCurveTo(cx - 62 * s, cy - 14 * s, cx - 12 * s, cy - 24 * s);
-      g.fill();
-      g.font = `600 11px ${MONO}`;
-      g.textBaseline = 'top';
-      g.fillStyle = 'rgba(255,170,160,0.9)';
-      g.fillText('NO SIGNAL', 14, 12);
+      snow(0.05);
     };
 
     const renderCanvas = () => {
@@ -199,7 +169,7 @@ export default defineProp({
       lastDraw = elapsed;
       frameNo += 1;
       g.save();
-      if (ctx.scare?.active) drawScare(scareT, ctx.reducedMotion);
+      if (ctx.scare?.active) drawScare();
       else drawFallback();
       g.restore();
       canvasTex.needsUpdate = true;
@@ -342,7 +312,6 @@ export default defineProp({
         const scare = ctx.scare?.active === true;
         if (scare !== wasScare) {
           wasScare = scare;
-          scareT = 0;
           renderCanvas();
           syncMap();
         }
@@ -350,7 +319,6 @@ export default defineProp({
         syncPlayback();
         if (ctx.reducedMotion) return;
         elapsed += dt;
-        if (scare) scareT += dt;
         // the canvas only matters while it is the picture
         if (showing() === canvasTex && elapsed - lastDraw >= 1 / FPS) renderCanvas();
       },

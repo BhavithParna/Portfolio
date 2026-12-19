@@ -5,6 +5,7 @@ import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs
 import { gzipSync } from "node:zlib";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { MAX_TAPES, writeIndex } from "./music-index.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const from = path.resolve(here, "../../public/room");
@@ -30,4 +31,7 @@ if (existsSync(glb)) writeFileSync(`${glb}.gz`, gzipSync(readFileSync(glb), { le
 // walking footprints: room-src's own when it has written them, else the engine's built-in table
 const collision = path.join(to, "gl/collision.json");
 if (!existsSync(collision)) cpSync(path.resolve(here, "../lib/room/collision.fallback.json"), collision);
-console.log(`[sync:room] ${from} -> ${to}`);
+// the tapes by the cassette deck: one per folder in music/ (scripts/music-index.mjs)
+const tapes = writeIndex(path.join(to, "music"));
+if (tapes.skipped.length) console.warn(`[sync:room] only ${MAX_TAPES} tapes fit by the deck; left out: ${tapes.skipped.join(", ")}`);
+console.log(`[sync:room] ${from} -> ${to} (${tapes.tapes.length} tape${tapes.tapes.length === 1 ? "" : "s"})`);

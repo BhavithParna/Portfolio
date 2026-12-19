@@ -1,6 +1,6 @@
 /**
  * The guided tour (components/room/Tour.tsx): its stops, in the order of the top bar's places,
- * and the one localStorage flag that says the visitor has been offered it. Free of three.js and
+ * and the one sessionStorage flag that says the tour has already run in this tab. Free of three.js and
  * React, so the list can be checked against the manifest from node.
  */
 import { manifest } from './manifest';
@@ -61,6 +61,27 @@ export const TOUR: readonly TourStop[] = [
     hint: { aim: ['laptop'], size: 0.3, note: { at: [0.004, 1.18, -1.42], facing: [1, 0, 0], mount: 'wall' } },
   },
   {
+    frame: 'lego',
+    anchor: 'lego',
+    title: 'Lego kaiju',
+    text: 'A kaiju built from Lego bricks; click it to read about it.',
+    hint: { aim: ['lego'], size: 0.2 },
+  },
+  {
+    frame: 'mug',
+    anchor: 'mug',
+    title: 'Coffee',
+    text: 'A mug of coffee; click it to read about it.',
+    hint: { aim: ['mug'], size: 0.14, note: { at: [0.98, 0.75, -0.66], facing: [-0.2, 0, -0.98], mount: 'desk' } },
+  },
+  {
+    frame: 'photo_frame',
+    anchor: 'photo_frame',
+    title: 'Framed photo',
+    text: 'A framed photo; click it to look at it.',
+    hint: { aim: ['photo_frame'], size: 0.14, from: [0, 0.4, -1], note: { at: [0.72, 0.75, -0.3], facing: [0, 0, -1], mount: 'desk' } },
+  },
+  {
     frame: 'books',
     anchor: 'books',
     title: 'Bookshelf',
@@ -68,11 +89,25 @@ export const TOUR: readonly TourStop[] = [
     hint: { aim: ['books_'], size: 0.28, note: { at: [0.004, 1.6, -0.64], facing: [1, 0, 0], mount: 'wall' } },
   },
   {
+    frame: 'speaker',
+    anchor: 'speaker',
+    title: 'Speaker',
+    text: 'The room’s speaker; click it to read about the playlists.',
+    hint: { aim: ['speaker'], size: 0.2 },
+  },
+  {
     frame: 'tv',
     anchor: 'tv',
     title: 'Television',
-    text: 'Horror films at 2am, and yes, you can click it, but I wouldn’t.',
+    text: 'An old television with a tape in it; click it twice to play the tape.',
     hint: { aim: ['tv_'], size: 0.3, note: { at: [2.72, 0.995, -0.004], facing: [0, 0, -1], mount: 'wall' } },
+  },
+  {
+    frame: 'tape_deck',
+    anchor: 'tape_deck',
+    title: 'Cassette deck',
+    text: 'Each tape is a playlist; click a tape to play it, and click the deck for the next song.',
+    hint: { aim: ['tape_deck'], size: 0.3, note: { at: [3.425, 0.98, -0.004], facing: [0, 0, -1], mount: 'wall' } },
   },
   {
     frame: 'luca_bed',
@@ -85,6 +120,13 @@ export const TOUR: readonly TourStop[] = [
       from: [-0.9, 0.32, -0.25],
       note: { at: [3.896, 0.385, -0.86], facing: [-1, 0, 0], mount: 'wall' },
     },
+  },
+  {
+    frame: 'basketball',
+    anchor: 'basketball',
+    title: 'Basketball',
+    text: 'A basketball on the floor; click it and it bounces.',
+    hint: { aim: ['basketball'], size: 0.2 },
   },
   {
     frame: 'cv_clipboard',
@@ -105,10 +147,10 @@ export const TOUR: readonly TourStop[] = [
 /** The line the tour leaves behind when it hands the room back. */
 export const TOUR_HANDOFF = 'All yours. Drag to look, WASD to walk, click anything.';
 
-/** localStorage key: set once the visitor has answered the offer (took the tour or not). */
+/** sessionStorage key: set once the tour has been finished or skipped in this tab, so a reload or a return from /home does not run it again; a new tab or visit does. */
 export const TOUR_KEY = 'bp.tour';
 
-/** True on a first visit: no answer stored. Blocked storage counts as answered (no nagging). */
+/** True when this tab has not toured yet: no answer stored. Blocked storage counts as answered (no nagging). */
 export function tourOffered(storage: Pick<Storage, 'getItem'> | null): boolean {
   try {
     return !!storage && storage.getItem(TOUR_KEY) === null;
@@ -121,7 +163,7 @@ export function rememberTour(storage: Pick<Storage, 'setItem'> | null, answer: '
   try {
     storage?.setItem(TOUR_KEY, answer);
   } catch {
-    /* private mode: the offer may come again, which is harmless */
+    /* blocked storage: the offer may come again, which is harmless */
   }
 }
 
