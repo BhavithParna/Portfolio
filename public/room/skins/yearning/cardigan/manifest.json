@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "value": "L: outgoing radiance per unit albedo (Cycles DIFFUSE direct+indirect, no colour). A surface shows albedo * L. three.js irradiance E = PI * L (lightMapIntensity = PI).",
+  "encodings": {
+    "log2-rgb8": {
+      "decode": "L = exp2(lo + v * (hi - lo)), v = texel.rgb in [0,1]",
+      "texture": "8-bit RGB; sample as data (colorSpace NoColorSpace), flipY false, channel 1 (TEXCOORD_1)",
+      "params": [
+        "lo",
+        "hi"
+      ]
+    }
+  },
+  "atlases": [
+    {
+      "id": "yearning_cardigan",
+      "size": 512,
+      "uv": 1,
+      "encoding": "log2-rgb8",
+      "files": {
+        "on": {
+          "url": "yearning_cardigan.on.avif",
+          "bytes": 69545,
+          "params": {
+            "lo": -14.8829,
+            "hi": 1.1171
+          }
+        },
+        "off": {
+          "url": "yearning_cardigan.off.avif",
+          "bytes": 66079,
+          "params": {
+            "lo": -16.7867,
+            "hi": -0.7867
+          }
+        }
+      }
+    }
+  ]
+}

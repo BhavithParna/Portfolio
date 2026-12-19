@@ -55,7 +55,7 @@ export interface PropContext {
   readonly camera: CameraHook;
   readonly audio: AudioHook;
   /** The background music's tapes (sound/music.ts): the cassette deck reads and changes them. */
-  readonly music?: Pick<MusicPlayer, 'state' | 'transport' | 'onChange' | 'selectTape' | 'next'>;
+  readonly music?: Pick<MusicPlayer, 'state' | 'transport' | 'onChange' | 'selectTape' | 'next' | 'volumePosition' | 'setVolume' | 'onVolume'>;
   readonly reducedMotion: boolean;
   /** Draws `texture` on this prop's meshes tagged `screen: screenId`. Returns an unregister function. */
   registerScreen(screenId: string, texture: Texture, opts?: ScreenOptions): () => void;

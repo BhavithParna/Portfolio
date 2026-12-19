@@ -55,6 +55,9 @@ import { Scare } from './scare';
 import { TAPE_DECK_FRAME, TAPE_DECK_ID, addTapeDeck, loadTapeDeck } from './tape-deck-load';
 import { addShaderPatch } from './shaderPatch';
 import { WalkRig, type Rest } from './walk';
+import { createSkinController, type SkinController } from '../skins/runtime/controller';
+import { skinForTape } from '../skins';
+import type { MusicState } from '../sound/music';
 
 /**
  * The room's engine, driven by React Three Fiber. Ported from the Vite build's engine.ts
@@ -185,6 +188,8 @@ const IDLE_FPS = 14;
 const INPUT_AWAKE_MS = 2500;
 /** Pointer moves keep it awake this long (hover easing, the label). */
 const POINTER_AWAKE_MS = 400;
+/** A new tape's skin starts spreading this long after the music changes to it (the switch fade). */
+const SKIN_AFTER_TAPE_MS = 400;
 
 function liveGlass(original: Material): Material | undefined {
   const p = original as MeshPhysicalMaterial;
@@ -319,6 +324,10 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
   let tourNote: TourNote | null = null;
   let loopHeld = false;
   let loadHeld = true;
+  /** Room skins (lib/room/skins): created after load; nothing is patched until a skin is asked for. */
+  let skins: SkinController | null = null;
+  /** New shader programs for a skin are linking: hold the loop (the canvas keeps its last frame). */
+  let skinHold = false;
   let redNow = 0;
   let awakeUntil = 0;
   /** The lattice around and above the room (lattice.ts); null until the room has loaded. */
@@ -1074,6 +1083,7 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
       (lattice?.animating === true && !latticeAtHome()) ||
       (bookshelf?.moving ?? false) ||
       (reading?.moving ?? false) ||
+      (skins?.animating ?? false) ||
       [...modules.values()].some((m) => m.animating === true) ||
       awaitingFirstFrame
     );
@@ -1084,7 +1094,7 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
   }
 
   function tick(delta: number): boolean {
-    if (disposed || contextLost || renderFailed || loopHeld || loadHeld) return false;
+    if (disposed || contextLost || renderFailed || loopHeld || loadHeld || skinHold) return false;
     const now = performance.now();
     const frameMs = lastTickAt < 0 ? 1000 / 60 : now - lastTickAt;
     lastTickAt = now;
@@ -1104,6 +1114,7 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
     picker.update(elapsed, rig.flying || rig.dragging);
     hoverFx.update(dt);
     lightMaps.update(now);
+    skins?.update(now, dt);
     updateEnv();
     updateGlow();
     updateStateParts();
@@ -1429,6 +1440,7 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
     const [, skyBitmap] = await Promise.race([Promise.all([envOn, sky]), aborted]);
     if (skyBitmap) applySkyBackdrop(room.root, skyBitmap);
     updateEnv();
+    createSkins(room);
 
     progress('compile', 0, 1, 'items');
     // Compile for the composer's target and wait for the programs to link before the first draw.
@@ -1448,6 +1460,139 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
     loadHeld = false;
     wake();
     return firstFrame;
+  }
+
+  // --- room skins (lib/room/skins) ---------------------------------------------------------------
+  function createSkins(room: PreparedRoom): void {
+    skins?.dispose();
+    const deckBox = new Box3();
+    for (const n of room.props.get(TAPE_DECK_ID)?.nodes ?? []) deckBox.expandByObject(n);
+    const deck = deckBox.isEmpty() ? new Vector3(3.43, 0.4, -0.2) : deckBox.getCenter(new Vector3());
+    // the room's extent without the sky backdrop (it stands outside, far behind the window)
+    const roomBox = new Box3();
+    room.root.traverse((o) => {
+      if ((o as Mesh).isMesh && o.name !== 'sky_backdrop') roomBox.expandByObject(o);
+    });
+    const lampBulb = room.root.getObjectByName('lamp__bulb');
+    const grade = rr.grade;
+    skins = createSkinController({
+      scene,
+      root: room.root,
+      camera,
+      lightMaps,
+      hover: hoverFx,
+      screens: room.screens,
+      assetBase: base,
+      reducedMotion,
+      source: [deck.x, deck.y, deck.z],
+      roomBox,
+      windowBox: windowRect,
+      compile: compileForSkins,
+      post: {
+        ...grade,
+        curveData: grade.uSkinCurve.value.image.data as Uint8Array,
+        curveTex: grade.uSkinCurve.value,
+      },
+      lamp: lampBulb ? lampBulb.getWorldPosition(new Vector3()) : null,
+      wake: () => wake(),
+      viewHeight: () => (view.h * pixelRatioNow) / (2 * Math.tan((camera.fov * Math.PI) / 360)),
+      preloadOff: () => {
+        void preloadLightState('off').catch(() => undefined);
+      },
+      isOffLoaded: () => lightMaps.ids().some((id) => lightMaps.isLoaded(id, 'off')),
+      forceWave: devTools() && new URLSearchParams(location.search).has('skinwave'),
+    });
+    // the tape in the deck decides the skin (the skin follows the tape, not the sound)
+    const music = audio.music;
+    offMusic?.();
+    offMusic = music.onChange((st) => onTape(st));
+    onTape(music.state);
+    const q = devSkinQuery();
+    if (q) {
+      skinOverride = true;
+      skins.request(q, { instant: false });
+    }
+    if (devTools()) {
+      (window as unknown as { __roomSkin?: unknown }).__roomSkin = {
+        apply: (id: string, o?: { instant?: boolean }) => {
+          skinOverride = true;
+          skins?.request(id, o);
+        },
+        clear: (o?: { instant?: boolean }) => {
+          skinOverride = true;
+          skins?.request(null, o);
+        },
+        jump: (c: number | null) => skins?.jump(c),
+        state: () => skins?.state(),
+        groups: () => skins?.groups(),
+        follow: () => {
+          skinOverride = false;
+          lastTape = undefined;
+          onTape(audio.music.state);
+        },
+      };
+    }
+  }
+
+  let offMusic: (() => void) | null = null;
+  /** The last tape seen; undefined until the tapes are known (the first one is applied without a wave). */
+  let lastTape: string | null | undefined = undefined;
+  let tapeTimer = 0;
+  /** Tooling (?skin=, __roomSkin) has taken over from the tape. */
+  let skinOverride = false;
+  function onTape(st: MusicState): void {
+    if (!st.ready || !skins) return;
+    const name = st.tapes[st.tape]?.name ?? null;
+    if (name === lastTape) return;
+    const first = lastTape === undefined;
+    lastTape = name;
+    if (skinOverride) return;
+    window.clearTimeout(tapeTimer);
+    const id = skinForTape(name);
+    // a room opening with the tape already in the deck shows its skin at once; a change of tape spreads it
+    if (first) skins.request(id, { instant: true });
+    else tapeTimer = window.setTimeout(() => skins?.request(id), SKIN_AFTER_TAPE_MS);
+  }
+  // the TV's tape: the skin recedes to the normal room while it plays, and returns after
+  events.on('scare', ({ active }) => skins?.suspend(active));
+
+  function devTools(): boolean {
+    if (process.env.NODE_ENV !== 'production') return true;
+    try {
+      return new URLSearchParams(location.search).has('roomdebug');
+    } catch {
+      return false;
+    }
+  }
+  function devSkinQuery(): string | null {
+    if (!devTools()) return null;
+    try {
+      return new URLSearchParams(location.search).get('skin');
+    } catch {
+      return null;
+    }
+  }
+
+  /** Compiles new skin programs with the loop held, so no frame blocks on a link. */
+  async function compileForSkins(): Promise<void> {
+    if (disposed || contextLost) return;
+    skinHold = true;
+    try {
+      const compiling = rr.compile(scene, camera);
+      if (gl.extensions.has('KHR_parallel_shader_compile')) {
+        const giveUp = performance.now() + 8000;
+        while (!disposed && !contextLost && performance.now() < giveUp) {
+          for (const m of compiling) if (rr.programReady(m)) compiling.delete(m);
+          if (!compiling.size) break;
+          await new Promise((r) => setTimeout(r, 16));
+        }
+      }
+    } catch (err) {
+      console.warn('[skin] compile failed', err);
+    } finally {
+      skinHold = false;
+      wake();
+    }
   }
 
   let preloads = 0;
@@ -1662,6 +1807,10 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
     }
     modules.clear();
     ambient?.dispose();
+    offMusic?.();
+    window.clearTimeout(tapeTimer);
+    skins?.dispose();
+    skins = null;
     visuals?.dispose();
     visuals = null;
     lattice?.dispose();

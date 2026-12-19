@@ -5,7 +5,7 @@ import { roomUrl } from '../engine/net';
  * (HTMLAudioElement -> MediaElementAudioSourceNode, never decoded whole) into the room's graph on its
  * own `music` bus.
  *
- *   element -> lowpass -> loopGain -> switchGain -> duckGain -> fadeGain -> graph.music (MUSIC_LEVEL) -> master
+ *   element -> lowpass -> loopGain -> switchGain -> duckGain -> volumeGain -> fadeGain -> graph.music (MUSIC_LEVEL) -> master
  *
  * Tapes: one per folder in <repo>/public/room/music/ (the owner adds them; scripts/music-index.mjs lists
  * them in music/index.json on every dev start and build). A loose music/track.mp3 is one more tape with
@@ -21,8 +21,57 @@ export const MUSIC_FILE = 'track.mp3';
 export const MUSIC_INDEX = 'index.json';
 /** The deck has room for this many tapes (scripts/music-index.mjs leaves the rest out). */
 export const MAX_TAPES = 8;
-/** Soft background level of the music bus (linear, before the master's 0.6). About -15 dB at the output. */
+/**
+ * Level of the music bus (linear, before the master's 0.6): the loudest the deck's volume knob goes, which
+ * is where the music sat before the knob existed. What plays by default is VOLUME_DB[VOLUME_DEFAULT] below it.
+ */
 export const MUSIC_LEVEL = 0.3;
+/** The deck's volume knob: 0..VOLUME_STEPS notches (the display shows `VOL n`), a click moves one. */
+export const VOLUME_STEPS = 10;
+/** Where the knob rests until the visitor turns it (notch 4 of 10: lower-middle of the travel). */
+export const VOLUME_DEFAULT = 0.4;
+/**
+ * dB below MUSIC_LEVEL at each notch (0 is silence). Real masters are mastered hot, so the room's old level
+ * was far over a murmur; notch 4 is -10 dB (about a third of the old amplitude)
+ * and the top is the old level. Steps are wide where the music is faint and narrow near the top, which is
+ * where loudness differences are hardest to hear.
+ */
+export const VOLUME_DB: readonly number[] = [-Infinity, -34, -26, -18, -10, -7.4, -5.2, -3.4, -1.9, -0.8, 0];
+export const VOLUME_KEY = 'room-volume';
+
+const dbToGain = (db: number) => Math.pow(10, db / 20);
+
+export function clampVolume(p: number): number {
+  return clamp(Number.isFinite(p) ? p : VOLUME_DEFAULT, 0, 1);
+}
+
+/** Knob position 0..1 -> multiplier 0..1 on MUSIC_LEVEL (perceptual: linear in dB between notches, a fade to silence below notch 1). */
+export function volumeGain(position: number): number {
+  const x = clampVolume(position) * VOLUME_STEPS;
+  const lo = Math.floor(x);
+  const hi = Math.min(VOLUME_STEPS, lo + 1);
+  if (lo <= 0) return x * dbToGain(VOLUME_DB[1]!);
+  const k = x - lo;
+  return dbToGain(VOLUME_DB[lo]! * (1 - k) + VOLUME_DB[hi]! * k);
+}
+
+/** The notch a click moves to: one up, and from the top back to silence. */
+export function nextVolume(position: number): number {
+  const n = Math.round(clampVolume(position) * VOLUME_STEPS);
+  return (n >= VOLUME_STEPS ? 0 : n + 1) / VOLUME_STEPS;
+}
+
+/** What the deck's display says while the knob turns. */
+export function volumeLabel(position: number): string {
+  return `VOL ${Math.round(clampVolume(position) * VOLUME_STEPS)}`;
+}
+
+/** A stored value back into a position (anything unusable is the default). */
+export function parseVolume(raw: unknown): number {
+  if (typeof raw !== 'string' || raw.trim() === '') return VOLUME_DEFAULT;
+  const v = Number(raw);
+  return Number.isFinite(v) ? clampVolume(v) : VOLUME_DEFAULT;
+}
 /** Seconds the music takes to fade in after the entry click. */
 export const MUSIC_FADE_IN = 4;
 /** Seconds of fade out at the end of the track / fade in at its start (the loop seam, and song to song). */
@@ -33,6 +82,7 @@ export const MUSIC_RESUME_FADE = 1.5;
 export const SWITCH_OUT = 0.35;
 export const SWITCH_IN = 0.8;
 const TAPE_KEY = 'room-tape';
+export type MusicVolumeListener = (position: number) => void;
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
@@ -106,6 +156,14 @@ function ramp(p: AudioParam, v: number, now: number, secs: number): void {
   p.linearRampToValueAtTime(v, now + Math.max(0.005, secs));
 }
 
+function local(): Pick<Storage, 'getItem' | 'setItem'> | null {
+  try {
+    return typeof localStorage === 'undefined' ? null : localStorage;
+  } catch {
+    return null;
+  }
+}
+
 function session(): Pick<Storage, 'getItem' | 'setItem'> | null {
   try {
     return typeof sessionStorage === 'undefined' ? null : sessionStorage;
@@ -118,7 +176,7 @@ export class MusicPlayer implements MusicControl {
   private ctx: AudioContext | null = null;
   private out: AudioNode | null = null;
   private el: HTMLAudioElement | null = null;
-  private nodes: { src: MediaElementAudioSourceNode; lp: BiquadFilterNode; loop: GainNode; sw: GainNode; duck: GainNode; fade: GainNode } | null = null;
+  private nodes: { src: MediaElementAudioSourceNode; lp: BiquadFilterNode; loop: GainNode; sw: GainNode; duck: GainNode; vol: GainNode; fade: GainNode } | null = null;
   /** Nothing to play at all (no tapes, or the only file is missing). */
   private dead = false;
   private active = false;
@@ -131,6 +189,9 @@ export class MusicPlayer implements MusicControl {
   private duckLevel = 1;
   private rate = 1;
   private lowpassHz: number | null = null;
+  /** The volume knob (its own multiplier, after the duck: the horror event and the knob do not fight). */
+  private volume = VOLUME_DEFAULT;
+  private volumeListeners = new Set<MusicVolumeListener>();
   // tapes
   private indexAsked = false;
   private ready = false;
@@ -142,7 +203,36 @@ export class MusicPlayer implements MusicControl {
   private listeners = new Set<(s: MusicState) => void>();
   private disposed = false;
 
-  constructor(private readonly base = MUSIC_BASE) {}
+  constructor(private readonly base = MUSIC_BASE) {
+    try {
+      this.volume = parseVolume(local()?.getItem(VOLUME_KEY));
+    } catch {
+      /* no storage */
+    }
+  }
+
+  /** The deck's volume knob, 0..1 (see volumeGain). */
+  get volumePosition(): number {
+    return this.volume;
+  }
+
+  /** Turn the knob: the level glides there (`seconds`) and is remembered across visits. */
+  setVolume(position: number, seconds = 0.08): void {
+    this.volume = clampVolume(position);
+    try {
+      local()?.setItem(VOLUME_KEY, String(Math.round(this.volume * 1000) / 1000));
+    } catch {
+      /* no storage */
+    }
+    const c = this.ctx;
+    if (c && this.nodes) ramp(this.nodes.vol.gain, volumeGain(this.volume), c.currentTime, seconds);
+    for (const fn of [...this.volumeListeners]) fn(this.volume);
+  }
+
+  onVolume(fn: MusicVolumeListener): () => void {
+    this.volumeListeners.add(fn);
+    return () => this.volumeListeners.delete(fn);
+  }
 
   /** The visitor's entry click: read the index (once). The tapes appear and the first is chosen. */
   enter(): void {
@@ -228,6 +318,8 @@ export class MusicPlayer implements MusicControl {
       duck: this.nodes?.duck.gain.value ?? null,
       lowpass: this.nodes?.lp.frequency.value ?? null,
       busLevel: MUSIC_LEVEL,
+      volume: this.volume,
+      volumeGain: this.nodes?.vol.gain.value ?? null,
       src: e ? e.currentSrc || e.src : null,
       tape: this.tapeIdx,
       track: this.trackIdx,
@@ -298,16 +390,19 @@ export class MusicPlayer implements MusicControl {
     const sw = c.createGain();
     const duck = c.createGain();
     duck.gain.value = this.duckLevel;
+    const vol = c.createGain();
+    vol.gain.value = volumeGain(this.volume);
     const fade = c.createGain();
     fade.gain.value = 0;
     src.connect(lp);
     lp.connect(loop);
     loop.connect(sw);
     sw.connect(duck);
-    duck.connect(fade);
+    duck.connect(vol);
+    vol.connect(fade);
     fade.connect(out);
     this.el = el;
-    this.nodes = { src, lp, loop, sw, duck, fade };
+    this.nodes = { src, lp, loop, sw, duck, vol, fade };
     el.playbackRate = clampRate(this.rate);
     return true;
   }
@@ -458,6 +553,7 @@ export class MusicPlayer implements MusicControl {
     this.dead = true;
     this.disposed = true;
     this.listeners.clear();
+    this.volumeListeners.clear();
     try {
       this.el?.pause();
       this.el?.removeAttribute('src');

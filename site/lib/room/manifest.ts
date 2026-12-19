@@ -97,6 +97,8 @@ export const manifest: Manifest = {
   // The tape module sets each tape's caption to its playlist; the deck's to "Next song" once you are at it.
   ...{
     tape_deck: { label: 'Cassette deck', action: 'Look at the cassette deck', kind: 'about', zone: 'library', sheet: false },
+    // the deck's right-hand knob (added at runtime by engine/tape-deck-load.ts): turns the music's level
+    tape_volume: { label: 'Volume', action: 'Volume', kind: 'toy', zone: 'library' },
     ...Object.fromEntries(
       [1, 2, 3, 4, 5, 6, 7, 8].map((n) => [`tape_${n}`, { label: `Tape ${n}`, action: 'Play this tape', kind: 'toy', zone: 'library' }] as const),
     ),

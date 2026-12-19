@@ -1,4 +1,4 @@
-import { Matrix3, Vector2, Vector3 } from 'three';
+import { DataTexture, Matrix3, RGBAFormat, Vector2, Vector3, Vector4 } from 'three';
 import { OutputShader } from 'three/addons/shaders/OutputShader.js';
 
 /**
@@ -105,6 +105,13 @@ uniform float uSkyMatch; // 0 = the room's grade, 1 = the hero photo's plain col
 uniform mat3 uSkyLin;
 uniform mat3 uSkySq;
 uniform vec3 uSkyOff;
+// room skins (lib/room/skins): a screen-space grade faded in with the skin; 0 = off (skipped)
+uniform float uSkinPost;
+uniform vec4 uSkinPostA; // saturation, contrast, vignette, extra grain
+uniform vec3 uSkinPostLift;
+uniform vec3 uSkinPostGamma;
+uniform vec3 uSkinPostGain;
+uniform sampler2D uSkinCurve;
 float gradeHash( vec2 p ) {
 	vec3 p3 = fract( vec3( p.xyx ) * 0.1031 );
 	p3 += dot( p3, p3.yzx + 33.33 );
@@ -158,12 +165,21 @@ const FINISH = `
 		// vignette
 		float vg = smoothstep( ${f(GRADE.vignetteStart)}, 1.05, gR );
 		c *= 1.0 - ${f(GRADE.vignette)} * vg * ( 1.0 + 0.5 * uGradeRed ) * ( 1.0 - uSkyMatch );
+		if ( uSkinPost > 0.0 ) {
+			vec3 sc = clamp( c, 0.0, 1.0 ) * ( 255.0 / 256.0 ) + 0.5 / 256.0;
+			sc = vec3( texture2D( uSkinCurve, vec2( sc.r, 0.5 ) ).r, texture2D( uSkinCurve, vec2( sc.g, 0.5 ) ).g, texture2D( uSkinCurve, vec2( sc.b, 0.5 ) ).b );
+			sc = pow( max( sc * uSkinPostGain + uSkinPostLift * ( 1.0 - sc ), 0.0 ), 1.0 / max( uSkinPostGamma, vec3( 0.05 ) ) );
+			sc = mix( vec3( dot( sc, vec3( 0.299, 0.587, 0.114 ) ) ), sc, uSkinPostA.x );
+			sc = mix( sc, clamp( sc, 0.0, 1.0 ) * clamp( sc, 0.0, 1.0 ) * ( 3.0 - 2.0 * clamp( sc, 0.0, 1.0 ) ), uSkinPostA.y );
+			sc *= 1.0 - uSkinPostA.z * vg * ( 1.0 - uSkyMatch );
+			c = mix( c, sc, uSkinPost * ( 1.0 - uSkyMatch ) );
+		}
 		// grain: one value per device pixel, in the shadows and mids only
 		vec2 gp = floor( gl_FragCoord.xy / ${f(GRADE.grainSize)} );
 		float n = gradeHash( gp + uGradeSeed * 61.0 ) - 0.5;
 		float gl = dot( c, vec3( 0.299, 0.587, 0.114 ) );
 		float gw = ( 1.0 - ${f(GRADE.grainHighlightFalloff)} * smoothstep( 0.3, 0.95, gl ) ) * ( 0.45 + 0.55 * smoothstep( 0.0, 0.12, gl ) );
-		c += n * uGrainAmt * ( 1.0 - uSkyMatch ) * gw * vec3( 1.0, 0.97, 0.9 );
+		c += n * ( uGrainAmt + uSkinPostA.w * uSkinPost ) * ( 1.0 - uSkyMatch ) * gw * vec3( 1.0, 0.97, 0.9 );
 		c = mix( c, clamp( uSkyLin * c + uSkySq * ( c * c ) + uSkyOff, 0.0, 1.0 ), uSkyMatch );
 		gl_FragColor.rgb = c;
 	}
@@ -180,6 +196,21 @@ export interface GradeUniforms {
   uSkyLin: { value: Matrix3 };
   uSkySq: { value: Matrix3 };
   uSkyOff: { value: Vector3 };
+  uSkinPost: { value: number };
+  uSkinPostA: { value: Vector4 };
+  uSkinPostLift: { value: Vector3 };
+  uSkinPostGamma: { value: Vector3 };
+  uSkinPostGain: { value: Vector3 };
+  uSkinCurve: { value: DataTexture };
+}
+
+/** The identity tone curve (256 x 1 RGBA) the skins' post grade starts from. */
+export function identityCurve(): DataTexture {
+  const data = new Uint8Array(256 * 4);
+  for (let i = 0; i < 256; i++) data.set([i, i, i, 255], i * 4);
+  const t = new DataTexture(data, 256, 1, RGBAFormat);
+  t.needsUpdate = true;
+  return t;
 }
 
 export function gradeUniforms(): GradeUniforms {
@@ -194,6 +225,12 @@ export function gradeUniforms(): GradeUniforms {
     uSkyLin: { value: new Matrix3().set(...(SKY_MATCH.linear.flat() as [number, number, number, number, number, number, number, number, number])) },
     uSkySq: { value: new Matrix3().set(...(SKY_MATCH.square.flat() as [number, number, number, number, number, number, number, number, number])) },
     uSkyOff: { value: new Vector3(...SKY_MATCH.offset) },
+    uSkinPost: { value: 0 },
+    uSkinPostA: { value: new Vector4(1, 0, 0, 0) },
+    uSkinPostLift: { value: new Vector3(0, 0, 0) },
+    uSkinPostGamma: { value: new Vector3(1, 1, 1) },
+    uSkinPostGain: { value: new Vector3(1, 1, 1) },
+    uSkinCurve: { value: identityCurve() },
   };
 }
 

@@ -10,8 +10,8 @@ import {
   type MeshStandardMaterial,
   type Object3D,
 } from 'three';
-import { TAPE_DECK_ID, TAPE_IDS } from '../../engine/tape-deck-load';
-import type { MusicState } from '../../sound/music';
+import { TAPE_DECK_ID, TAPE_IDS, TAPE_VOLUME_ID } from '../../engine/tape-deck-load';
+import { clampVolume, nextVolume, volumeLabel, type MusicState } from '../../sound/music';
 import { MONO, READ } from '../_shared/palette';
 import { defineProp, type PropContext, type PropModule, type PropPointerEvent } from '../types';
 
@@ -21,6 +21,8 @@ import { defineProp, type PropContext, type PropModule, type PropPointerEvent } 
  * the deck is playing. Clicking a tape takes it into the deck (the one there goes back to its place)
  * and the music changes to it; at the deck, clicking the deck skips to the next song. Everything is
  * on the objects: each tape's label carries its playlist name, the deck's display the song.
+ * The deck's right-hand knob is the volume (prop `tape_volume`, engine/tape-deck-load.ts): drag, wheel or click it,
+ * the display says `VOL n` for a moment, the level is remembered (sound/music.ts).
  * The reels turn while the music element plays (its own state and rate: sound off, a hidden tab or
  * the TV's horror event slowing the song all show in the reels).
  */
@@ -37,6 +39,13 @@ const T_FLY = 0.62;
 const DOOR_OPEN = (22 * Math.PI) / 180;
 /** Reel speeds (radians a second at rate 1): the supply reel is fuller, so slower. */
 const REEL = { l: 1.6, r: 2.3 };
+/** The volume knob turns this far either side of straight up (radians): 0 at -135 degrees, 10 at +135. */
+const KNOB_SWEEP = (135 * Math.PI) / 180;
+/** Seconds the display shows `VOL n` after the knob last moved. */
+const VOL_SHOW = 1.4;
+/** Pixels of drag (up or right) for the knob's whole travel, and of wheel per notch. */
+const DRAG_PX = 240;
+const WHEEL_PX = 90;
 
 // ---------------------------------------------------------------------------------------------
 // canvases
@@ -198,14 +207,48 @@ class Deck {
   private steps: { at: number; run: () => void }[] = [];
   private readoutKey = '';
   focused = false;
+  /** The pointer is over the volume knob (set by its module). */
+  knobHover = false;
+  private knob: Object3D | null = null;
+  private knobAngle = 0;
+  private showVolUntil = -1;
   private reduced = false;
+
+  get volumePosition(): number {
+    return this.music?.volumePosition ?? 0.4;
+  }
 
   get hasTapes(): boolean {
     return this.count > 0;
   }
 
   get animating(): boolean {
-    return this.time < this.busyUntil || this.flights.length > 0 || (this.focused && !!this.music?.transport.playing);
+    return this.time < this.busyUntil || this.flights.length > 0 || (this.focused && !!this.music?.transport.playing) || this.time < this.showVolUntil || this.knobMoving;
+  }
+
+  private get knobGoal(): number {
+    return (clampVolume(this.music?.volumePosition ?? 0.4) - 0.5) * 2 * KNOB_SWEEP;
+  }
+
+  private get knobMoving(): boolean {
+    return !!this.knob && Math.abs(this.knobGoal - this.knobAngle) > 0.002;
+  }
+
+  /** Turn the volume knob to `position` (0..1): the music follows, the display says so for a moment. */
+  setVolume(position: number): void {
+    if (!this.music) return;
+    this.music.setVolume(position);
+    this.showVolUntil = this.time + VOL_SHOW;
+    this.readoutKey = '';
+  }
+
+  /** One notch up; from the top back to silence. */
+  stepVolume(): void {
+    if (this.music) this.setVolume(nextVolume(this.music.volumePosition));
+  }
+
+  nudgeVolume(by: number): void {
+    if (this.music) this.setVolume(this.music.volumePosition + by);
   }
 
   register(ctx: PropContext): void {
@@ -225,6 +268,11 @@ class Deck {
       this.doorRest.copy(this.door.quaternion);
       // the hinge turns about the deck's side-to-side axis: the pivot's local X (room-src builds it with no rotation of its own)
       this.doorAxis.set(1, 0, 0);
+    }
+    this.knob = this.ctxs.get(TAPE_VOLUME_ID)?.nodes[0] ?? null;
+    if (this.knob) {
+      this.knobAngle = this.knobGoal;
+      this.knob.rotation.z = this.knobAngle;
     }
     this.dtape = find(deck.nodes, 'tape_deck__cassette');
     this.dmats = tapeMaterials(this.dtape, 'tape_deck__cassette__label');
@@ -425,6 +473,13 @@ class Deck {
       this.queue = null;
       this.play(q);
     }
+    // the volume knob eases to its position
+    if (this.knob) {
+      const goal = this.knobGoal;
+      this.knobAngle = this.reduced ? goal : this.knobAngle + (goal - this.knobAngle) * Math.min(1, dt * 18);
+      if (Math.abs(goal - this.knobAngle) < 0.002) this.knobAngle = goal;
+      this.knob.rotation.z = this.knobAngle;
+    }
     // reels follow the music element
     const tr = this.music?.transport;
     if (tr?.playing && !this.reduced && this.dtape?.visible) {
@@ -440,13 +495,19 @@ class Deck {
     const dbg = (this.music as unknown as { debug?: { time: number | null } } | undefined)?.debug;
     const tape = s && s.tape >= 0 ? s.tapes[s.tape] : undefined;
     const on = !!tape;
-    const title = tape ? s!.title || tape.name || `Tape ${s!.tape + 1}` : '';
+    let title = tape ? s!.title || tape.name || `Tape ${s!.tape + 1}` : '';
     const sec = dbg?.time ?? null;
-    const time = on && sec !== null && Number.isFinite(sec) ? `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}` : '';
-    const key = `${title}|${time}|${on}`;
+    let time = on && sec !== null && Number.isFinite(sec) ? `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}` : '';
+    // while the knob turns the display gives the level instead of the song (even with no tape in)
+    const vol = this.time < this.showVolUntil && this.music;
+    if (vol) {
+      title = volumeLabel(this.music!.volumePosition);
+      time = '';
+    }
+    const key = `${title}|${time}|${on || !!vol}`;
     if (key === this.readoutKey) return;
     this.readoutKey = key;
-    paintReadout(r.g, title, time, on);
+    paintReadout(r.g, title, time, on || !!vol);
     r.t.needsUpdate = true;
   }
 
@@ -462,8 +523,67 @@ class Deck {
 
 const decks = new WeakMap<object, Deck>();
 
+/**
+ * Turning the knob with the camera at the deck: drag (up or right is louder), the wheel, or a click (one notch).
+ * The press is taken before the room's own look-around drag sees it, only while the pointer is over the knob.
+ */
+function listenKnob(d: Deck, signal: AbortSignal): void {
+  if (typeof window === 'undefined') return;
+  let g: { id: number; x: number; y: number; p0: number; moved: boolean; el: HTMLElement } | null = null;
+  const over = () => d.focused && d.knobHover;
+  window.addEventListener(
+    'pointerdown',
+    (e) => {
+      if (e.button !== 0 || !over() || !(e.target instanceof HTMLCanvasElement)) return;
+      e.stopPropagation();
+      g = { id: e.pointerId, x: e.clientX, y: e.clientY, p0: d.volumePosition, moved: false, el: e.target };
+      try {
+        e.target.setPointerCapture(e.pointerId);
+      } catch {
+        /* synthetic events have no active pointer */
+      }
+    },
+    { capture: true, signal },
+  );
+  window.addEventListener(
+    'pointermove',
+    (e) => {
+      if (!g || e.pointerId !== g.id) return;
+      const dx = e.clientX - g.x;
+      const dy = e.clientY - g.y;
+      if (!g.moved && Math.hypot(dx, dy) < 4) return;
+      g.moved = true;
+      d.setVolume(g.p0 + (dx - dy) / DRAG_PX);
+    },
+    { signal },
+  );
+  const end = (e: PointerEvent, cancelled: boolean) => {
+    if (!g || e.pointerId !== g.id) return;
+    const done = g;
+    g = null;
+    try {
+      done.el.releasePointerCapture(e.pointerId);
+    } catch {
+      /* already released */
+    }
+    if (!done.moved && !cancelled) d.stepVolume();
+  };
+  window.addEventListener('pointerup', (e) => end(e, false), { signal });
+  window.addEventListener('pointercancel', (e) => end(e, true), { signal });
+  window.addEventListener(
+    'wheel',
+    (e) => {
+      if (!over() || !(e.target instanceof HTMLCanvasElement)) return;
+      e.preventDefault();
+      const px = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1);
+      d.nudgeVolume(-Math.max(-300, Math.min(300, px)) / (WHEEL_PX * 10));
+    },
+    { capture: true, passive: false, signal },
+  );
+}
+
 export default defineProp({
-  ids: [TAPE_DECK_ID, ...TAPE_IDS],
+  ids: [TAPE_DECK_ID, TAPE_VOLUME_ID, ...TAPE_IDS],
   create(ctx: PropContext): PropModule {
     let deck = decks.get(ctx.events);
     if (!deck) {
@@ -473,6 +593,8 @@ export default defineProp({
     const d = deck;
     d.register(ctx);
     const isDeck = ctx.id === TAPE_DECK_ID;
+    const isKnob = ctx.id === TAPE_VOLUME_ID;
+    const gesture = new AbortController();
     const slot = (TAPE_IDS as readonly string[]).indexOf(ctx.id);
     const entry = ctx.entry;
     const away = entry?.action;
@@ -480,11 +602,20 @@ export default defineProp({
       mount() {
         // every module of the room is created before any is mounted: the deck can see all its tapes
         d.mount();
+        if (isKnob) listenKnob(d, gesture.signal);
       },
       frame(dt) {
         if (isDeck) d.frame(dt);
       },
       pointer(e: PropPointerEvent) {
+        if (isKnob) {
+          if (e.type === 'enter') d.knobHover = e.source === 'pointer';
+          else if (e.type === 'leave') d.knobHover = false;
+          // a click that reached the room (from afar, by touch, from the keyboard list): one notch up. A mouse
+          // press at the deck is the knob's own (listenKnob), which never lets the room see it.
+          else if (e.type === 'click') d.stepVolume();
+          return;
+        }
         if (e.type !== 'click') return;
         if (isDeck) {
           // the first click takes you to the deck; once there, a click is the next song
@@ -503,6 +634,7 @@ export default defineProp({
         if (entry) entry.action = away;
       },
       dispose() {
+        if (isKnob) gesture.abort();
         if (isDeck) {
           d.dispose();
           decks.delete(ctx.events);

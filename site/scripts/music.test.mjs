@@ -5,7 +5,19 @@ import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { MAX_TAPES, buildIndex, songTitle, tapeLabel, writeIndex } from './music-index.mjs';
-import { MAX_TAPES as ROOM_MAX, MusicPlayer, parseIndex } from '../lib/room/sound/music.ts';
+import {
+  MAX_TAPES as ROOM_MAX,
+  MUSIC_LEVEL,
+  MusicPlayer,
+  VOLUME_DB,
+  VOLUME_DEFAULT,
+  VOLUME_STEPS,
+  nextVolume,
+  parseIndex,
+  parseVolume,
+  volumeGain,
+  volumeLabel,
+} from '../lib/room/sound/music.ts';
 
 test('music index: labels and titles lose their sort numbers and extensions', () => {
   assert.equal(tapeLabel('01 Late drives'), 'Late drives');
@@ -62,4 +74,68 @@ test('music: the room reads the index defensively and the player is safe before 
     m.selectTape(2);
     m.next();
   });
+});
+
+test('volume knob: silent at 0, the old level at the top, a quiet default in the lower middle, always rising', () => {
+  assert.equal(volumeGain(0), 0);
+  assert.equal(volumeGain(1), 1);
+  assert.ok(Math.abs(MUSIC_LEVEL * volumeGain(1) - 0.3) < 1e-9, 'top = the old music level');
+  let prev = -1;
+  for (let i = 0; i <= 100; i++) {
+    const g = volumeGain(i / 100);
+    assert.ok(g > prev || (i === 0 && g === 0), `rises at ${i}`);
+    prev = g;
+  }
+  assert.ok(VOLUME_DEFAULT > 0.2 && VOLUME_DEFAULT < 0.5);
+  const dflt = volumeGain(VOLUME_DEFAULT);
+  assert.ok(Math.abs(20 * Math.log10(dflt) + 10) < 0.01, 'default is 10 dB under the old level');
+  assert.equal(VOLUME_DB.length, VOLUME_STEPS + 1);
+  assert.equal(volumeGain(-3), 0);
+  assert.equal(volumeGain(9), 1);
+  assert.equal(volumeGain(NaN), dflt);
+});
+
+test('volume knob: a click is one notch up and wraps from the top to silence; labels and storage', () => {
+  assert.equal(nextVolume(0), 0.1);
+  assert.equal(nextVolume(VOLUME_DEFAULT), 0.5);
+  assert.equal(nextVolume(0.97), 0);
+  assert.equal(nextVolume(1), 0);
+  const seen = [];
+  let p = 0;
+  for (let i = 0; i < VOLUME_STEPS + 1; i++) {
+    seen.push(volumeLabel(p));
+    p = nextVolume(p);
+  }
+  assert.deepEqual(seen.slice(0, 3), ['VOL 0', 'VOL 1', 'VOL 2']);
+  assert.equal(seen[VOLUME_STEPS], 'VOL 10');
+  assert.equal(p, 0);
+  assert.equal(parseVolume(null), VOLUME_DEFAULT);
+  assert.equal(parseVolume('abc'), VOLUME_DEFAULT);
+  assert.equal(parseVolume(''), VOLUME_DEFAULT);
+  assert.equal(parseVolume('0.7'), 0.7);
+  assert.equal(parseVolume('5'), 1);
+  assert.equal(parseVolume('-1'), 0);
+});
+
+test('volume knob: the player keeps it, and it does not touch duck or reset', () => {
+  const store = new Map();
+  globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)) };
+  try {
+    const m = new MusicPlayer();
+    assert.equal(m.volumePosition, VOLUME_DEFAULT);
+    const heard = [];
+    m.onVolume((p) => heard.push(p));
+    m.setVolume(0.7);
+    m.setVolume(7);
+    assert.deepEqual(heard, [0.7, 1]);
+    assert.equal(store.get('room-volume'), '1');
+    m.duck(0.2, 1);
+    m.reset(1);
+    assert.equal(m.volumePosition, 1, 'reset leaves the knob alone');
+    assert.equal(new MusicPlayer().volumePosition, 1, 'remembered by the next player');
+    store.set('room-volume', 'junk');
+    assert.equal(new MusicPlayer().volumePosition, VOLUME_DEFAULT);
+  } finally {
+    delete globalThis.localStorage;
+  }
 });

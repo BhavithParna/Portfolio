@@ -485,6 +485,10 @@ uniform vec4 lightMapParamsB;
 uniform float uLightMix;
 uniform float uRoomRed;
 ${decoder.glsl}
+#ifdef ROOM_SKIN
+// room skins (lib/room/skins/runtime/glsl.ts): re-weights the decoded light; only in skin-patched programs
+vec3 roomSkinLight( vec3 a, vec3 b, vec3 lm, float lmix );
+#endif
 vec4 roomLightMap( const in vec2 lmUv ) {
   // +-0.5 texel code of screen-space dither before decoding: an 8-bit log2 code is ~4 % of light,
   // and a slow gradient (a spot's falloff on a wall) otherwise shows as flat bands with contours
@@ -493,6 +497,9 @@ vec4 roomLightMap( const in vec2 lmUv ) {
   vec3 a = decodeLightMap( texture2D( lightMap, lmUv ) + vec4( vec3( lmDither ), 0.0 ), lightMapParamsA );
   vec3 b = decodeLightMap( texture2D( lightMapB, lmUv ) + vec4( vec3( lmDither ), 0.0 ), lightMapParamsB );
   vec3 lm = mix( a, b, uLightMix );
+#ifdef ROOM_SKIN
+  lm = roomSkinLight( a, b, lm, uLightMix );
+#endif
   if ( uRoomRed > 0.0 ) {
     // deep red at ${RED_LEVEL} of the light's own brightness, a little compressed so dark corners stay readable
     float lmL = dot( lm, vec3( 0.2126, 0.7152, 0.0722 ) );
