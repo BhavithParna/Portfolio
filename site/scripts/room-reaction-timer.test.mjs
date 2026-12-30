@@ -1,7 +1,7 @@
 // Unit test for the reaction-timer state machine.
 //   node --experimental-strip-types scripts/room/reaction-timer.test.mjs
 import assert from 'node:assert/strict';
-import { ReactionTimer } from '../../src/room/props/reaction-timer/machine.ts';
+import { ReactionTimer } from '../lib/room/props/reaction-timer/machine.ts';
 
 const seq = (...v) => { let i = 0; return () => v[i++ % v.length]; };
 let n = 0;

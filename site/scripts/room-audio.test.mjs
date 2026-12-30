@@ -1,7 +1,7 @@
 // Unit test for the pure parts of room sound (gain, pan, run rule, stored choice).
 //   node --experimental-strip-types scripts/room/audio.test.mjs
 import assert from 'node:assert/strict';
-import { distanceGain, panFor, spatialFor, shouldRun, parseStored, encodeChoice, MASTER_LEVEL } from '../../src/room/engine/audio.ts';
+import { distanceGain, panFor, spatialFor, shouldRun, parseStored, encodeChoice, MASTER_LEVEL } from '../lib/room/engine/audio.ts';
 
 let n = 0;
 const test = (name, fn) => { fn(); n += 1; console.log(`ok - ${name}`); };

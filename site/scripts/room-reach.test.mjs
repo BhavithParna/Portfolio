@@ -1,7 +1,7 @@
 // Unit test for the TV event's numbers: the arm's reach clamp and the red light's curve.
 //   node --experimental-strip-types scripts/room/reach.test.mjs
 import assert from 'node:assert/strict';
-import { REACH, clearOfLens, clearance, reachGoal, redLevel, redOut, reversals, stepReach } from '../../src/room/engine/reach.ts';
+import { REACH, clearOfLens, clearance, reachGoal, redLevel, redOut, reversals, stepReach } from '../lib/room/engine/reach.ts';
 
 let n = 0;
 const test = (name, fn) => { fn(); n += 1; console.log(`ok - ${name}`); };

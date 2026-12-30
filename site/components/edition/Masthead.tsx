@@ -32,7 +32,6 @@ const LINKS: Item[] = [
 export default function Masthead() {
   const pathname = usePathname();
   const onHome = pathname === HOME;
-  const onLibrary = pathname.startsWith("/library");
   const docked = useDocked();
   const [scrim, setScrim] = useState(false);
   const [active, setActive] = useState<HomeSection>("hero");
@@ -43,7 +42,7 @@ export default function Masthead() {
       raf = 0;
       // on /home the cover photo is the header's backdrop until it has gone
       const y = window.scrollY;
-      const s = onLibrary ? false : onHome ? y > window.innerHeight * 0.9 : y > 8;
+      const s = onHome ? y > window.innerHeight * 0.9 : y > 8;
       setScrim((p) => (p === s ? p : s));
       if (onHome) {
         const a = sectionAtReadingLine();
@@ -61,7 +60,7 @@ export default function Masthead() {
       window.removeEventListener("scroll", queue);
       window.removeEventListener("resize", queue);
     };
-  }, [onHome, onLibrary]);
+  }, [onHome]);
 
   if (pathname === "/") return null;
 

@@ -6,9 +6,9 @@ import { test } from 'node:test';
 import {
   FLIGHT_MAX_S, FLIGHT_MIN_S, Occupancy, bezier, blockedSamples, carry, directionFrom, easeFlight,
   flightDuration, planPath, shortestAngle, yawPitch,
-} from '../../src/room/engine/flight.ts';
-import { focusOrder } from '../../src/room/engine/focus-order.ts';
-import { breath, flashRate, makeActivity } from '../../src/room/props/_shared/motion.ts';
+} from '../lib/room/engine/flight.ts';
+import { focusOrder } from '../lib/room/engine/focus-order.ts';
+import { breath, flashRate, makeActivity } from '../lib/room/props/_shared/motion.ts';
 
 test('easing runs 0 to 1, monotonic, with no jump in speed', () => {
   assert.equal(easeFlight(0), 0);

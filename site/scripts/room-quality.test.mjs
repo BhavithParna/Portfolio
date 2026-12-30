@@ -9,7 +9,7 @@ import {
   STEP_WINDOWS,
   SUSTAIN_WINDOWS,
   resetQualitySession,
-} from '../../src/room/engine/quality.ts';
+} from '../lib/room/engine/quality.ts';
 
 let n = 0;
 const test = (name, fn) => {
