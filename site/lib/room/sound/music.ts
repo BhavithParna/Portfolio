@@ -1,4 +1,4 @@
-import { roomUrl } from '../engine/net';
+import { roomUrl } from "../engine/net";
 
 /**
  * Background music for the room at `/`: the tape in the cassette deck (props/tape-deck), streamed
@@ -16,9 +16,9 @@ import { roomUrl } from '../engine/net';
  * Nothing here runs before the entry click: RoomAudio calls enter() and attach() only after it.
  */
 
-export const MUSIC_BASE = '/room/music/';
-export const MUSIC_FILE = 'track.mp3';
-export const MUSIC_INDEX = 'index.json';
+export const MUSIC_BASE = "/room/music/";
+export const MUSIC_FILE = "track.mp3";
+export const MUSIC_INDEX = "index.json";
 /** The deck has room for this many tapes (scripts/music-index.mjs leaves the rest out). */
 export const MAX_TAPES = 8;
 /**
@@ -37,7 +37,7 @@ export const VOLUME_DEFAULT = 0.4;
  * where loudness differences are hardest to hear.
  */
 export const VOLUME_DB: readonly number[] = [-Infinity, -34, -26, -18, -10, -7.4, -5.2, -3.4, -1.9, -0.8, 0];
-export const VOLUME_KEY = 'room-volume';
+export const VOLUME_KEY = "room-volume";
 
 const dbToGain = (db: number) => Math.pow(10, db / 20);
 
@@ -68,7 +68,7 @@ export function volumeLabel(position: number): string {
 
 /** A stored value back into a position (anything unusable is the default). */
 export function parseVolume(raw: unknown): number {
-  if (typeof raw !== 'string' || raw.trim() === '') return VOLUME_DEFAULT;
+  if (typeof raw !== "string" || raw.trim() === "") return VOLUME_DEFAULT;
   const v = Number(raw);
   return Number.isFinite(v) ? clampVolume(v) : VOLUME_DEFAULT;
 }
@@ -81,7 +81,7 @@ export const MUSIC_RESUME_FADE = 1.5;
 /** Changing tape or skipping a song: out, then in (seconds). */
 export const SWITCH_OUT = 0.35;
 export const SWITCH_IN = 0.8;
-const TAPE_KEY = 'room-tape';
+const TAPE_KEY = "room-tape";
 export type MusicVolumeListener = (position: number) => void;
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -115,10 +115,10 @@ export function parseIndex(json: unknown): Tape[] {
   if (!Array.isArray(list)) return [];
   const out: Tape[] = [];
   for (const t of list) {
-    const name = typeof t?.name === 'string' ? t.name : '';
+    const name = typeof t?.name === "string" ? t.name : "";
     const tracks = (Array.isArray(t?.tracks) ? t.tracks : [])
-      .filter((k: unknown): k is Track => typeof (k as Track)?.src === 'string' && (k as Track).src.length > 0)
-      .map((k: Track) => ({ title: typeof k.title === 'string' ? k.title : '', src: k.src }));
+      .filter((k: unknown): k is Track => typeof (k as Track)?.src === "string" && (k as Track).src.length > 0)
+      .map((k: Track) => ({ title: typeof k.title === "string" ? k.title : "", src: k.src }));
     if (tracks.length) out.push({ name, tracks });
     if (out.length >= MAX_TAPES) break;
   }
@@ -156,17 +156,17 @@ function ramp(p: AudioParam, v: number, now: number, secs: number): void {
   p.linearRampToValueAtTime(v, now + Math.max(0.005, secs));
 }
 
-function local(): Pick<Storage, 'getItem' | 'setItem'> | null {
+function local(): Pick<Storage, "getItem" | "setItem"> | null {
   try {
-    return typeof localStorage === 'undefined' ? null : localStorage;
+    return typeof localStorage === "undefined" ? null : localStorage;
   } catch {
     return null;
   }
 }
 
-function session(): Pick<Storage, 'getItem' | 'setItem'> | null {
+function session(): Pick<Storage, "getItem" | "setItem"> | null {
   try {
-    return typeof sessionStorage === 'undefined' ? null : sessionStorage;
+    return typeof sessionStorage === "undefined" ? null : sessionStorage;
   } catch {
     return null;
   }
@@ -176,7 +176,15 @@ export class MusicPlayer implements MusicControl {
   private ctx: AudioContext | null = null;
   private out: AudioNode | null = null;
   private el: HTMLAudioElement | null = null;
-  private nodes: { src: MediaElementAudioSourceNode; lp: BiquadFilterNode; loop: GainNode; sw: GainNode; duck: GainNode; vol: GainNode; fade: GainNode } | null = null;
+  private nodes: {
+    src: MediaElementAudioSourceNode;
+    lp: BiquadFilterNode;
+    loop: GainNode;
+    sw: GainNode;
+    duck: GainNode;
+    vol: GainNode;
+    fade: GainNode;
+  } | null = null;
   /** Nothing to play at all (no tapes, or the only file is missing). */
   private dead = false;
   private active = false;
@@ -238,7 +246,7 @@ export class MusicPlayer implements MusicControl {
   enter(): void {
     if (this.indexAsked || this.disposed) return;
     this.indexAsked = true;
-    const fallback: Tape[] = [{ name: '', tracks: [{ title: '', src: MUSIC_FILE }] }];
+    const fallback: Tape[] = [{ name: "", tracks: [{ title: "", src: MUSIC_FILE }] }];
     const done = (tapes: Tape[]) => {
       if (this.disposed) return;
       this.tapes = tapes;
@@ -263,13 +271,13 @@ export class MusicPlayer implements MusicControl {
         this.setActive(true, this.started ? MUSIC_RESUME_FADE : MUSIC_FADE_IN);
       }
     };
-    if (typeof fetch === 'undefined') {
+    if (typeof fetch === "undefined") {
       done(fallback);
       return;
     }
-    fetch(roomUrl(this.base + MUSIC_INDEX), { cache: 'no-cache' })
+    fetch(roomUrl(this.base + MUSIC_INDEX), { cache: "no-cache" })
       .then(async (r) => {
-        if (!r.ok || !(r.headers.get('content-type') ?? '').includes('json')) return done(fallback);
+        if (!r.ok || !(r.headers.get("content-type") ?? "").includes("json")) return done(fallback);
         done(parseIndex(await r.json()));
       })
       .catch(() => done(fallback));
@@ -284,7 +292,13 @@ export class MusicPlayer implements MusicControl {
 
   get state(): MusicState {
     const tape = this.tapes[this.tapeIdx];
-    return { ready: this.ready, tapes: this.tapes, tape: this.tapeIdx, track: this.trackIdx, title: tape?.tracks[this.trackIdx]?.title ?? '' };
+    return {
+      ready: this.ready,
+      tapes: this.tapes,
+      tape: this.tapeIdx,
+      track: this.trackIdx,
+      title: tape?.tracks[this.trackIdx]?.title ?? "",
+    };
   }
 
   /** The deck's reels follow this: the element itself (paused, rate), nothing else. */
@@ -348,11 +362,14 @@ export class MusicPlayer implements MusicControl {
       if (!this.loopTimer) this.loopTimer = setInterval(() => this.tickLoop(), 100);
     } else if (this.el && this.nodes) {
       ramp(this.nodes.fade.gain, 0, c.currentTime, fade);
-      this.pauseTimer = setTimeout(() => {
-        if (!this.active) this.el?.pause();
-        clearInterval(this.loopTimer);
-        this.loopTimer = 0;
-      }, fade * 1000 + 60);
+      this.pauseTimer = setTimeout(
+        () => {
+          if (!this.active) this.el?.pause();
+          clearInterval(this.loopTimer);
+          this.loopTimer = 0;
+        },
+        fade * 1000 + 60,
+      );
     }
   }
 
@@ -362,7 +379,7 @@ export class MusicPlayer implements MusicControl {
     el.play().catch((err: unknown) => {
       // autoplay refused: the next sync (a real gesture) tries again; a failed file is handled by 'error';
       // a play() cut short by the next song's load is nothing
-      if (!this.dead && (err as { name?: string })?.name === 'NotAllowedError') this.active = false;
+      if (!this.dead && (err as { name?: string })?.name === "NotAllowedError") this.active = false;
     });
   }
 
@@ -373,17 +390,17 @@ export class MusicPlayer implements MusicControl {
     const url = this.url();
     if (!c || !out || this.dead || !url) return false;
     const el = new Audio();
-    el.preload = 'auto';
+    el.preload = "auto";
     el.loop = (this.tapes[this.tapeIdx]?.tracks.length ?? 0) < 2;
     el.preservesPitch = false;
     (el as unknown as { webkitPreservesPitch?: boolean }).webkitPreservesPitch = false;
     (el as unknown as { mozPreservesPitch?: boolean }).mozPreservesPitch = false;
-    el.addEventListener('error', () => this.fail());
-    el.addEventListener('ended', () => this.advance(1, false));
+    el.addEventListener("error", () => this.fail());
+    el.addEventListener("ended", () => this.advance(1, false));
     el.src = url;
     const src = c.createMediaElementSource(el);
     const lp = c.createBiquadFilter();
-    lp.type = 'lowpass';
+    lp.type = "lowpass";
     lp.frequency.value = this.lowpassHz ?? OPEN_HZ;
     lp.Q.value = 0.5;
     const loop = c.createGain();
@@ -475,7 +492,7 @@ export class MusicPlayer implements MusicControl {
   /** The song is missing or unplayable: skip it; the tape stays silent if nothing on it plays. */
   private fail(): void {
     const el = this.el;
-    if (!el || !el.getAttribute('src')) return;
+    if (!el || !el.getAttribute("src")) return;
     this.bad.add(`${this.tapeIdx}:${this.trackIdx}`);
     if (this.advance(1, false)) return;
     el.pause();
@@ -556,7 +573,7 @@ export class MusicPlayer implements MusicControl {
     this.volumeListeners.clear();
     try {
       this.el?.pause();
-      this.el?.removeAttribute('src');
+      this.el?.removeAttribute("src");
       this.el?.load();
       this.nodes?.src.disconnect();
     } catch {

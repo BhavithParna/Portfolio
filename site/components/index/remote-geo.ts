@@ -1,10 +1,21 @@
 /* where the keys landed in the two renders of the remote: name, centre x, centre y, width, height (of the picture), turn in degrees; shift is how far a key moves in the picture when it goes down */
 
 export type KeyBox = [name: string, x: number, y: number, w: number, h: number, turn: number];
-export type RemoteGeo = { w: number; h: number; top: number; led: [number, number]; shift: [number, number]; keys: KeyBox[] };
+export type RemoteGeo = {
+  w: number;
+  h: number;
+  top: number;
+  led: [number, number];
+  shift: [number, number];
+  keys: KeyBox[];
+};
 
 export const DESK: RemoteGeo = {
-  w: 1000, h: 1300, top: 0.0785, led: [0.40176, 0.15752], shift: [-0.00022, 0.00718],
+  w: 1000,
+  h: 1300,
+  top: 0.0785,
+  led: [0.40176, 0.15752],
+  shift: [-0.00022, 0.00718],
   keys: [
     ["1", 0.184, 0.2492, 0.1282, 0.0707, -7.7539],
     ["2", 0.3409, 0.2327, 0.1276, 0.0705, -7.7545],
@@ -23,7 +34,11 @@ export const DESK: RemoteGeo = {
   ],
 };
 export const PHONE: RemoteGeo = {
-  w: 1200, h: 360, top: 0.0972, led: [0.5, 0.19207], shift: [0.0, 0.01311],
+  w: 1200,
+  h: 360,
+  top: 0.0972,
+  led: [0.5, 0.19207],
+  shift: [0.0, 0.01311],
   keys: [
     ["guide", 0.1637, 0.418, 0.1696, 0.4152, 0.0],
     ["down", 0.3728, 0.418, 0.1696, 0.4149, 0.0],

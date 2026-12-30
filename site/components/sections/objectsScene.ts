@@ -95,7 +95,8 @@ export type Measured = {
 const clampN = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
 export function layoutFor(w: number, h: number, still = false, m?: Measured | null): Layout {
-  if (still) return { w, h, mode: "still", open: { x0: 0.08 * w, x1: 0.92 * w, y0: 0.08 * h, y1: 0.9 * h }, textEdge: 0, mh: 0 };
+  if (still)
+    return { w, h, mode: "still", open: { x0: 0.08 * w, x1: 0.92 * w, y0: 0.08 * h, y1: 0.9 * h }, textEdge: 0, mh: 0 };
   const wide = m ? m.wide : w >= STACK_BELOW;
   const mh = m ? m.mh : wide ? 74 : 56;
   if (m?.text) {
@@ -112,7 +113,14 @@ export function layoutFor(w: number, h: number, still = false, m?: Measured | nu
     }
     // the box stops about 55px above the text's top; the fade ends 25px above it
     const y1 = Math.max(mh + 0.3 * h, t.y0 - 55);
-    return { w, h, mode: "stack", textEdge: t.y0 - 25, mh, open: { x0: m.pad.l * 0.6, x1: w - m.pad.r * 0.6, y0: mh + 12, y1 } };
+    return {
+      w,
+      h,
+      mode: "stack",
+      textEdge: t.y0 - 25,
+      mh,
+      open: { x0: m.pad.l * 0.6, x1: w - m.pad.r * 0.6, y0: mh + 12, y1 },
+    };
   }
   const pad = clampN(0.05 * w, 20, 64);
   if (wide) {
@@ -120,7 +128,14 @@ export function layoutFor(w: number, h: number, still = false, m?: Measured | nu
     const gap = clampN(0.042 * w, 32, 76);
     const col = Math.min(576, w - 2 * left - gap);
     const vpad = clampN(0.04 * h, 20, 40);
-    return { w, h, mode: "wide", textEdge: left + col, mh, open: { x0: left + col + gap, x1: w - left, y0: mh + vpad, y1: h - vpad } };
+    return {
+      w,
+      h,
+      mode: "wide",
+      textEdge: left + col,
+      mh,
+      open: { x0: left + col + gap, x1: w - left, y0: mh + vpad, y1: h - vpad },
+    };
   }
   const y1 = Math.max(0.5 * h, h - clampN(0.07 * h, 32, 64) - 185);
   return { w, h, mode: "stack", textEdge: y1 + 30, mh, open: { x0: pad * 0.6, x1: w - pad * 0.6, y0: mh + 12, y1 } };
@@ -134,9 +149,15 @@ export function maskFor(l: Layout): { image: string; composite: string } {
   const r = Math.round;
   const top = `linear-gradient(to bottom, transparent ${r(Math.max(0, l.mh - 10))}px, #000 ${r(l.mh + 12)}px)`;
   if (l.mode === "wide")
-    return { image: `${top}, linear-gradient(to right, transparent ${r(l.textEdge + 6)}px, #000 ${r(l.open.x0 - 4)}px)`, composite: "intersect" };
+    return {
+      image: `${top}, linear-gradient(to right, transparent ${r(l.textEdge + 6)}px, #000 ${r(l.open.x0 - 4)}px)`,
+      composite: "intersect",
+    };
   if (l.mode === "stack")
-    return { image: `${top}, linear-gradient(to bottom, #000 ${r(l.open.y1 - 10)}px, transparent ${r(l.textEdge)}px)`, composite: "intersect" };
+    return {
+      image: `${top}, linear-gradient(to bottom, #000 ${r(l.open.y1 - 10)}px, transparent ${r(l.textEdge)}px)`,
+      composite: "intersect",
+    };
   return { image: "none", composite: "add" };
 }
 
@@ -174,7 +195,8 @@ function canvasTex(w: number, h: number, draw: (g: CanvasRenderingContext2D) => 
 }
 
 function drawLaptop(g: CanvasRenderingContext2D) {
-  const W = 640, H = 400;
+  const W = 640,
+    H = 400;
   g.fillStyle = "#0c1626";
   g.fillRect(0, 0, W, H);
   g.fillStyle = "#13223a";
@@ -206,8 +228,13 @@ function drawLaptop(g: CanvasRenderingContext2D) {
 
 function drawMonitor(g: CanvasRenderingContext2D) {
   // a generic live dashboard: stat tiles, an area chart, a bar chart and a status list
-  const W = 640, H = 480;
-  const TEAL = "#5fb8a8", EMBER = "#d9773f", GOLD = "#e8c06a", CREAM = "#f1e9dc", BLUE = "#9fb7e0";
+  const W = 640,
+    H = 480;
+  const TEAL = "#5fb8a8",
+    EMBER = "#d9773f",
+    GOLD = "#e8c06a",
+    CREAM = "#f1e9dc",
+    BLUE = "#9fb7e0";
   g.fillStyle = "#0b1624";
   g.fillRect(0, 0, W, H);
   // top bar
@@ -320,7 +347,8 @@ function drawMonitor(g: CanvasRenderingContext2D) {
 }
 
 function drawLcd(g: CanvasRenderingContext2D) {
-  const W = 256, H = 128;
+  const W = 256,
+    H = 128;
   g.fillStyle = "#7fae2a";
   g.fillRect(0, 0, W, H);
   g.fillStyle = "#1f3008";
@@ -442,7 +470,12 @@ export function createObjectsScene(canvas: HTMLCanvasElement, opts: SceneOptions
 
   function openBox() {
     const o = layout.open;
-    return { cx: toWorldX((o.x0 + o.x1) / 2), cy: toWorldY((o.y0 + o.y1) / 2), w: (o.x1 - o.x0) * worldPerPx(), h: (o.y1 - o.y0) * worldPerPx() };
+    return {
+      cx: toWorldX((o.x0 + o.x1) / 2),
+      cy: toWorldY((o.y0 + o.y1) / 2),
+      w: (o.x1 - o.x0) * worldPerPx(),
+      h: (o.y1 - o.y0) * worldPerPx(),
+    };
   }
 
   const tmpQ = new THREE.Quaternion();
@@ -521,7 +554,11 @@ export function createObjectsScene(canvas: HTMLCanvasElement, opts: SceneOptions
 
   /** is the hero's current pose on screen (roughly)? */
   function onScreen(h: Hero) {
-    return h.shown && h.pose.pos.y + h.pose.scale * h.radius > bottomY() && !(h.anim?.kind === "drop" && h.anim.t < h.anim.delay);
+    return (
+      h.shown &&
+      h.pose.pos.y + h.pose.scale * h.radius > bottomY() &&
+      !(h.anim?.kind === "drop" && h.anim.t < h.anim.delay)
+    );
   }
 
   function apply(k: Key, snap: boolean) {
@@ -710,7 +747,7 @@ export function createObjectsScene(canvas: HTMLCanvasElement, opts: SceneOptions
     r.holder.quaternion.setFromEuler(tmpE);
     tmpQ.setFromAxisAngle(
       new THREE.Vector3(hash(r.i, 67) - 0.5, hash(r.i, 68) - 0.5, hash(r.i, 69) - 0.5).normalize(),
-      (tau * (1.6 + hash(r.i, 70) * 1.6) + hash(r.i * 3 + n, 71) * 6) + tumble * 2,
+      tau * (1.6 + hash(r.i, 70) * 1.6) + hash(r.i * 3 + n, 71) * 6 + tumble * 2,
     );
     r.holder.quaternion.premultiply(tmpQ);
     return true;
@@ -758,7 +795,15 @@ export function createObjectsScene(canvas: HTMLCanvasElement, opts: SceneOptions
     const lcdTex = canvasTex(256, 128, drawLcd);
     owned.push(laptopTex, monitorTex, lcdTex);
     const screen = (map: THREE.Texture, intensity: number) =>
-      new THREE.MeshStandardMaterial({ color: 0x050608, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: intensity, roughness: 0.5, metalness: 0, envMapIntensity: 0.12 });
+      new THREE.MeshStandardMaterial({
+        color: 0x050608,
+        emissive: 0xffffff,
+        emissiveMap: map,
+        emissiveIntensity: intensity,
+        roughness: 0.5,
+        metalness: 0,
+        envMapIntensity: 0.12,
+      });
     const swaps = new Map<string, THREE.Material>();
     const swap = (name: string, make: () => THREE.Material) => {
       let m = swaps.get(name);
@@ -777,9 +822,27 @@ export function createObjectsScene(canvas: HTMLCanvasElement, opts: SceneOptions
       else if (name === "screen_monitor") mesh.material = swap(name, () => screen(monitorTex, 1.2));
       else if (name === "screen_timer_lcd") mesh.material = swap(name, () => screen(lcdTex, 1.1));
       else if (name === "led_teer_lcd")
-        mesh.material = swap(name, () => new THREE.MeshStandardMaterial({ color: 0x0a1406, emissive: 0x6fd05a, emissiveIntensity: 1.4, roughness: 0.3 }));
+        mesh.material = swap(
+          name,
+          () =>
+            new THREE.MeshStandardMaterial({
+              color: 0x0a1406,
+              emissive: 0x6fd05a,
+              emissiveIntensity: 1.4,
+              roughness: 0.3,
+            }),
+        );
       else if (name === "ledoff_timer_led")
-        mesh.material = swap(name, () => new THREE.MeshStandardMaterial({ color: 0x300404, emissive: 0xff3a24, emissiveIntensity: 2.2, roughness: 0.25 }));
+        mesh.material = swap(
+          name,
+          () =>
+            new THREE.MeshStandardMaterial({
+              color: 0x300404,
+              emissive: 0xff3a24,
+              emissiveIntensity: 2.2,
+              roughness: 0.25,
+            }),
+        );
       else if (name === "acrylic")
         mesh.material = swap(
           name,
@@ -844,9 +907,16 @@ export function createObjectsScene(canvas: HTMLCanvasElement, opts: SceneOptions
       for (const t of [-1, -0.5, 0, 0.5, 1]) {
         q.setFromEuler(new THREE.Euler(a.rot[0], a.rot[1], a.rot[2]));
         q.premultiply(qt.setFromAxisAngle(new THREE.Vector3(0, 1, 0), t * a.turn[0]));
-        let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+        let x0 = Infinity,
+          x1 = -Infinity,
+          y0 = Infinity,
+          y1 = -Infinity;
         for (let c = 0; c < 8; c++) {
-          v.set(((c & 1) - 0.5) * size[0], (((c >> 1) & 1) - 0.5) * size[1], (((c >> 2) & 1) - 0.5) * size[2]).applyQuaternion(q);
+          v.set(
+            ((c & 1) - 0.5) * size[0],
+            (((c >> 1) & 1) - 0.5) * size[1],
+            (((c >> 2) & 1) - 0.5) * size[2],
+          ).applyQuaternion(q);
           x0 = Math.min(x0, v.x);
           x1 = Math.max(x1, v.x);
           y0 = Math.min(y0, v.y);

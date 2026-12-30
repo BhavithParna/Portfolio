@@ -1,12 +1,12 @@
-import { Color, DoubleSide, Group, ShaderMaterial, Vector3, type Material, type Mesh, type Object3D } from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { Color, DoubleSide, Group, ShaderMaterial, Vector3, type Material, type Mesh, type Object3D } from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 
 /**
  * The occupant (public/room/horror/occupant.glb): a man in a hooded top, standing, arms hanging,
  * the hood up. Inside the hood there is no face: black. Built in Blender from the CC0 "3D Male
  * Base Mesh" (orange-juice-games, via github.com/BoQsc/Godot-Male-Base-Mesh) by
- * .work/horror/occ/occupant.py, meshopt-compressed by .work/horror/occ/pack.mjs (plan/LICENSES.md).
+ * .work/horror/occ/occupant.py, meshopt-compressed by .work/horror/occ/pack.mjs (docs/LICENSES.md).
  * About 130 kB, fetched only when the tape is armed.
  *
  * Nodes: `occupant` (the root, feet at the origin, +Z is the front) and `occ_head` (the head and
@@ -78,10 +78,10 @@ export async function loadFigure(url: string, signal: AbortSignal): Promise<Figu
   const bytes = await res.arrayBuffer();
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
-  const gltf = await loader.parseAsync(bytes, '');
+  const gltf = await loader.parseAsync(bytes, "");
   if (signal.aborted) return null;
   const root = new Group();
-  root.name = 'horror_figure';
+  root.name = "horror_figure";
   // not furniture: camera paths do not route around it
   root.userData.noClearance = true;
   root.add(gltf.scene);
@@ -94,7 +94,7 @@ export async function loadFigure(url: string, signal: AbortSignal): Promise<Figu
     mesh.frustumCulled = false;
     mesh.raycast = () => undefined; // never picked, never in the way of a click
     const src = mesh.material as Material & { name: string };
-    const name = src.name || 'occ_hoodie';
+    const name = src.name || "occ_hoodie";
     let mat = shared.get(name);
     if (!mat) {
       mat = makeMaterial(name);
@@ -105,7 +105,7 @@ export async function loadFigure(url: string, signal: AbortSignal): Promise<Figu
     mesh.material = mat;
   });
   for (const m of replaced) if (!materials.includes(m as ShaderMaterial)) m.dispose();
-  const head = gltf.scene.getObjectByName('occ_head') ?? gltf.scene;
+  const head = gltf.scene.getObjectByName("occ_head") ?? gltf.scene;
   return { root, head, materials };
 }
 
@@ -152,8 +152,8 @@ export function lightFigure(f: Figure, front: Vector3, rim: Vector3, gain: numbe
 }
 
 /** Show the figure to the TV's camera only (on the tape), or to no one. */
-export function figureSeenBy(f: Figure, who: 'tape' | 'none'): void {
-  f.root.visible = who !== 'none';
+export function figureSeenBy(f: Figure, who: "tape" | "none"): void {
+  f.root.visible = who !== "none";
   f.root.traverse((o) => o.layers.set(FIGURE_LAYER));
 }
 

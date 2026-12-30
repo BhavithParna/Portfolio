@@ -1,5 +1,5 @@
 /**
- * The room's mixing graph (plan/reviews/reference-felix.md S1, S3, S4, S9).
+ * The room's mixing graph (docs/reviews/reference-felix.md S1, S3, S4, S9).
  *
  *   ambience ─► readDuck ─► tapeDuck ─┐                       (room tone, emitters: lamp hum, fan, CRT)
  *   outside ─► window LP ─► low shelf ─► windowGain ─► readDuck2 ─► tapeDuck2 ─┤
@@ -15,10 +15,10 @@
  * OfflineAudioContext renders the same mix (scripts/sound.test.mjs wires a fake context).
  */
 
-import { MUSIC_LEVEL } from './music';
+import { MUSIC_LEVEL } from "./music";
 
-export type BusName = 'ambience' | 'outside' | 'props' | 'ui' | 'horror';
-export const BUSES: readonly BusName[] = ['ambience', 'outside', 'props', 'ui', 'horror'];
+export type BusName = "ambience" | "outside" | "props" | "ui" | "horror";
+export const BUSES: readonly BusName[] = ["ambience", "outside", "props", "ui", "horror"];
 
 /** Bus levels (linear). The mix is set here; individual sounds are levelled in catalog.ts. */
 export const BUS_LEVEL: Record<BusName, number> = {
@@ -82,11 +82,11 @@ export function buildGraph(c: BaseAudioContext, out: AudioNode, ir: AudioBuffer 
 
   // outside: bus -> window lowpass -> low shelf -> window gain -> ducks -> master
   const lowpass = c.createBiquadFilter();
-  lowpass.type = 'lowpass';
+  lowpass.type = "lowpass";
   lowpass.frequency.value = 600;
   lowpass.Q.value = 0.4;
   const shelf = c.createBiquadFilter();
-  shelf.type = 'lowshelf';
+  shelf.type = "lowshelf";
   shelf.frequency.value = 180;
   shelf.gain.value = -3;
   const windowGain = gain(0.35);
@@ -113,7 +113,17 @@ export function buildGraph(c: BaseAudioContext, out: AudioNode, ir: AudioBuffer 
   convolver.connect(wet);
   wet.connect(master);
 
-  return { master, compressor, bus, music, reverb, convolver, window: { lowpass, shelf, gain: windowGain }, readDuck, tapeDuck };
+  return {
+    master,
+    compressor,
+    bus,
+    music,
+    reverb,
+    convolver,
+    window: { lowpass, shelf, gain: windowGain },
+    readDuck,
+    tapeDuck,
+  };
 }
 
 /** Glide a gain toward `level` with a time constant `tau` (seconds) from now. */

@@ -20,14 +20,25 @@
   --mh-h: 56px;
 }
 @media (max-width: 760px) {
-  :root { --mh-h: 74px; }
+  :root {
+    --mh-h: 74px;
+  }
 }
 
 /* ─── Lenis (window scroller) ─────────────────────────────────── */
-html.lenis, html.lenis body { height: auto; }
-html.lenis { scroll-behavior: auto !important; }
-.lenis:not(.lenis-autoToggle).lenis-stopped { overflow: clip; }
-.lenis.lenis-smooth iframe { pointer-events: none; }
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+html.lenis {
+  scroll-behavior: auto !important;
+}
+.lenis:not(.lenis-autoToggle).lenis-stopped {
+  overflow: clip;
+}
+.lenis.lenis-smooth iframe {
+  pointer-events: none;
+}
 
 /* ─── Echo ────────────────────────────────────────────────────── */
 /* fill and copies share one grid cell, so they line up even when the
@@ -38,7 +49,9 @@ html.lenis { scroll-behavior: auto !important; }
   display: grid;
   position: relative;
 }
-.ed-echo > * { grid-area: 1 / 1; }
+.ed-echo > * {
+  grid-area: 1 / 1;
+}
 .ed-echo-fill {
   position: relative; /* paints above the transformed copies */
   color: var(--echo-fill, var(--ed-cream));
@@ -50,21 +63,31 @@ html.lenis { scroll-behavior: auto !important; }
   user-select: none;
   opacity: 0;
 }
-.ed-echo-layer * { color: transparent !important; }
+.ed-echo-layer * {
+  color: transparent !important;
+}
 /* reduced motion (and the state the component settles in without motion) */
 .ed-echo[data-echo="rest"] > .ed-echo-layer {
   opacity: var(--o);
-  transform: translate(calc(var(--ri, var(--i)) * var(--echo-step, 0.035em)), calc(var(--ri, var(--i)) * var(--echo-step, 0.035em)));
+  transform: translate(
+    calc(var(--ri, var(--i)) * var(--echo-step, 0.035em)),
+    calc(var(--ri, var(--i)) * var(--echo-step, 0.035em))
+  );
 }
 @media (prefers-reduced-motion: reduce) {
   .ed-echo > .ed-echo-layer {
     opacity: var(--o);
-    transform: translate(calc(var(--ri, var(--i)) * var(--echo-step, 0.035em)), calc(var(--ri, var(--i)) * var(--echo-step, 0.035em)));
+    transform: translate(
+      calc(var(--ri, var(--i)) * var(--echo-step, 0.035em)),
+      calc(var(--ri, var(--i)) * var(--echo-step, 0.035em))
+    );
   }
 }
 
 /* ─── Reveal ──────────────────────────────────────────────────── */
-.ed-reveal-line { will-change: transform; }
+.ed-reveal-line {
+  will-change: transform;
+}
 
 /* ─── Grain: one fixed noise sheet over everything ────────────── */
 .ed-grain {
@@ -75,7 +98,6 @@ html.lenis { scroll-behavior: auto !important; }
   opacity: 0.045;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   background-size: 220px 220px;
-
 }
 
 /* ─── Masthead: the running header ────────────────────────────── */
@@ -86,7 +108,8 @@ html.lenis { scroll-behavior: auto !important; }
   right: 0;
   z-index: 50;
   height: calc(var(--mh-h) + env(safe-area-inset-top, 0px));
-  padding: env(safe-area-inset-top, 0px) max(var(--ed-gutter), env(safe-area-inset-right, 0px)) 0 max(var(--ed-gutter), env(safe-area-inset-left, 0px));
+  padding: env(safe-area-inset-top, 0px) max(var(--ed-gutter), env(safe-area-inset-right, 0px)) 0
+    max(var(--ed-gutter), env(safe-area-inset-left, 0px));
   display: grid;
   grid-template-columns: auto 1fr;
   align-items: center;
@@ -94,7 +117,14 @@ html.lenis { scroll-behavior: auto !important; }
   pointer-events: none;
   animation: mh-in 0.9s var(--ed-ease-out) 0.2s both;
 }
-@keyframes mh-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes mh-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
 
 /* a night scrim behind the header once the page is under it (not a panel:
    it fades to nothing), and the hairline rule of a running head */
@@ -107,7 +137,9 @@ html.lenis { scroll-behavior: auto !important; }
   opacity: 0;
   transition: opacity 0.5s ease;
 }
-.mh[data-scrim="1"]::before { opacity: 1; }
+.mh[data-scrim="1"]::before {
+  opacity: 1;
+}
 .mh::after {
   content: "";
   position: absolute;
@@ -118,7 +150,8 @@ html.lenis { scroll-behavior: auto !important; }
   background: rgba(241, 233, 220, 0.18);
 }
 
-.mh a, .mh button {
+.mh a,
+.mh button {
   pointer-events: auto;
   color: inherit;
   background: none;
@@ -129,7 +162,11 @@ html.lenis { scroll-behavior: auto !important; }
   text-decoration: none;
   -webkit-tap-highlight-color: transparent;
 }
-.mh a:focus-visible, .mh button:focus-visible { outline: 1px solid var(--ed-cream); outline-offset: 5px; }
+.mh a:focus-visible,
+.mh button:focus-visible {
+  outline: 1px solid var(--ed-cream);
+  outline-offset: 5px;
+}
 
 .mh-brand {
   justify-self: start;
@@ -139,10 +176,25 @@ html.lenis { scroll-behavior: auto !important; }
   line-height: 0.86;
   transition: opacity 0.5s ease;
 }
-.mh-brand[data-hidden="1"] { opacity: 0; transition-duration: 0.3s; }
-.mh-brand [data-dock] { display: inline-block; line-height: 0.86; }
-.mh-brand [data-dock="first"] { font-weight: 700; letter-spacing: 0.01em; }
-.mh-brand [data-dock="last"] { font-style: italic; font-weight: 600; letter-spacing: 0.01em; color: var(--ed-ember); margin-left: 0.28em; }
+.mh-brand[data-hidden="1"] {
+  opacity: 0;
+  transition-duration: 0.3s;
+}
+.mh-brand [data-dock] {
+  display: inline-block;
+  line-height: 0.86;
+}
+.mh-brand [data-dock="first"] {
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+.mh-brand [data-dock="last"] {
+  font-style: italic;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--ed-ember);
+  margin-left: 0.28em;
+}
 
 .mh-links {
   justify-self: end;
@@ -162,9 +214,13 @@ html.lenis { scroll-behavior: auto !important; }
   transition: color 0.3s ease;
   white-space: nowrap;
 }
-.mh-link[aria-current] { color: var(--ed-ember) !important; }
+.mh-link[aria-current] {
+  color: var(--ed-ember) !important;
+}
 @media (hover: hover) {
-  .mh-link:hover { color: var(--ed-cream) !important; }
+  .mh-link:hover {
+    color: var(--ed-cream) !important;
+  }
 }
 
 /* phones: two lines. The name on the first, the five links spread across
@@ -176,7 +232,11 @@ html.lenis { scroll-behavior: auto !important; }
     align-items: center;
     row-gap: 0;
   }
-  .mh-brand { grid-column: 1; grid-row: 1; font-size: 16px; }
+  .mh-brand {
+    grid-column: 1;
+    grid-row: 1;
+    font-size: 16px;
+  }
   .mh-links {
     grid-column: 1 / -1;
     grid-row: 2;
@@ -185,10 +245,18 @@ html.lenis { scroll-behavior: auto !important; }
     gap: 0;
     font-size: 10.5px;
   }
-  .mh-link { padding: 10px 0 !important; }
+  .mh-link {
+    padding: 10px 0 !important;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mh { animation-duration: 0.01s; }
-  .mh::before, .mh-brand, .mh-link { transition: none; }
+  .mh {
+    animation-duration: 0.01s;
+  }
+  .mh::before,
+  .mh-brand,
+  .mh-link {
+    transition: none;
+  }
 }

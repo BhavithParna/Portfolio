@@ -2,7 +2,7 @@
  * The TV tape, "Occupants" (engine/scare.ts): the beat sheet as pure numbers. No three.js and no
  * DOM here, so node can test it (scripts/horror-beats.test.mjs): the light never changes more than
  * three times a second, the screen never cuts more than three times a second, and everything is
- * back at rest when the tape ends. Design and research: plan/reviews/horror-research.md.
+ * back at rest when the tape ends. Design and research: docs/reviews/horror-research.md.
  *
  * The shape (seconds after the second click on the TV):
  *
@@ -93,31 +93,31 @@ export function roomLight(t: number): number {
 
 /** The cards, in order. Text is drawn by screen.ts. */
 export const CARDS = {
-  c1: ['THIS MESSAGE IS FOR', 'THE PERSON IN', 'THIS ROOM.'],
-  c2: ['STAY WHERE', 'YOU ARE.'],
-  c3: ['THE ROOM WILL BE', 'SHOWN ON', 'THIS SCREEN.'],
-  c4: ['DO NOT', 'TURN AROUND.'],
-  c5: ['THANK YOU.', 'YOU MAY CONTINUE.'],
+  c1: ["THIS MESSAGE IS FOR", "THE PERSON IN", "THIS ROOM."],
+  c2: ["STAY WHERE", "YOU ARE."],
+  c3: ["THE ROOM WILL BE", "SHOWN ON", "THIS SCREEN."],
+  c4: ["DO NOT", "TURN AROUND."],
+  c5: ["THANK YOU.", "YOU MAY CONTINUE."],
 } as const;
 export type CardId = keyof typeof CARDS;
 
 /** What the screen shows at `t`. */
 export type ScreenState =
-  | { kind: 'black' }
-  | { kind: 'card'; card: CardId; since: number; until: number }
-  | { kind: 'feed' }
-  | { kind: 'off'; k: number };
+  | { kind: "black" }
+  | { kind: "card"; card: CardId; since: number; until: number }
+  | { kind: "feed" }
+  | { kind: "off"; k: number };
 
 export function screenAt(t: number): ScreenState {
-  if (t >= BEATS.tvOff) return { kind: 'off', k: clamp((t - BEATS.tvOff) / BEATS.tvOffFor, 0, 1) };
-  if (t >= BEATS.card5) return { kind: 'card', card: 'c5', since: BEATS.card5, until: BEATS.tvOff };
+  if (t >= BEATS.tvOff) return { kind: "off", k: clamp((t - BEATS.tvOff) / BEATS.tvOffFor, 0, 1) };
+  if (t >= BEATS.card5) return { kind: "card", card: "c5", since: BEATS.card5, until: BEATS.tvOff };
   const [c4a, c4b] = BEATS.card4;
-  if (t >= c4a && t < c4b) return { kind: 'card', card: 'c4', since: c4a, until: c4b };
-  if (t >= BEATS.feedOn) return { kind: 'feed' };
-  if (t >= BEATS.card3) return { kind: 'card', card: 'c3', since: BEATS.card3, until: BEATS.feedOn };
-  if (t >= BEATS.card2) return { kind: 'card', card: 'c2', since: BEATS.card2, until: BEATS.card3 };
-  if (t >= BEATS.card1) return { kind: 'card', card: 'c1', since: BEATS.card1, until: BEATS.card2 };
-  return { kind: 'black' };
+  if (t >= c4a && t < c4b) return { kind: "card", card: "c4", since: c4a, until: c4b };
+  if (t >= BEATS.feedOn) return { kind: "feed" };
+  if (t >= BEATS.card3) return { kind: "card", card: "c3", since: BEATS.card3, until: BEATS.feedOn };
+  if (t >= BEATS.card2) return { kind: "card", card: "c2", since: BEATS.card2, until: BEATS.card3 };
+  if (t >= BEATS.card1) return { kind: "card", card: "c1", since: BEATS.card1, until: BEATS.card2 };
+  return { kind: "black" };
 }
 
 /** Every moment the picture changes at once (a cut). The test keeps them more than a third of a second apart. */

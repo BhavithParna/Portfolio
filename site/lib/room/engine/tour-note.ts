@@ -13,13 +13,22 @@ import {
   Raycaster,
   Vector3,
   type Object3D,
-} from 'three';
-import { INK, fontCss } from '../reading/layout';
-import { paintPaper } from '../reading/paint';
-import { effectiveFov, type CameraFrame } from './camera';
-import { canvasTexture, pagePlane } from './leaf';
-import type { TourHint } from '../tour';
-import { clearSight, frameFault, placeNote, solveFrame, solveLog, type Placement, type Probe, type Sight } from './notes';
+} from "three";
+import { INK, fontCss } from "../reading/layout";
+import { paintPaper } from "../reading/paint";
+import { effectiveFov, type CameraFrame } from "./camera";
+import { canvasTexture, pagePlane } from "./leaf";
+import type { TourHint } from "../tour";
+import {
+  clearSight,
+  frameFault,
+  placeNote,
+  solveFrame,
+  solveLog,
+  type Placement,
+  type Probe,
+  type Sight,
+} from "./notes";
 
 /**
  * The guided tour's note (components/room/Tour.tsx): at each stop, a small paper card in the room
@@ -57,7 +66,7 @@ export interface TourNoteDeps {
   onFrame(cb: () => void): () => void;
 }
 
-export type NoteHit = 'next' | 'back' | 'note' | null;
+export type NoteHit = "next" | "back" | "note" | null;
 
 /** A 13 x 10 cm card. */
 const NOTE_W = 0.13;
@@ -69,15 +78,15 @@ const FOV = 36;
 const UP = new Vector3(0, 1, 0);
 
 /** A stop's own note spot (tour.ts hints): flat on a wall or frame, or standing on the desk leaning back a little. */
-function fixedSpot(n: NonNullable<TourHint['note']>, h: number): Placement {
+function fixedSpot(n: NonNullable<TourHint["note"]>, h: number): Placement {
   const level = new Vector3(n.facing[0], 0, n.facing[2]).normalize();
-  const lean = n.mount === 'desk' ? 0.2 : 0;
+  const lean = n.mount === "desk" ? 0.2 : 0;
   const normal = level.clone().multiplyScalar(Math.cos(lean)).addScaledVector(UP, Math.sin(lean)).normalize();
   const up = UP.clone().addScaledVector(normal, -normal.dot(UP)).normalize();
   const right = new Vector3().crossVectors(up, normal).normalize();
   const centre = new Vector3(...n.at);
-  if (n.mount === 'desk') centre.addScaledVector(up, h / 2 + 0.002).addScaledVector(normal, 0.002);
-  return { centre, normal, up, right, mount: n.mount === 'desk' ? 'desk' : 'wall', side: 1 };
+  if (n.mount === "desk") centre.addScaledVector(up, h / 2 + 0.002).addScaledVector(normal, 0.002);
+  return { centre, normal, up, right, mount: n.mount === "desk" ? "desk" : "wall", side: 1 };
 }
 
 /** Tooling: how tall the card stands on screen from `frame`, in pixels. */
@@ -109,7 +118,7 @@ function wobble(seed: number): () => number {
 function wrap(g: CanvasRenderingContext2D, text: string, max: number): string[] {
   const words = text.split(/\s+/);
   const lines: string[] = [];
-  let line = '';
+  let line = "";
   for (const w of words) {
     const next = line ? `${line} ${w}` : w;
     if (g.measureText(next).width > max && line) {
@@ -124,8 +133,8 @@ function wrap(g: CanvasRenderingContext2D, text: string, max: number): string[] 
 /** A pencil line through `pts`, a little unsteady. */
 function pencil(g: CanvasRenderingContext2D, pts: [number, number][], rnd: () => number, width: number): void {
   g.lineWidth = width;
-  g.lineCap = 'round';
-  g.lineJoin = 'round';
+  g.lineCap = "round";
+  g.lineJoin = "round";
   for (let pass = 0; pass < 2; pass++) {
     g.globalAlpha = pass ? 0.45 : 0.9;
     g.beginPath();
@@ -141,30 +150,34 @@ function pencil(g: CanvasRenderingContext2D, pts: [number, number][], rnd: () =>
 }
 
 /** Paints the card; returns where the back and next marks are. */
-function paintCard(g: CanvasRenderingContext2D, t: TourNoteText, mount: Placement['mount']): { back: Rect | null; next: Rect } {
+function paintCard(
+  g: CanvasRenderingContext2D,
+  t: TourNoteText,
+  mount: Placement["mount"],
+): { back: Rect | null; next: Rect } {
   const c = INK.paper;
   const rnd = wobble(t.index + 7);
-  paintPaper(g, TEX_W, TEX_H, 'paper', 'none');
+  paintPaper(g, TEX_W, TEX_H, "paper", "none");
   // a strip of tape holds it to the wall
-  if (mount === 'wall') {
+  if (mount === "wall") {
     g.save();
     g.translate(TEX_W / 2, 18);
     g.rotate(-0.04);
-    g.fillStyle = 'rgba(236, 226, 196, 0.72)';
+    g.fillStyle = "rgba(236, 226, 196, 0.72)";
     g.fillRect(-150, -26, 300, 64);
-    g.fillStyle = 'rgba(120, 100, 70, 0.10)';
+    g.fillStyle = "rgba(120, 100, 70, 0.10)";
     g.fillRect(-150, 30, 300, 8);
     g.restore();
   }
   const M = 86;
   const maxW = TEX_W - 2 * M;
-  g.textBaseline = 'alphabetic';
+  g.textBaseline = "alphabetic";
   g.fillStyle = c.ink;
   let size = 124;
-  g.font = fontCss('serifMedium', size);
+  g.font = fontCss("serifMedium", size);
   while (g.measureText(t.title).width > maxW && size > 72) {
     size -= 4;
-    g.font = fontCss('serifMedium', size);
+    g.font = fontCss("serifMedium", size);
   }
   let y = M + 110;
   g.fillText(t.title, M, y);
@@ -173,7 +186,7 @@ function paintCard(g: CanvasRenderingContext2D, t: TourNoteText, mount: Placemen
   let body = 84;
   let lines: string[] = [];
   for (; body >= 56; body -= 4) {
-    g.font = fontCss('serif', body);
+    g.font = fontCss("serif", body);
     lines = wrap(g, t.text, maxW);
     if (lines.length <= 3) break;
   }
@@ -205,8 +218,8 @@ function paintCard(g: CanvasRenderingContext2D, t: TourNoteText, mount: Placemen
   g.globalAlpha = 1;
 
   const last = t.index === t.count - 1;
-  g.font = fontCss('sans', 66);
-  const nextLabel = last ? 'done' : 'next';
+  g.font = fontCss("sans", 66);
+  const nextLabel = last ? "done" : "next";
   const nw = g.measureText(nextLabel).width;
   const arrowW = 84;
   const nx1 = TEX_W - M;
@@ -216,22 +229,66 @@ function paintCard(g: CanvasRenderingContext2D, t: TourNoteText, mount: Placemen
   g.fillText(nextLabel, nx0, footY);
   // the arrow, drawn
   const ay = footY - 17;
-  pencil(g, [[nx1 - arrowW, ay], [nx1 - arrowW * 0.45, ay + 1], [nx1, ay]], rnd, 5);
-  pencil(g, [[nx1 - 20, ay - 15], [nx1, ay], [nx1 - 21, ay + 14]], rnd, 5);
+  pencil(
+    g,
+    [
+      [nx1 - arrowW, ay],
+      [nx1 - arrowW * 0.45, ay + 1],
+      [nx1, ay],
+    ],
+    rnd,
+    5,
+  );
+  pencil(
+    g,
+    [
+      [nx1 - 20, ay - 15],
+      [nx1, ay],
+      [nx1 - 21, ay + 14],
+    ],
+    rnd,
+    5,
+  );
   // underlined by hand
-  pencil(g, [[nx0 - 4, footY + 16], [(nx0 + nx1) / 2, footY + 13], [nx1 - 4, footY + 18]], rnd, 3);
+  pencil(
+    g,
+    [
+      [nx0 - 4, footY + 16],
+      [(nx0 + nx1) / 2, footY + 13],
+      [nx1 - 4, footY + 18],
+    ],
+    rnd,
+    3,
+  );
   const next: Rect = [nx0 - 40, footY - 80, TEX_W, TEX_H];
 
   let back: Rect | null = null;
   if (t.index > 0) {
-    const bw = g.measureText('back').width;
+    const bw = g.measureText("back").width;
     const bx1 = nx0 - 70;
     const bx0 = bx1 - bw - 18 - 46;
     g.fillStyle = c.soft;
     g.strokeStyle = c.soft;
-    g.fillText('back', bx0 + 46 + 18, footY);
-    pencil(g, [[bx0 + 46, ay], [bx0, ay + 1]], rnd, 4);
-    pencil(g, [[bx0 + 15, ay - 11], [bx0, ay], [bx0 + 15, ay + 11]], rnd, 4);
+    g.fillText("back", bx0 + 46 + 18, footY);
+    pencil(
+      g,
+      [
+        [bx0 + 46, ay],
+        [bx0, ay + 1],
+      ],
+      rnd,
+      4,
+    );
+    pencil(
+      g,
+      [
+        [bx0 + 15, ay - 11],
+        [bx0, ay],
+        [bx0 + 15, ay + 11],
+      ],
+      rnd,
+      4,
+    );
     back = [bx0 - 30, footY - 80, bx1 + 30, TEX_H];
   }
   return { back, next };
@@ -251,7 +308,12 @@ export class TourNote {
   /** Tooling: how the last card was set down and whether a view of it was found. */
   private w = NOTE_W;
   private h = NOTE_H;
-  info: { mount: Placement['mount'] | 'none'; view: 'solved' | 'authored'; faults?: Record<string, number>; cardPx?: number } = { mount: 'none', view: 'authored' };
+  info: {
+    mount: Placement["mount"] | "none";
+    view: "solved" | "authored";
+    faults?: Record<string, number>;
+    cardPx?: number;
+  } = { mount: "none", view: "authored" };
 
   constructor(private readonly deps: TourNoteDeps) {
     this.offFrame = deps.onFrame(() => this.step());
@@ -267,7 +329,7 @@ export class TourNote {
     const hint = stop.hint ?? {};
     const authored = d.frameFor(stop.frame) ?? d.frameFor(stop.anchor);
     const object = d.object(stop.anchor);
-    this.info = { mount: 'none', view: 'authored' };
+    this.info = { mount: "none", view: "authored" };
     if (!object || !authored) return authored;
     this.w = hint.size ?? NOTE_W;
     this.h = this.w * (NOTE_H / NOTE_W);
@@ -284,10 +346,10 @@ export class TourNote {
     this.regions = paintCard(g, text, spot.mount);
     this.texture = canvasTexture(canvas, d.anisotropy);
     const group = new Group();
-    group.name = 'tour_note';
+    group.name = "tour_note";
     const edge = new Mesh(
       new PlaneGeometry(w * 1.02, h * 1.025),
-      new MeshBasicMaterial({ color: new Color('#3b2d20'), side: DoubleSide, transparent: true, opacity: 0 }),
+      new MeshBasicMaterial({ color: new Color("#3b2d20"), side: DoubleSide, transparent: true, opacity: 0 }),
     );
     edge.position.z = -0.0006;
     edge.raycast = () => undefined;
@@ -320,10 +382,16 @@ export class TourNote {
     if (aimBox.isEmpty()) aimBox.copy(object.box);
     const corners = (b: Box3) => {
       const out: Vector3[] = [];
-      for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) out.push(new Vector3(x, y, z));
+      for (const x of [b.min.x, b.max.x])
+        for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) out.push(new Vector3(x, y, z));
       return out;
     };
-    const cardAt = (a: number, b: number) => spot.centre.clone().addScaledVector(spot.right, a * w).addScaledVector(spot.up, b * h).addScaledVector(spot.normal, 0.004);
+    const cardAt = (a: number, b: number) =>
+      spot.centre
+        .clone()
+        .addScaledVector(spot.right, a * w)
+        .addScaledVector(spot.up, b * h)
+        .addScaledVector(spot.normal, 0.004);
     const cardCorners = [cardAt(-0.5, -0.5), cardAt(0.5, -0.5), cardAt(-0.5, 0.5), cardAt(0.5, 0.5)];
     const fitPts = [...corners(aimBox), ...cardCorners];
     const all = new Box3().setFromPoints(fitPts);
@@ -361,23 +429,39 @@ export class TourNote {
       return Math.max(dist, h / (2 * tv * 0.5));
     };
     const make = (dir: Vector3, scale: number): CameraFrame => ({
-      position: target.clone().addScaledVector(dir, fit(dir) * scale).toArray() as [number, number, number],
+      position: target
+        .clone()
+        .addScaledVector(dir, fit(dir) * scale)
+        .toArray() as [number, number, number],
       target: target.toArray() as [number, number, number],
       fov,
     });
     // from where the stop's own frame looks, turned toward the card's face so it reads square-ish
-    const from = hint.from ? new Vector3(...hint.from).normalize() : eye.clone().sub(new Vector3(...authored.target)).normalize();
+    const from = hint.from
+      ? new Vector3(...hint.from).normalize()
+      : eye
+          .clone()
+          .sub(new Vector3(...authored.target))
+          .normalize();
     const dir0 = from.dot(spot.normal) > 0.8 ? from : from.clone().lerp(spot.normal, 0.4).normalize();
     const turns = { yaw: [0, 0.1, -0.1, 0.22, -0.22], pitch: [0, 0.08, -0.08], scale: [1, 1.1, 1.25] };
     const solved = solveFrame(dir0, make, aspect, sight, d.probe, turns);
     const chosen = solved ?? authored;
     const first = solved ? null : frameFault(make(dir0, 1), aspect, sight(make(dir0, 1)), d.probe);
-    this.info = { ...this.info, view: solved ? 'solved' : 'authored', faults: { ...solveLog, ...(first ? { [first]: 0 } : {}) }, cardPx: Math.round(cardHeightPx(chosen, cardCorners, aspect, d.viewport().h)) };
+    this.info = {
+      ...this.info,
+      view: solved ? "solved" : "authored",
+      faults: { ...solveLog, ...(first ? { [first]: 0 } : {}) },
+      cardPx: Math.round(cardHeightPx(chosen, cardCorners, aspect, d.viewport().h)),
+    };
     return chosen;
   }
 
   /** Tooling: the first solid hit along a ray (for authoring the stops' note spots). */
-  ray(from: [number, number, number], dir: [number, number, number]): { point: number[]; normal: number[] | null; name: string } | null {
+  ray(
+    from: [number, number, number],
+    dir: [number, number, number],
+  ): { point: number[]; normal: number[] | null; name: string } | null {
     const rc = new Raycaster(new Vector3(...from), new Vector3(...dir).normalize(), 0, 5);
     const hit = rc.intersectObjects(this.deps.probe.solids, false)[0];
     if (!hit) return null;
@@ -392,18 +476,21 @@ export class TourNote {
     if (len < 0.2) return null;
     look.divideScalar(len);
     const right = new Vector3().crossVectors(look, UP).normalize();
-    const p = eye.clone().addScaledVector(look, Math.min(0.55, len * 0.6)).addScaledVector(right, 0.12);
+    const p = eye
+      .clone()
+      .addScaledVector(look, Math.min(0.55, len * 0.6))
+      .addScaledVector(right, 0.12);
     if (!clearSight(this.deps.probe, eye, p, new Set())) return null;
     const n = eye.clone().sub(p).setY(0).normalize();
     const r = new Vector3().crossVectors(UP, n).normalize();
-    return { centre: p, normal: n, up: UP.clone(), right: r, mount: 'air', side: 1 };
+    return { centre: p, normal: n, up: UP.clone(), right: r, mount: "air", side: 1 };
   }
 
   private canvas(): { canvas: HTMLCanvasElement; g: CanvasRenderingContext2D } {
-    const canvas = document.createElement('canvas');
+    const canvas = document.createElement("canvas");
     canvas.width = TEX_W;
     canvas.height = TEX_H;
-    return { canvas, g: canvas.getContext('2d')! };
+    return { canvas, g: canvas.getContext("2d")! };
   }
 
   /** The camera has arrived: the card comes up. */
@@ -448,9 +535,9 @@ export class TourNote {
   hit(x: number, y: number): NoteHit {
     if (!this.face || !this.regions || this.appear < 0.5) return null;
     const inside = (r: Rect) => this.contains(r, x, y);
-    if (this.regions.back && inside(this.regions.back)) return 'back';
-    if (inside(this.regions.next)) return 'next';
-    if (inside([0, 0, TEX_W, TEX_H])) return 'note';
+    if (this.regions.back && inside(this.regions.back)) return "back";
+    if (inside(this.regions.next)) return "next";
+    if (inside([0, 0, TEX_W, TEX_H])) return "note";
     return null;
   }
 
@@ -465,7 +552,10 @@ export class TourNote {
       [r[2], r[3]],
       [r[0], r[3]],
     ].map(([u, v]) => {
-      this._p.set((u! / TEX_W - 0.5) * this.w, (0.5 - v! / TEX_H) * this.h, 0).applyMatrix4(face.matrixWorld).project(cam);
+      this._p
+        .set((u! / TEX_W - 0.5) * this.w, (0.5 - v! / TEX_H) * this.h, 0)
+        .applyMatrix4(face.matrixWorld)
+        .project(cam);
       return [((this._p.x + 1) / 2) * w, ((1 - this._p.y) / 2) * h] as const;
     });
     // inside the projected quad (convex): same side of every edge

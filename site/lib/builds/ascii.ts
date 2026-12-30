@@ -14,11 +14,15 @@ export class Grid {
   readonly cells: Cell[] = Array.from({ length: COLS * ROWS }, () => ({ ch: " ", tone: "ink" as Tone }));
 
   clear(): void {
-    for (const c of this.cells) { c.ch = " "; c.tone = "ink"; }
+    for (const c of this.cells) {
+      c.ch = " ";
+      c.tone = "ink";
+    }
   }
   /** One character; coordinates are rounded, out of bounds is ignored. */
   put(x: number, y: number, ch: string, tone: Tone = "ink"): void {
-    const cx = Math.round(x), cy = Math.round(y);
+    const cx = Math.round(x),
+      cy = Math.round(y);
     if (cx < 0 || cy < 0 || cx >= COLS || cy >= ROWS) return;
     const c = this.cells[cy * COLS + cx];
     c.ch = ch;

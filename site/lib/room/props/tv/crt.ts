@@ -1,5 +1,5 @@
-import { Vector2, type Material } from 'three';
-import { addShaderPatch } from '../../engine/shaderPatch';
+import { Vector2, type Material } from "three";
+import { addShaderPatch } from "../../engine/shaderPatch";
 
 /**
  * A light CRT look on the TV's screen material: the picture is fitted into the glass without
@@ -73,10 +73,10 @@ export function crtUniforms(fit: [number, number]): CrtUniforms {
 
 export function patchCrt(material: Material, u: CrtUniforms): void {
   addShaderPatch(material, {
-    key: 'crt',
+    key: "crt",
     apply(shader) {
-      if (!shader.fragmentShader.includes('#include <map_fragment>')) {
-        console.warn('[room] tv crt: map_fragment anchor missing');
+      if (!shader.fragmentShader.includes("#include <map_fragment>")) {
+        console.warn("[room] tv crt: map_fragment anchor missing");
         return;
       }
       shader.uniforms.uCrtFit = u.uCrtFit;
@@ -86,10 +86,10 @@ export function patchCrt(material: Material, u: CrtUniforms): void {
       shader.uniforms.uCrtVignette = u.uCrtVignette;
       shader.fragmentShader = shader.fragmentShader
         .replace(
-          '#include <common>',
-          '#include <common>\nuniform vec2 uCrtFit;\nuniform float uCrtBarrel;\nuniform float uCrtScan;\nuniform float uCrtLines;\nuniform float uCrtVignette;',
+          "#include <common>",
+          "#include <common>\nuniform vec2 uCrtFit;\nuniform float uCrtBarrel;\nuniform float uCrtScan;\nuniform float uCrtLines;\nuniform float uCrtVignette;",
         )
-        .replace('#include <map_fragment>', MAP_FRAGMENT);
+        .replace("#include <map_fragment>", MAP_FRAGMENT);
     },
   });
 }

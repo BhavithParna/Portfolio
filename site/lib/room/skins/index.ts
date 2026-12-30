@@ -1,4 +1,4 @@
-import type { SkinDef } from './types';
+import type { SkinDef } from "./types";
 
 /**
  * Skin registry. A tape (music/index.json folder name, matched without case) names a skin id; the
@@ -11,25 +11,28 @@ import type { SkinDef } from './types';
 
 /** Tape name (lower case, trimmed) -> skin id. Tapes not listed have no skin (the normal room). */
 export const TAPE_SKINS: Readonly<Record<string, string>> = {
-  drake: 'drake',
-  yearning: 'yearning',
+  drake: "drake",
+  yearning: "yearning",
 };
 
 type Loader = () => Promise<{ default: SkinDef }>;
 
 const LOADERS: Record<string, Loader> = {
-  drake: () => import('./drake'),
-  yearning: () => import('./yearning'),
+  drake: () => import("./drake"),
+  yearning: () => import("./yearning"),
 };
 
 // the test skin: development builds only (the condition is constant-folded, so production has no chunk)
-if (process.env.NODE_ENV !== 'production') {
-  LOADERS.test = () => import('./test');
-  LOADERS['test-b'] = () => import('./test').then((m) => ({ default: m.testB }));
+if (process.env.NODE_ENV !== "production") {
+  LOADERS.test = () => import("./test");
+  LOADERS["test-b"] = () => import("./test").then((m) => ({ default: m.testB }));
 }
 
 /** Skin id for a tape name, or null. Case and surrounding space are ignored. */
-export function skinForTape(name: string | null | undefined, table: Readonly<Record<string, string>> = TAPE_SKINS): string | null {
+export function skinForTape(
+  name: string | null | undefined,
+  table: Readonly<Record<string, string>> = TAPE_SKINS,
+): string | null {
   if (!name) return null;
   return table[name.trim().toLowerCase()] ?? null;
 }

@@ -1,4 +1,4 @@
-import { Euler, Quaternion, Vector3, type PerspectiveCamera } from 'three';
+import { Euler, Quaternion, Vector3, type PerspectiveCamera } from "three";
 
 /**
  * Camera life (reference review V5): applied on top of whatever placed the camera this frame.
@@ -63,7 +63,7 @@ export class CameraLife {
   private pull = 0;
   private speed = 0;
   private readonly q = new Quaternion();
-  private readonly euler = new Euler(0, 0, 0, 'YXZ');
+  private readonly euler = new Euler(0, 0, 0, "YXZ");
 
   constructor(
     private readonly camera: PerspectiveCamera,
@@ -130,13 +130,19 @@ export class CameraLife {
     this.basePos.copy(cam.position);
     this.baseQuat.copy(cam.quaternion);
     const tau = Math.PI * 2;
-    const yaw = this.breath * LIFE.yaw * (Math.sin(this.t * tau * LIFE.fYaw) * 0.8 + Math.sin(this.t * tau * LIFE.fYaw * 1.73 + 1.1) * 0.2);
-    const pitch = this.breath * LIFE.pitch * (Math.sin(this.t * tau * LIFE.fPitch + 0.6) * 0.85 + Math.sin(this.t * tau * LIFE.fPitch * 0.61) * 0.15);
+    const yaw =
+      this.breath *
+      LIFE.yaw *
+      (Math.sin(this.t * tau * LIFE.fYaw) * 0.8 + Math.sin(this.t * tau * LIFE.fYaw * 1.73 + 1.1) * 0.2);
+    const pitch =
+      this.breath *
+      LIFE.pitch *
+      (Math.sin(this.t * tau * LIFE.fPitch + 0.6) * 0.85 + Math.sin(this.t * tau * LIFE.fPitch * 0.61) * 0.15);
     // footfall at whole phases: the head is lowest there; sway rolls once per two steps
     const ph = this.phase * tau;
     const dip = -this.bobAmt * LIFE.bob * 0.5 * (1 + Math.cos(ph));
     const roll = this.bobAmt * LIFE.roll * Math.sin(ph * 0.5);
-    this.q.setFromEuler(this.euler.set(pitch, yaw, roll, 'YXZ'));
+    this.q.setFromEuler(this.euler.set(pitch, yaw, roll, "YXZ"));
     cam.quaternion.multiply(this.q);
     cam.position.y += dip;
     cam.updateMatrixWorld();

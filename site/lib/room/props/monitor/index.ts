@@ -1,16 +1,16 @@
-import { CREAM, MONO, gauss, mulberry32 } from '../_shared/palette';
-import { defineScreenProp } from '../_shared/screen';
+import { CREAM, MONO, gauss, mulberry32 } from "../_shared/palette";
+import { defineScreenProp } from "../_shared/screen";
 
-const LABELS = ['Fp1', 'Fp2', 'C3', 'C4', 'P3', 'P4', 'O1', 'O2'];
+const LABELS = ["Fp1", "Fp2", "C3", "C4", "P3", "P4", "O1", "O2"];
 /** Alpha strength per channel: strongest over the back of the head. */
 const ALPHA_GAIN = [0.25, 0.25, 0.5, 0.5, 0.9, 0.9, 1.15, 1.15];
 const SAMPLE_RATE = 64; // simulated samples per simulated second
 const WINDOW = 384; // samples on screen (6 simulated seconds)
 const TIME_SCALE = 0.4; // simulated seconds per real second: the sweep is slow
 
-const BG = '#06151a';
-const TEAL = '#5fb8a8';
-const GRID = 'rgba(95,184,168,0.10)';
+const BG = "#06151a";
+const TEAL = "#5fb8a8";
+const GRID = "rgba(95,184,168,0.10)";
 
 interface Channel {
   slow: number;
@@ -67,8 +67,8 @@ function advance(s: State, count: number): void {
 }
 
 export default defineScreenProp<State>({
-  prop: 'monitor',
-  screen: 'monitor',
+  prop: "monitor",
+  screen: "monitor",
   width: 1280,
   height: 720,
   fps: 10,
@@ -108,17 +108,17 @@ export default defineScreenProp<State>({
     const dx = (right - left) / (WINDOW - 1);
 
     // status line
-    g.fillStyle = 'rgba(244,236,216,0.55)';
+    g.fillStyle = "rgba(244,236,216,0.55)";
     g.font = `400 15px ${MONO}`;
-    g.textBaseline = 'middle';
-    g.textAlign = 'left';
-    g.fillText('EEG   8 ch   10-20 montage   250 Hz', 28, 22);
-    g.textAlign = 'right';
+    g.textBaseline = "middle";
+    g.textAlign = "left";
+    g.fillText("EEG   8 ch   10-20 montage   250 Hz", 28, 22);
+    g.textAlign = "right";
     const secs = Math.floor(t);
-    const mm = String(Math.floor(secs / 60) % 60).padStart(2, '0');
-    const ss = String(secs % 60).padStart(2, '0');
+    const mm = String(Math.floor(secs / 60) % 60).padStart(2, "0");
+    const ss = String(secs % 60).padStart(2, "0");
     g.fillText(`00:${mm}:${ss}`, w - 28, 22);
-    g.fillStyle = 'rgba(95,184,168,0.3)';
+    g.fillStyle = "rgba(95,184,168,0.3)";
     g.fillRect(28, 38, w - 56, 1);
 
     // vertical time grid, drifting with the trace
@@ -129,11 +129,11 @@ export default defineScreenProp<State>({
 
     for (let ch = 0; ch < LABELS.length; ch++) {
       const mid = top + bandH * (ch + 0.5);
-      g.fillStyle = 'rgba(95,184,168,0.07)';
+      g.fillStyle = "rgba(95,184,168,0.07)";
       g.fillRect(left, Math.round(mid), right - left, 1);
-      g.fillStyle = 'rgba(244,236,216,0.62)';
+      g.fillStyle = "rgba(244,236,216,0.62)";
       g.font = `400 14px ${MONO}`;
-      g.textAlign = 'left';
+      g.textAlign = "left";
       g.fillText(LABELS[ch]!, 28, mid);
 
       const samples = s.channels[ch]!.samples;
@@ -147,14 +147,14 @@ export default defineScreenProp<State>({
         else g.lineTo(x, y);
       }
       g.lineWidth = 1.4;
-      g.lineJoin = 'round';
+      g.lineJoin = "round";
       g.strokeStyle = ch % 2 === 0 ? CREAM : TEAL;
       g.globalAlpha = 0.85;
       g.stroke();
       g.globalAlpha = 1;
     }
     // leading edge
-    g.fillStyle = 'rgba(244,236,216,0.18)';
+    g.fillStyle = "rgba(244,236,216,0.18)";
     g.fillRect(right, top, 1, bottom - top);
   },
 });

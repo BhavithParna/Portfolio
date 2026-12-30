@@ -22,10 +22,10 @@
  * The ladder position and the ceiling are module state: they survive tier switches and remounts.
  */
 
-export type QualityTier = 'full' | 'auto' | 'smooth';
+export type QualityTier = "full" | "auto" | "smooth";
 
-export const QUALITY_KEY = 'bp.quality';
-export const QUALITY_TIERS: readonly QualityTier[] = ['full', 'auto', 'smooth'];
+export const QUALITY_KEY = "bp.quality";
+export const QUALITY_TIERS: readonly QualityTier[] = ["full", "auto", "smooth"];
 
 const MAX_PIXELS = 4.2e6;
 export const AUTO_STEPS = [1.5, 1.25, 1, 0.85, 0.75] as const;
@@ -64,11 +64,11 @@ export interface QualitySettings {
 export function readStoredTier(): QualityTier {
   try {
     const v = window.localStorage.getItem(QUALITY_KEY);
-    if (v === 'full' || v === 'auto' || v === 'smooth') return v;
+    if (v === "full" || v === "auto" || v === "smooth") return v;
   } catch {
     /* storage blocked */
   }
-  return 'auto';
+  return "auto";
 }
 
 export function storeTier(tier: QualityTier): void {
@@ -81,7 +81,7 @@ export function storeTier(tier: QualityTier): void {
 
 /** min(devicePixelRatio, cap, sqrt(4.2e6 / (w*h))) */
 export function cappedPixelRatio(width: number, height: number, cap: number): number {
-  const dpr = (typeof window !== 'undefined' && window.devicePixelRatio) || 1;
+  const dpr = (typeof window !== "undefined" && window.devicePixelRatio) || 1;
   const area = Math.max(1, width * height);
   return Math.min(dpr, cap, Math.sqrt(MAX_PIXELS / area));
 }
@@ -137,13 +137,13 @@ export class QualityGovernor {
 
   settings(): QualitySettings {
     switch (this.tierValue) {
-      case 'full':
-        return { tier: 'full', cap: 2, samples: 4 };
-      case 'smooth':
-        return { tier: 'smooth', cap: 1, samples: 0 };
-      case 'auto': {
+      case "full":
+        return { tier: "full", cap: 2, samples: 4 };
+      case "smooth":
+        return { tier: "smooth", cap: 1, samples: 0 };
+      case "auto": {
         const cap = AUTO_STEPS[sessionAutoStep] ?? AUTO_STEPS[AUTO_STEPS.length - 1];
-        return { tier: 'auto', cap, samples: autoSamples(cap) };
+        return { tier: "auto", cap, samples: autoSamples(cap) };
       }
     }
   }
@@ -182,7 +182,7 @@ export class QualityGovernor {
 
   /** Feed one frame interval with real (unclamped) seconds. Only Auto acts on it. */
   sample(frameMs: number, nowSeconds: number): void {
-    if (this.tierValue !== 'auto' || this.frozen) return;
+    if (this.tierValue !== "auto" || this.frozen) return;
     if (nowSeconds < this.holdUntil) return;
     // Multi-second gaps are pauses (debugger, suspended tab), not a trend; the
     // window median already ignores ordinary one-off spikes.

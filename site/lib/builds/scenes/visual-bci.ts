@@ -8,9 +8,16 @@ const SLOW = 0.05;
 const SHADE = "░▒▓";
 const DWELL = 7;
 
-const PATCH_X = [8, 24, 40], PATCH_W = 8, PATCH_Y = 3, PATCH_H = 3;
-const SX = 6, SW = 44, SBASE = 18, SH = 9;
-const F0 = 3, F1 = 39;
+const PATCH_X = [8, 24, 40],
+  PATCH_W = 8,
+  PATCH_Y = 3,
+  PATCH_H = 3;
+const SX = 6,
+  SW = 44,
+  SBASE = 18,
+  SH = 9;
+const F0 = 3,
+  F1 = 39;
 const BARS = " ▁▂▃▄▅▆▇█";
 
 const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
@@ -26,10 +33,16 @@ function create(): SceneInstance {
 
   const step = (dt: number) => {
     dwell += dt;
-    if (dwell > DWELL) { dwell = 0; watch = (watch + 1) % 3; }
+    if (dwell > DWELL) {
+      dwell = 0;
+      watch = (watch + 1) % 3;
+    }
     for (let k = 0; k < 3; k++) flow[k] += ((k === watch ? 1 : 0) - flow[k]) * Math.min(1, dt * 2.2);
   };
-  const choose = (k: number) => { watch = k; dwell = 0; };
+  const choose = (k: number) => {
+    watch = k;
+    dwell = 0;
+  };
   const patchAt = (x: number) => (x < 20 ? 0 : x < 36 ? 1 : 2);
 
   return {
@@ -43,14 +56,18 @@ function create(): SceneInstance {
       if (p && p.y < 8) choose(patchAt(p.x));
 
       for (let k = 0; k < 3; k++) {
-        const x = PATCH_X[k], on = k === watch;
+        const x = PATCH_X[k],
+          on = k === watch;
         const s = SHADE[clamp(Math.floor((0.5 - 0.5 * Math.cos(t * FREQ[k] * SLOW * 6.2832)) * 3), 0, 2)];
         const tone: Tone = on ? "accent" : "dim";
         for (let r = 0; r < PATCH_H; r++) g.text(x, PATCH_Y + r, s.repeat(PATCH_W), tone);
         if (on) {
-          const l = x - 2, e = x + PATCH_W + 1;
-          g.text(l, PATCH_Y - 1, "┌─"); g.text(e - 1, PATCH_Y - 1, "─┐");
-          g.text(l, PATCH_Y + PATCH_H, "└─"); g.text(e - 1, PATCH_Y + PATCH_H, "─┘");
+          const l = x - 2,
+            e = x + PATCH_W + 1;
+          g.text(l, PATCH_Y - 1, "┌─");
+          g.text(e - 1, PATCH_Y - 1, "─┐");
+          g.text(l, PATCH_Y + PATCH_H, "└─");
+          g.text(e - 1, PATCH_Y + PATCH_H, "─┘");
         }
       }
 
@@ -58,9 +75,10 @@ function create(): SceneInstance {
       for (let i = 0; i < SW; i++) {
         const f = F0 + (i / (SW - 1)) * (F1 - F0);
         let peak = 0;
-        for (let k = 0; k < 3; k++) for (let h = 0; h < 3; h++) {
-          peak += flow[k] * PEAK[h] * bump(i, freqX(FREQ[k] * (h + 1)), 0.6);
-        }
+        for (let k = 0; k < 3; k++)
+          for (let h = 0; h < 3; h++) {
+            peak += flow[k] * PEAK[h] * bump(i, freqX(FREQ[k] * (h + 1)), 0.6);
+          }
         const v = clamp(0.05 + 0.45 / f + 0.02 * Math.sin(i * 2.3) + peak, 0, 1) * SH * 8;
         for (let r = 0; r < SH; r++) {
           const e = clamp(Math.round(v - r * 8), 0, 8);

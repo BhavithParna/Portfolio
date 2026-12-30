@@ -1,11 +1,11 @@
-import type { MusicControl } from '../sound/music';
+import type { MusicControl } from "../sound/music";
 
 /**
  * The TV tape's sound (engine/scare.ts). Almost none: the brief is silence and the room's own song
  * going wrong. What there is:
  *   - the song, through the music control (muffled, slowed, ducked, stopped, then reset);
  *   - the set's power: a soft click and a faint line whine on, a click off (synthesized);
- *   - one creak from behind the door (public/room/horror/sfx/creak-room.m4a, CC0, plan/LICENSES.md).
+ *   - one creak from behind the door (public/room/horror/sfx/creak-room.m4a, CC0, docs/LICENSES.md).
  * Everything goes through the room's horror bus (engine/audio.ts horror()), so the sound switch
  * governs it; with sound off, or no song file, the tape plays silent and still works.
  */
@@ -47,7 +47,7 @@ export class TapeSound {
   }
 
   private get ready(): boolean {
-    return !!this.bus && this.bus.ctx.state === 'running' && !this.aborted;
+    return !!this.bus && this.bus.ctx.state === "running" && !this.aborted;
   }
 
   /** The song (null with sound off: every call is then skipped). */
@@ -77,7 +77,7 @@ export class TapeSound {
     const src = c.createBufferSource();
     src.buffer = buf;
     const bp = c.createBiquadFilter();
-    bp.type = 'bandpass';
+    bp.type = "bandpass";
     bp.frequency.value = on ? 1800 : 1200;
     bp.Q.value = 0.8;
     const g = c.createGain();
@@ -110,7 +110,7 @@ export class TapeSound {
     const src = c.createBufferSource();
     src.buffer = this.creak;
     const lp = c.createBiquadFilter();
-    lp.type = 'lowpass';
+    lp.type = "lowpass";
     lp.frequency.value = 1800;
     const g = c.createGain();
     g.gain.value = gain;

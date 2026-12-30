@@ -1,10 +1,10 @@
-import type { LightState } from './lightmap';
-import type { QualityTier } from './quality';
-import type { StepEvent } from '../sound/steps';
+import type { LightState } from "./lightmap";
+import type { QualityTier } from "./quality";
+import type { StepEvent } from "../sound/steps";
 
 export type PropId = string;
 
-export type LoadStage = 'manifest' | 'glb' | 'lightmaps' | 'compile' | 'first-frame';
+export type LoadStage = "manifest" | "glb" | "lightmaps" | "compile" | "first-frame";
 
 export interface LoadProgress {
   stage: LoadStage;
@@ -12,7 +12,7 @@ export interface LoadProgress {
   loaded: number;
   /** Bytes (or items) expected in this stage; null when unknown. */
   total: number | null;
-  unit: 'bytes' | 'items';
+  unit: "bytes" | "items";
   done: boolean;
   /** 0..1 across the whole load. */
   overall: number;
@@ -25,7 +25,7 @@ export interface LoadProgress {
  * plays it in step). Sent on `outside` beside the window flight's phases: tell them apart by `kind`.
  */
 export interface OutsideCityEvent {
-  kind: 'car' | 'siren' | 'train' | 'plane' | 'gust' | 'rain' | 'dog' | 'horn';
+  kind: "car" | "siren" | "train" | "plane" | "gust" | "rain" | "dog" | "horn";
   /** Across the window, -1 (left) .. 1 (right). */
   pan: number;
   /** 0 near .. 1 far. */
@@ -36,7 +36,7 @@ export interface OutsideCityEvent {
 
 export interface RoomEventMap {
   progress: LoadProgress;
-  ready: { source: 'glb' | 'placeholder'; at: number };
+  ready: { source: "glb" | "placeholder"; at: number };
   error: { message: string; error?: unknown };
   /** Pointer or keyboard hover over a pickable prop; null when nothing is hovered. */
   hover: PropId | null;
@@ -63,10 +63,10 @@ export interface RoomEventMap {
    * A camera move began or ended. `seconds` is its length (0.7 to 1.4; 0 for a reduced-motion
    * cut); `arrived` is false on 'end' when another move replaced it mid-way.
    */
-  flight: { phase: 'start' | 'end'; frameId: string; seconds: number; arrived: boolean };
+  flight: { phase: "start" | "end"; frameId: string; seconds: number; arrived: boolean };
   /** The visitor started dragging the view round. */
   drag: undefined;
-  lightstate: { state: LightState; phase: 'start' | 'end' };
+  lightstate: { state: LightState; phase: "start" | "end" };
   quality: { tier: QualityTier; cap: number; pixelRatio: number; samples: number };
   /** A prop asks for a sound (ctx.audio.play). Heard only once the visitor has entered and sound is on. */
   cue: { name: string; propId: PropId | null; volume?: number; delay?: number };
@@ -76,7 +76,7 @@ export interface RoomEventMap {
    * ui/outside.ts opens the portfolio); 'return' the sky should fade out while the camera comes
    * back; 'inside' the room has the camera again.
    */
-  outside: { phase: 'start' | 'cover' | 'arrived' | 'return' | 'inside'; seconds: number } | OutsideCityEvent;
+  outside: { phase: "start" | "cover" | "arrived" | "return" | "inside"; seconds: number } | OutsideCityEvent;
   /**
    * A foot landed while the visitor walks (core.ts feeds sound/steps.ts). Sound plays the footstep;
    * the camera may bob in time with it.

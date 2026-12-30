@@ -33,5 +33,6 @@ const collision = path.join(to, "gl/collision.json");
 if (!existsSync(collision)) cpSync(path.resolve(here, "../lib/room/collision.fallback.json"), collision);
 // the tapes by the cassette deck: one per folder in music/ (scripts/music-index.mjs)
 const tapes = writeIndex(path.join(to, "music"));
-if (tapes.skipped.length) console.warn(`[sync:room] only ${MAX_TAPES} tapes fit by the deck; left out: ${tapes.skipped.join(", ")}`);
+if (tapes.skipped.length)
+  console.warn(`[sync:room] only ${MAX_TAPES} tapes fit by the deck; left out: ${tapes.skipped.join(", ")}`);
 console.log(`[sync:room] ${from} -> ${to} (${tapes.tapes.length} tape${tapes.tapes.length === 1 ? "" : "s"})`);

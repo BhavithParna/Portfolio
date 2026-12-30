@@ -1,4 +1,4 @@
-import { MathUtils, Vector3, type Box3 } from 'three';
+import { MathUtils, Vector3, type Box3 } from "three";
 /**
  * Camera frames (asset contract: gl/cameras.json) and the helpers around them. The camera itself
  * is driven by WalkRig (walk.ts): free look, walking, and flights between poses.
@@ -28,21 +28,20 @@ export interface CamerasFile {
   frames: Record<string, CameraFrame>;
 }
 
-export const HOME_FRAME = 'home';
-
+export const HOME_FRAME = "home";
 
 type Json = Record<string, unknown>;
-const isObj = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v);
-const isVec3 = (v: unknown): v is Vec3 => Array.isArray(v) && v.length === 3 && v.every((n) => typeof n === 'number');
+const isObj = (v: unknown): v is Json => typeof v === "object" && v !== null && !Array.isArray(v);
+const isVec3 = (v: unknown): v is Vec3 => Array.isArray(v) && v.length === 3 && v.every((n) => typeof n === "number");
 const isPair = (v: unknown): v is [number, number] =>
-  Array.isArray(v) && v.length === 2 && v.every((n) => typeof n === 'number');
+  Array.isArray(v) && v.length === 2 && v.every((n) => typeof n === "number");
 
 function normalizeFrame(raw: unknown): CameraFrame | null {
   if (!isObj(raw) || !isVec3(raw.position) || !isVec3(raw.target)) return null;
   const frame: CameraFrame = {
     position: raw.position,
     target: raw.target,
-    fov: typeof raw.fov === 'number' ? raw.fov : 45,
+    fov: typeof raw.fov === "number" ? raw.fov : 45,
   };
   if (isObj(raw.limits)) {
     const l = raw.limits;
@@ -154,4 +153,3 @@ export function defaultHomeFor(box: Box3): CameraFrame {
     fov: 50,
   };
 }
-

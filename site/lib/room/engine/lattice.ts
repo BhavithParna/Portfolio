@@ -17,8 +17,8 @@ import {
   type PerspectiveCamera,
   type Scene,
   type WebGLRenderer,
-} from 'three';
-import { addShaderPatch, injectAfter, injectBefore } from './shaderPatch';
+} from "three";
+import { addShaderPatch, injectAfter, injectBefore } from "./shaderPatch";
 
 /**
  * The lattice: an endless, ordered structure of striped shafts and corridors around and above the
@@ -81,7 +81,7 @@ export const LATTICE = {
    */
   rise: { start: 0.2, length: 6 },
   /** The dusk (sRGB, at the lamp on; dimmer with it off): the dark the walls and the lattice share. */
-  dusk: '#1c130d',
+  dusk: "#1c130d",
   /** How strongly the stripes read, 0 (each face one even tone) .. 1 (the full barcode). */
   stripeContrast: 0.3,
   /** The bay: the room's footprint plus this margin (m) on every side, and the storey height (m). */
@@ -100,7 +100,7 @@ export const LATTICE = {
    */
   stripes: 11,
   /** Band colours (sRGB) and their shares: cream, khaki, grey-green, charcoal, walnut, cool white. */
-  palette: ['#e4dcc4', '#aea886', '#7c826c', '#25261f', '#76573a', '#d2deef'],
+  palette: ["#e4dcc4", "#aea886", "#7c826c", "#25261f", "#76573a", "#d2deef"],
   paletteShare: [0.22, 0.24, 0.22, 0.18, 0.09, 0.05],
   /** How much the light pools (0 even .. 1 a few bright pockets in a lot of dark). */
   contrast: 0.5,
@@ -581,7 +581,12 @@ export interface Aabb {
   max: [number, number, number];
 }
 const hits = (a: Aabb, b: Aabb) =>
-  a.min[0] < b.max[0] && a.max[0] > b.min[0] && a.min[1] < b.max[1] && a.max[1] > b.min[1] && a.min[2] < b.max[2] && a.max[2] > b.min[2];
+  a.min[0] < b.max[0] &&
+  a.max[0] > b.min[0] &&
+  a.min[1] < b.max[1] &&
+  a.max[1] > b.min[1] &&
+  a.min[2] < b.max[2] &&
+  a.max[2] > b.min[2];
 
 /** Where nothing may stand: the room (and a hair round it), and the way out through the window. */
 export function keepOut(s: RoomShell): Aabb[] {
@@ -620,11 +625,22 @@ interface Inst {
 }
 
 function pack(list: Inst[], centre: Vec3): InstanceData {
-  const d = (b: Inst) => Math.hypot((b.min[0] + b.max[0]) / 2 - centre[0], (b.min[1] + b.max[1]) / 2 - centre[1], (b.min[2] + b.max[2]) / 2 - centre[2]);
+  const d = (b: Inst) =>
+    Math.hypot(
+      (b.min[0] + b.max[0]) / 2 - centre[0],
+      (b.min[1] + b.max[1]) / 2 - centre[1],
+      (b.min[2] + b.max[2]) / 2 - centre[2],
+    );
   // near first: the depth test rejects what the near ones hide
   const sorted = list.map((b) => ({ b, d: d(b) })).sort((p, q) => p.d - q.d);
   const n = sorted.length;
-  const out: InstanceData = { center: new Float32Array(n * 3), size: new Float32Array(n * 3), axes: new Float32Array(n * 4), look: new Float32Array(n * 4), count: n };
+  const out: InstanceData = {
+    center: new Float32Array(n * 3),
+    size: new Float32Array(n * 3),
+    axes: new Float32Array(n * 4),
+    look: new Float32Array(n * 4),
+    count: n,
+  };
   sorted.forEach(({ b }, i) => {
     for (let k = 0; k < 3; k++) {
       out.center[i * 3 + k] = (b.min[k] + b.max[k]) / 2;
@@ -649,12 +665,19 @@ export function sweptBox(center: ArrayLike<number>, size: ArrayLike<number>, axe
   return box;
 }
 
-type BuildConfig = Pick<LatticeConfig, 'seed' | 'cell' | 'reach' | 'density' | 'shafts' | 'ribs' | 'shelves' | 'litBays' | 'moving' | 'haze' | 'ghosts'>;
+type BuildConfig = Pick<
+  LatticeConfig,
+  "seed" | "cell" | "reach" | "density" | "shafts" | "ribs" | "shelves" | "litBays" | "moving" | "haze" | "ghosts"
+>;
 
 export function buildLattice(shell: RoomShell, cfg: BuildConfig): LatticeData {
   const r = rng(cfg.seed * 7919 + 17);
   const m = Math.max(0.3, cfg.cell.margin);
-  const pitch: Vec3 = [shell.x1 - shell.x0 + 2 * m, Math.max(cfg.cell.height, shell.top - shell.y0 + 0.1), shell.z1 - shell.z0 + 2 * m];
+  const pitch: Vec3 = [
+    shell.x1 - shell.x0 + 2 * m,
+    Math.max(cfg.cell.height, shell.top - shell.y0 + 0.1),
+    shell.z1 - shell.z0 + 2 * m,
+  ];
   const origin: Vec3 = [shell.x0 - m, shell.top - pitch[1], shell.z0 - m];
   const k = Math.max(0.3, cfg.density);
   const RX = Math.max(3, Math.round(cfg.reach.side * k));
@@ -664,7 +687,8 @@ export function buildLattice(shell: RoomShell, cfg: BuildConfig): LatticeData {
   const hi: Vec3 = [RX, RU, RX];
   const n: Vec3 = [hi[0] - lo[0] + 1, hi[1] - lo[1] + 1, hi[2] - lo[2] + 1];
   const grid = new Uint8Array(n[0] * n[1] * n[2]);
-  const inGrid = (c: Vec3) => c[0] >= lo[0] && c[0] <= hi[0] && c[1] >= lo[1] && c[1] <= hi[1] && c[2] >= lo[2] && c[2] <= hi[2];
+  const inGrid = (c: Vec3) =>
+    c[0] >= lo[0] && c[0] <= hi[0] && c[1] >= lo[1] && c[1] <= hi[1] && c[2] >= lo[2] && c[2] <= hi[2];
   const at = (c: Vec3) => ((c[0] - lo[0]) * n[1] + (c[1] - lo[1])) * n[2] + (c[2] - lo[2]);
   const isVoid = (c: Vec3) => inGrid(c) && grid[at(c)]! > 0;
   const carve = (c: Vec3) => {
@@ -707,7 +731,8 @@ export function buildLattice(shell: RoomShell, cfg: BuildConfig): LatticeData {
   for (let i = 0; i < halls; i++) {
     const c: Vec3 = [lo[0] + Math.floor(r() * n[0]), lo[1] + Math.floor(r() * n[1]), lo[2] + Math.floor(r() * n[2])];
     const s: Vec3 = [2 + Math.floor(r() * 2), 1 + Math.floor(r() * 3), 2 + Math.floor(r() * 2)];
-    for (let a = 0; a < s[0]; a++) for (let b = 0; b < s[1]; b++) for (let d = 0; d < s[2]; d++) carve([c[0] + a, c[1] + b, c[2] + d]);
+    for (let a = 0; a < s[0]; a++)
+      for (let b = 0; b < s[1]; b++) for (let d = 0; d < s[2]; d++) carve([c[0] + a, c[1] + b, c[2] + d]);
   }
 
   const forbidden = keepOut(shell);
@@ -781,7 +806,8 @@ export function buildLattice(shell: RoomShell, cfg: BuildConfig): LatticeData {
             let t0 = cellMin(c, T);
             for (let s = 0; s < strips; s++) {
               const t1 = s === strips - 1 ? cellMin(c, T) + pitch[T] : t0 + (pitch[T] * weights[s]!) / wsum;
-              const depth = strips === 1 ? [0, 0.08, 0.18][Math.floor(r() * 3)]! : [0, 0.12, 0.26, 0.42][Math.floor(r() * 4)]!;
+              const depth =
+                strips === 1 ? [0, 0.08, 0.18][Math.floor(r() * 3)]! : [0, 0.12, 0.26, 0.42][Math.floor(r() * 4)]!;
               const amp = moving && strips > 1 ? (s % 2 ? 1 : -1) * (0.25 + 0.35 * r()) : 0;
               const min: Vec3 = [0, 0, 0];
               const max: Vec3 = [0, 0, 0];
@@ -809,7 +835,12 @@ export function buildLattice(shell: RoomShell, cfg: BuildConfig): LatticeData {
                 max[ax] = plane;
               }
               const shaftPhase = shaft < 3 ? ihash(cfg.seed, shaft, ...c.filter((_, z) => z !== shaft)) : 0;
-              place({ min, max, axes: [S, shaft, amp, bayPhase], look: [r(), tone, 0.8 + 0.45 * r(), shaftPhase] }, ax, side, depth);
+              place(
+                { min, max, axes: [S, shaft, amp, bayPhase], look: [r(), tone, 0.8 + 0.45 * r(), shaftPhase] },
+                ax,
+                side,
+                depth,
+              );
               t0 = t1;
             }
           }
@@ -844,7 +875,12 @@ export function buildLattice(shell: RoomShell, cfg: BuildConfig): LatticeData {
                 max[b] = wall;
               }
               const before = slabs.length;
-              place({ min, max, axes: [o, ax, 0, bayPhase], look: [seed, tone * 1.05, 1.1, shaftPhase] }, b, side, depth);
+              place(
+                { min, max, axes: [o, ax, 0, bayPhase], look: [seed, tone * 1.05, 1.1, shaftPhase] },
+                b,
+                side,
+                depth,
+              );
               const placed = slabs[before];
               // a ghost of the rib, offset along the shaft: the doubled edges where layers overlap
               if (placed && r() < cfg.ghosts && Math.hypot(wall - centre[b], boundary - centre[ax]) < 32) {
@@ -859,7 +895,13 @@ export function buildLattice(shell: RoomShell, cfg: BuildConfig): LatticeData {
                 const gbox: Aabb = { min: [...gm], max: [...gM] };
                 gbox.min[o] -= 0.35;
                 gbox.max[o] += 0.35;
-                if (!forbidden.some((f) => hits(gbox, f))) glow.push({ min: gm, max: gM, axes: [ax, o, 0.15 + 0.2 * r(), r()], look: [r(), 0.16 + 0.14 * r(), 0, r()] });
+                if (!forbidden.some((f) => hits(gbox, f)))
+                  glow.push({
+                    min: gm,
+                    max: gM,
+                    axes: [ax, o, 0.15 + 0.2 * r(), r()],
+                    look: [r(), 0.16 + 0.14 * r(), 0, r()],
+                  });
               }
               // a few lit edges along the ribs near the room
               if (placed && r() < 0.06 && Math.hypot(wall - centre[b], boundary - centre[ax]) < 26) {
@@ -878,7 +920,12 @@ export function buildLattice(shell: RoomShell, cfg: BuildConfig): LatticeData {
         const shaftAx = runs.indexOf(Math.max(...runs));
         const central = i === 0 && l === 0;
         // the room's own shaft steps more often: the view straight up is never a bare tube
-        if (j >= 1 && (!central || j >= 2) && runs[shaftAx]! >= 2 && r() < (central ? Math.max(cfg.shelves, 0.7) : cfg.shelves)) {
+        if (
+          j >= 1 &&
+          (!central || j >= 2) &&
+          runs[shaftAx]! >= 2 &&
+          r() < (central ? Math.max(cfg.shelves, 0.7) : cfg.shelves)
+        ) {
           const q = shaftAx;
           const walls2 = [0, 1, 2].filter((z) => z !== q);
           const b = walls2[Math.floor(r() * 2)]!;
@@ -916,7 +963,22 @@ export function buildLattice(shell: RoomShell, cfg: BuildConfig): LatticeData {
                 max[b] = wall;
               }
               const amp = moving && S === o ? (k2 % 2 ? 1 : -1) * (0.3 + 0.3 * r()) : 0;
-              place({ min, max, axes: [S, q, amp, bayPhase], look: [shelfSeed + k2 * 0.137, tone, 0.9 + 0.3 * r(), ihash(cfg.seed, q, ...c.filter((_, z) => z !== q))] }, b, side, depth);
+              place(
+                {
+                  min,
+                  max,
+                  axes: [S, q, amp, bayPhase],
+                  look: [
+                    shelfSeed + k2 * 0.137,
+                    tone,
+                    0.9 + 0.3 * r(),
+                    ihash(cfg.seed, q, ...c.filter((_, z) => z !== q)),
+                  ],
+                },
+                b,
+                side,
+                depth,
+              );
               at += h + 0.25 + 0.5 * r();
             }
           }
@@ -941,7 +1003,8 @@ export function buildLattice(shell: RoomShell, cfg: BuildConfig): LatticeData {
           const box: Aabb = { min: [...min], max: [...max] };
           box.min[q] -= 1.2;
           box.max[q] += 1.2;
-          if (!forbidden.some((f) => hits(box, f))) glow.push({ min, max, axes: [nAx, q, 0.6 + 0.6 * r(), r()], look: [r(), 0.08 + 0.08 * r(), 0, r()] });
+          if (!forbidden.some((f) => hits(box, f)))
+            glow.push({ min, max, axes: [nAx, q, 0.6 + 0.6 * r(), r()], look: [r(), 0.08 + 0.08 * r(), 0, r()] });
         }
       }
   return { slabs: pack(slabs, centre), glow: pack(glow, centre), pitch, origin, cells, voids };
@@ -951,9 +1014,9 @@ export function buildLattice(shell: RoomShell, cfg: BuildConfig): LatticeData {
 // The shell: ceiling away, walls dissolving
 
 /** Names in the asset contract (room-src): the ceiling, its lamp, the merged wall mesh. */
-const CEILING_NODES = new Set(['ceiling', 'near_lamp']);
-const WALLS_NODE = 'walls';
-const SHELL_TAG = 'roomShell';
+const CEILING_NODES = new Set(["ceiling", "near_lamp"]);
+const WALLS_NODE = "walls";
+const SHELL_TAG = "roomShell";
 
 export interface ShellInfo {
   /** The wall mesh's world box (null: the model has no `walls` node). */
@@ -975,7 +1038,7 @@ export function openShell(root: Object3D, cfg: { ceilingOpen: boolean } = LATTIC
     const mesh = o as Mesh;
     if (o.name === WALLS_NODE && mesh.isMesh && !Array.isArray(mesh.material)) {
       const own = (mesh.material as Material).clone();
-      own.userData[SHELL_TAG] = 'walls';
+      own.userData[SHELL_TAG] = "walls";
       mesh.material = own;
       walls = new Box3().setFromObject(mesh);
     }
@@ -989,7 +1052,7 @@ export function openShell(root: Object3D, cfg: { ceilingOpen: boolean } = LATTIC
       for (const mat of Array.isArray(m.material) ? m.material : [m.material]) mat.dispose();
     });
   }
-  return { walls, removedCeiling: drop.some((o) => o.name === 'ceiling') };
+  return { walls, removedCeiling: drop.some((o) => o.name === "ceiling") };
 }
 
 export function shellFrom(info: ShellInfo): RoomShell {
@@ -999,7 +1062,7 @@ export function shellFrom(info: ShellInfo): RoomShell {
   return { x0: b.min.x, x1: b.max.x, z0: b.min.z, z1: b.max.z, y0: Math.max(b.min.y, 0), top: b.max.y };
 }
 
-const DISSOLVE_VS = 'varying vec3 vDisW;\nvarying vec3 vDisN;\n';
+const DISSOLVE_VS = "varying vec3 vDisW;\nvarying vec3 vDisN;\n";
 const DISSOLVE_FS_PARS = /* glsl */ `
 varying vec3 vDisW;
 varying vec3 vDisN;
@@ -1033,20 +1096,31 @@ export function dissolveWalls(root: Object3D, shell: RoomShell, uniforms: Dissol
   root.traverse((o) => {
     const mesh = o as Mesh;
     if (!mesh.isMesh) return;
-    for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) if (m.userData?.[SHELL_TAG] === 'walls') found.add(m);
+    for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material])
+      if (m.userData?.[SHELL_TAG] === "walls") found.add(m);
   });
   uniforms.uDisBox.value.set(shell.x0, shell.x1, shell.z0, shell.z1);
   for (const m of found) {
     addShaderPatch(m, {
-      key: 'dissolve',
+      key: "dissolve",
       apply(shader) {
         Object.assign(shader.uniforms, uniforms);
-        let vs = injectAfter(shader.vertexShader, '#include <common>', DISSOLVE_VS, 'dissolve');
-        vs = injectAfter(vs, '#include <project_vertex>', 'vDisW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;\nvDisN = normalize( mat3( modelMatrix ) * objectNormal );', 'dissolve');
+        let vs = injectAfter(shader.vertexShader, "#include <common>", DISSOLVE_VS, "dissolve");
+        vs = injectAfter(
+          vs,
+          "#include <project_vertex>",
+          "vDisW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;\nvDisN = normalize( mat3( modelMatrix ) * objectNormal );",
+          "dissolve",
+        );
         shader.vertexShader = vs;
-        let fs = injectAfter(shader.fragmentShader, '#include <common>', DISSOLVE_FS_PARS, 'dissolve');
-        fs = injectAfter(fs, '#include <clipping_planes_fragment>', DISSOLVE_FS_MAIN, 'dissolve');
-        fs = injectBefore(fs, '#include <opaque_fragment>', 'outgoingLight = mix( outgoingLight, uDisDusk, disK );', 'dissolve');
+        let fs = injectAfter(shader.fragmentShader, "#include <common>", DISSOLVE_FS_PARS, "dissolve");
+        fs = injectAfter(fs, "#include <clipping_planes_fragment>", DISSOLVE_FS_MAIN, "dissolve");
+        fs = injectBefore(
+          fs,
+          "#include <opaque_fragment>",
+          "outgoingLight = mix( outgoingLight, uDisDusk, disK );",
+          "dissolve",
+        );
         shader.fragmentShader = fs;
       },
     });
@@ -1074,23 +1148,33 @@ export function clipSkyToWindow(material: Material, rect: Box3): void {
   const uWin = { value: new Vector4(rect.min.x - 0.03, rect.max.x + 0.03, rect.min.y - 0.03, rect.max.y + 0.03) };
   const uWinZ = { value: (rect.min.z + rect.max.z) / 2 };
   addShaderPatch(material, {
-    key: 'skyclip',
+    key: "skyclip",
     apply(shader) {
       shader.uniforms.uWin = uWin;
       shader.uniforms.uWinZ = uWinZ;
-      let vs = injectAfter(shader.vertexShader, '#include <common>', 'varying vec3 vSkyW;', 'skyclip');
-      vs = injectAfter(vs, '#include <project_vertex>', 'vSkyW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;', 'skyclip');
+      let vs = injectAfter(shader.vertexShader, "#include <common>", "varying vec3 vSkyW;", "skyclip");
+      vs = injectAfter(
+        vs,
+        "#include <project_vertex>",
+        "vSkyW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;",
+        "skyclip",
+      );
       shader.vertexShader = vs;
-      let fs = injectAfter(shader.fragmentShader, '#include <common>', 'varying vec3 vSkyW;\nuniform vec4 uWin;\nuniform float uWinZ;', 'skyclip');
+      let fs = injectAfter(
+        shader.fragmentShader,
+        "#include <common>",
+        "varying vec3 vSkyW;\nuniform vec4 uWin;\nuniform float uWinZ;",
+        "skyclip",
+      );
       fs = injectAfter(
         fs,
-        '#include <clipping_planes_fragment>',
+        "#include <clipping_planes_fragment>",
         `if ( cameraPosition.z < uWinZ && vSkyW.z > uWinZ ) {
 	vec3 sd = vSkyW - cameraPosition;
 	vec2 sh = cameraPosition.xy + sd.xy * ( ( uWinZ - cameraPosition.z ) / sd.z );
 	if ( sh.x < uWin.x || sh.x > uWin.y || sh.y < uWin.z || sh.y > uWin.w ) discard;
 }`,
-        'skyclip',
+        "skyclip",
       );
       shader.fragmentShader = fs;
     },
@@ -1130,14 +1214,22 @@ export interface LatticeConfig {
   seed: number;
 }
 
-const copyConfig = (c: LatticeConfig): LatticeConfig => ({ ...c, walls: { ...c.walls }, rise: { ...c.rise }, cell: { ...c.cell }, reach: { ...c.reach }, palette: [...c.palette], paletteShare: [...c.paletteShare] });
+const copyConfig = (c: LatticeConfig): LatticeConfig => ({
+  ...c,
+  walls: { ...c.walls },
+  rise: { ...c.rise },
+  cell: { ...c.cell },
+  reach: { ...c.reach },
+  palette: [...c.palette],
+  paletteShare: [...c.paletteShare],
+});
 
 /** `?lattice=0` turns it off (comparison flag); `?lattice=<seed>` picks another layout. */
 export function latticeConfigFromUrl(search: string, base: LatticeConfig = LATTICE): LatticeConfig {
-  const v = new URLSearchParams(search).get('lattice');
+  const v = new URLSearchParams(search).get("lattice");
   const c = copyConfig(base);
   if (v === null) return c;
-  if (v === '0' || v === 'off') return { ...c, enabled: false, ceilingOpen: false };
+  if (v === "0" || v === "off") return { ...c, enabled: false, ceilingOpen: false };
   const n = Number(v);
   return { ...c, seed: Number.isFinite(n) && n > 0 ? n : base.seed };
 }
@@ -1147,7 +1239,13 @@ const HOT_K = 9;
 /** Light: everywhere, and the extra spill near the room. */
 const LIGHT = { base: 0.5, near: 0.34 };
 
-function latticeUniforms(cfg: LatticeConfig, s: RoomShell, pal: Vector3[], mean: Vector3, grid: { origin: number[]; pitch: number[] }) {
+function latticeUniforms(
+  cfg: LatticeConfig,
+  s: RoomShell,
+  pal: Vector3[],
+  mean: Vector3,
+  grid: { origin: number[]; pitch: number[] },
+) {
   return {
     uTime: { value: 0 },
     uPx: { value: 0.001 },
@@ -1169,7 +1267,13 @@ function latticeUniforms(cfg: LatticeConfig, s: RoomShell, pal: Vector3[], mean:
     uRoomC: { value: new Vector3((s.x0 + s.x1) / 2, s.top * 0.75, (s.z0 + s.z1) / 2) },
     uOrigin: { value: new Vector3(...grid.origin) },
     uPitch: { value: new Vector3(...grid.pitch) },
-    uField: { value: new Vector3((cfg.seed * 0.618) % 1 * 50, Math.max(0, Math.min(1, cfg.contrast)), Math.max(0, cfg.hazeGlow)) },
+    uField: {
+      value: new Vector3(
+        ((cfg.seed * 0.618) % 1) * 50,
+        Math.max(0, Math.min(1, cfg.contrast)),
+        Math.max(0, cfg.hazeGlow),
+      ),
+    },
     uWin: { value: new Vector4(0, 0, 0, 0) },
     uWinZ: { value: 0 },
     uSkyMin: { value: new Vector3(1, 1, 1) },
@@ -1214,7 +1318,6 @@ export class Lattice {
     // the broad bands' mean tone: 0.12 x 0.07 + 0.1 x 1.7 + 0.78 x (0.3 + 0.8 x 0.51)
     pal.forEach((p, i) => mean.addScaledVector(p, ((share[i] ?? 0) / total) * 0.73));
 
-
     const w = cfg.walls;
     this.dissolve = {
       uDisBox: { value: new Vector4(s.x0, s.x1, s.z0, s.z1) },
@@ -1233,19 +1336,25 @@ export class Lattice {
     const mk = (geo: BoxGeometry | PlaneGeometry, d: InstanceData) => {
       const g = new InstancedBufferGeometry();
       g.index = geo.index;
-      g.setAttribute('position', geo.getAttribute('position'));
-      if (geo.getAttribute('normal')) g.setAttribute('normal', geo.getAttribute('normal'));
-      g.setAttribute('aCenter', new InstancedBufferAttribute(d.center, 3));
-      g.setAttribute('aSize', new InstancedBufferAttribute(d.size, 3));
-      g.setAttribute('aAxes', new InstancedBufferAttribute(d.axes, 4));
-      g.setAttribute('aLook', new InstancedBufferAttribute(d.look, 4));
+      g.setAttribute("position", geo.getAttribute("position"));
+      if (geo.getAttribute("normal")) g.setAttribute("normal", geo.getAttribute("normal"));
+      g.setAttribute("aCenter", new InstancedBufferAttribute(d.center, 3));
+      g.setAttribute("aSize", new InstancedBufferAttribute(d.size, 3));
+      g.setAttribute("aAxes", new InstancedBufferAttribute(d.axes, 4));
+      g.setAttribute("aLook", new InstancedBufferAttribute(d.look, 4));
       g.instanceCount = d.count;
       return g;
     };
 
-    const sm = new ShaderMaterial({ name: 'lattice_slabs', glslVersion: GLSL3, vertexShader: SLAB_VS, fragmentShader: slabFs(share), uniforms: this.uniforms });
+    const sm = new ShaderMaterial({
+      name: "lattice_slabs",
+      glslVersion: GLSL3,
+      vertexShader: SLAB_VS,
+      fragmentShader: slabFs(share),
+      uniforms: this.uniforms,
+    });
     this.slabs = new Mesh(mk(new BoxGeometry(1, 1, 1), data.slabs), sm);
-    this.slabs.name = 'lattice:slabs';
+    this.slabs.name = "lattice:slabs";
     this.slabs.frustumCulled = false;
     // after the room's opaque meshes: the walls hide most of it before it is shaded
     this.slabs.renderOrder = 10;
@@ -1254,7 +1363,7 @@ export class Lattice {
     this.slabs.onAfterRender = () => this.endQuery();
 
     const gm = new ShaderMaterial({
-      name: 'lattice_glow',
+      name: "lattice_glow",
       glslVersion: GLSL3,
       vertexShader: GLOW_VS,
       fragmentShader: glowFs(share),
@@ -1264,7 +1373,7 @@ export class Lattice {
       blending: AdditiveBlending,
     });
     this.glow = new Mesh(mk(new PlaneGeometry(1, 1), data.glow), gm);
-    this.glow.name = 'lattice:glow';
+    this.glow.name = "lattice:glow";
     this.glow.frustumCulled = false;
     this.glow.renderOrder = 11;
     this.glow.matrixAutoUpdate = false;
@@ -1350,7 +1459,7 @@ export class Lattice {
   private beginQuery(renderer: WebGLRenderer): void {
     if (this.queryPending || this.queryOpen) return;
     const gl = renderer.getContext() as WebGL2RenderingContext;
-    if (typeof gl.createQuery !== 'function') return;
+    if (typeof gl.createQuery !== "function") return;
     if (gl !== this.gl2 || !this.query) {
       this.gl2 = gl;
       this.query = gl.createQuery();

@@ -7,14 +7,14 @@ import {
   type Mesh,
   type Object3D,
   type PerspectiveCamera,
-} from 'three';
-import { addShaderPatch, injectAfter, injectBefore } from './shaderPatch';
+} from "three";
+import { addShaderPatch, injectAfter, injectBefore } from "./shaderPatch";
 
 /** Hover look (GLSL float literals). Lift multiplies the baked light; floor and rim are added. */
-const HOVER_LIFT = '0.42';
-const SCREEN_LIFT = '0.16';
-const HOVER_FLOOR = '0.010';
-const HOVER_RIM = '0.11';
+const HOVER_LIFT = "0.42";
+const SCREEN_LIFT = "0.16";
+const HOVER_FLOOR = "0.010";
+const HOVER_RIM = "0.11";
 /** The attract sweep: seconds each prop glints for, and how strong (1 = a full hover). */
 const GLINT_SECONDS = 0.9;
 const GLINT_STRENGTH = 0.55;
@@ -23,7 +23,7 @@ const GLINT_STRENGTH = 0.55;
 export function resolvePropId(object: Object3D | null): string | null {
   for (let o: Object3D | null = object; o; o = o.parent) {
     const prop = o.userData?.prop;
-    if (typeof prop === 'string' && prop.length > 0) return prop;
+    if (typeof prop === "string" && prop.length > 0) return prop;
   }
   return null;
 }
@@ -139,7 +139,7 @@ export class Picker {
     this.lastHit = hit;
     if (propId === this.hoveredId) return;
     this.hoveredId = propId;
-    this.dom.style.cursor = propId ? 'pointer' : '';
+    this.dom.style.cursor = propId ? "pointer" : "";
     this.hooks.hover(propId, hit);
   }
 }
@@ -157,7 +157,7 @@ export class Picker {
 export class HoverFx {
   private readonly uniforms = new Map<string, { value: number }>();
   private readonly goals = new Map<string, number>();
-  private readonly color = { value: new Color('#ffdcae') };
+  private readonly color = { value: new Color("#ffdcae") };
   private glints: Array<{ id: string; at: number }> = [];
   private glintClock = 0;
   readonly rate = 14;
@@ -175,16 +175,16 @@ export class HoverFx {
     const uHover = this.uniformFor(propId);
     const uColor = this.color;
     addShaderPatch(material, {
-      key: 'hover',
+      key: "hover",
       apply(shader) {
         shader.uniforms.uHover = uHover;
         shader.uniforms.uHoverColor = uColor;
-        const hasView = shader.fragmentShader.includes('vViewPosition');
+        const hasView = shader.fragmentShader.includes("vViewPosition");
         let fs = injectAfter(
           shader.fragmentShader,
-          '#include <common>',
-          'uniform float uHover;\nuniform vec3 uHoverColor;',
-          'hover',
+          "#include <common>",
+          "uniform float uHover;\nuniform vec3 uHoverColor;",
+          "hover",
         );
         const rim = hasView
           ? `{
@@ -194,7 +194,7 @@ export class HoverFx {
   outgoingLight = outgoingLight * ( 1.0 + ${HOVER_LIFT} * uHover ) + uHoverColor * uHover * ( ${HOVER_FLOOR} + ${HOVER_RIM} * hvRim );
 }`
           : `outgoingLight = outgoingLight * ( 1.0 + ${SCREEN_LIFT} * uHover ) + uHoverColor * uHover * ${HOVER_FLOOR};`;
-        fs = injectBefore(fs, '#include <opaque_fragment>', rim, 'hover');
+        fs = injectBefore(fs, "#include <opaque_fragment>", rim, "hover");
         shader.fragmentShader = fs;
       },
     });

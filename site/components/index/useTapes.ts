@@ -17,26 +17,42 @@ export function useTapes() {
     let gone = false;
     fetch(MUSIC_BASE + MUSIC_INDEX)
       .then((r) => r.json())
-      .then((d: { tapes: Tape[] }) => { if (!gone) setTapes(d.tapes); })
+      .then((d: { tapes: Tape[] }) => {
+        if (!gone) setTapes(d.tapes);
+      })
       .catch(() => undefined);
-    return () => { gone = true; audio.current?.pause(); audio.current = null; };
+    return () => {
+      gone = true;
+      audio.current?.pause();
+      audio.current = null;
+    };
   }, []);
 
-  const play = useCallback(async function start(tape: number, n = 0): Promise<void> {
-    const t = tapes[tape];
-    if (!t?.tracks[n]) return;
-    const el = (audio.current ??= new Audio());
-    el.volume = VOLUME;
-    el.src = MUSIC_BASE + t.tracks[n].src;
-    el.onended = () => void start(tape, (n + 1) % t.tracks.length);
-    setOn({ tape, song: t.tracks[n].title });
-    await el.play().catch(() => { if (audio.current === el && el.paused) setOn(null); });
-  }, [tapes]);
-  const stop = useCallback(() => { audio.current?.pause(); setOn(null); }, []);
+  const play = useCallback(
+    async function start(tape: number, n = 0): Promise<void> {
+      const t = tapes[tape];
+      if (!t?.tracks[n]) return;
+      const el = (audio.current ??= new Audio());
+      el.volume = VOLUME;
+      el.src = MUSIC_BASE + t.tracks[n].src;
+      el.onended = () => void start(tape, (n + 1) % t.tracks.length);
+      setOn({ tape, song: t.tracks[n].title });
+      await el.play().catch(() => {
+        if (audio.current === el && el.paused) setOn(null);
+      });
+    },
+    [tapes],
+  );
+  const stop = useCallback(() => {
+    audio.current?.pause();
+    setOn(null);
+  }, []);
 
   /** the play key: pause, carry on from there, or start the first tape */
   const last = useRef<{ tape: number; song: string } | null>(null);
-  useEffect(() => { if (on) last.current = on; }, [on]);
+  useEffect(() => {
+    if (on) last.current = on;
+  }, [on]);
   const toggle = useCallback(() => {
     const el = audio.current;
     if (el && !el.paused) return stop();

@@ -1,5 +1,5 @@
-import { AdditiveBlending, Box3, Color, DoubleSide, Mesh, PlaneGeometry, ShaderMaterial, Sphere, Vector3 } from 'three';
-import { defineProp, type PropModule } from '../types';
+import { AdditiveBlending, Box3, Color, DoubleSide, Mesh, PlaneGeometry, ShaderMaterial, Sphere, Vector3 } from "three";
+import { defineProp, type PropModule } from "../types";
 
 /**
  * Steam off the coffee (T-603). The asset has no `mug__steam` quad (contract: optional), so the
@@ -54,7 +54,7 @@ void main() {
 }`;
 
 export default defineProp({
-  ids: ['mug'],
+  ids: ["mug"],
   create(ctx): PropModule {
     let steam: Mesh | null = null;
     let material: ShaderMaterial | null = null;
@@ -85,9 +85,9 @@ export default defineProp({
           blending: AdditiveBlending,
           side: DoubleSide,
         });
-        material.name = 'mug_steam';
+        material.name = "mug_steam";
         steam = new Mesh(geometry, material);
-        steam.name = 'mug__steam';
+        steam.name = "mug__steam";
         steam.userData.noClearance = true;
         steam.renderOrder = 2;
         const top = box.getCenter(new Vector3());

@@ -8,7 +8,9 @@
  * Two periods that never line up, so the swell does not repeat like a metronome.
  */
 export function breath(t: number, depth: number, period: number): number {
-  return 1 + depth * (0.7 * Math.sin((2 * Math.PI * t) / period) + 0.3 * Math.sin((2 * Math.PI * t) / (period * 0.37) + 1.3));
+  return (
+    1 + depth * (0.7 * Math.sin((2 * Math.PI * t) / period) + 0.3 * Math.sin((2 * Math.PI * t) / (period * 0.37) + 1.3))
+  );
 }
 
 export interface ActivityOptions {

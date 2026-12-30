@@ -1,7 +1,7 @@
 // Shared by the walking tests: a seeded random source, a clearance measure, and a stand-in for the DOM.
-import { setMaxListeners } from 'node:events';
-import { PerspectiveCamera } from 'three';
-import { WalkRig } from '../lib/room/engine/walk.ts';
+import { setMaxListeners } from "node:events";
+import { PerspectiveCamera } from "three";
+import { WalkRig } from "../lib/room/engine/walk.ts";
 
 export function rng(seed) {
   let s = seed >>> 0;
@@ -47,14 +47,14 @@ export function makeRig(opts = {}) {
   const ac = new AbortController();
   const rig = new WalkRig(camera, dom, opts, ac.signal, CAMERAS);
   const key = (code, down) => {
-    const e = new Event(down ? 'keydown' : 'keyup', { cancelable: true });
+    const e = new Event(down ? "keydown" : "keyup", { cancelable: true });
     Object.assign(e, { code, repeat: false, ctrlKey: false, metaKey: false, altKey: false });
     window.dispatchEvent(e);
   };
   const pointer = (type, x, y, extra = {}) => {
     const e = new Event(type);
-    Object.assign(e, { pointerId: 1, pointerType: 'touch', button: 0, clientX: x, clientY: y, ...extra });
-    Object.defineProperty(e, 'timeStamp', { value: performance.now() });
+    Object.assign(e, { pointerId: 1, pointerType: "touch", button: 0, clientX: x, clientY: y, ...extra });
+    Object.defineProperty(e, "timeStamp", { value: performance.now() });
     dom.dispatchEvent(e);
   };
   /** Runs `seconds` of 60 Hz frames, calling `each(i)` after every one. */
@@ -82,5 +82,5 @@ export function makeRig(opts = {}) {
 }
 
 function assert_done(done) {
-  if (!done) throw new Error('flight did not finish');
+  if (!done) throw new Error("flight did not finish");
 }

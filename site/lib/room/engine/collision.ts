@@ -9,7 +9,7 @@
  *   { "room": { "x": [0, 3.9], "z": [-3.6, 0] },
  *     "boxes": [ { "id": "desk_long", "x": [min, max], "z": [min, max], "top": 0.75 } ] }
  */
-import fallback from '../collision.fallback.json';
+import fallback from "../collision.fallback.json";
 
 export type Range = [number, number];
 
@@ -30,17 +30,22 @@ export interface CollisionMap {
 export const PLAYER_RADIUS = 0.25;
 
 const isRange = (v: unknown): v is Range =>
-  Array.isArray(v) && v.length === 2 && v.every((n) => typeof n === 'number' && Number.isFinite(n)) && v[0] <= v[1];
+  Array.isArray(v) && v.length === 2 && v.every((n) => typeof n === "number" && Number.isFinite(n)) && v[0] <= v[1];
 
 /** Validates a collision.json; null when it is missing or malformed (the caller falls back). */
 export function normalizeCollision(json: unknown): CollisionMap | null {
-  if (typeof json !== 'object' || json === null) return null;
+  if (typeof json !== "object" || json === null) return null;
   const j = json as { room?: { x?: unknown; z?: unknown }; boxes?: unknown };
   if (!j.room || !isRange(j.room.x) || !isRange(j.room.z) || !Array.isArray(j.boxes)) return null;
   const boxes: CollisionBox[] = [];
   for (const b of j.boxes as Array<Record<string, unknown>>) {
     if (!b || !isRange(b.x) || !isRange(b.z)) continue;
-    boxes.push({ id: typeof b.id === 'string' ? b.id : `box${boxes.length}`, x: b.x, z: b.z, top: typeof b.top === 'number' ? b.top : undefined });
+    boxes.push({
+      id: typeof b.id === "string" ? b.id : `box${boxes.length}`,
+      x: b.x,
+      z: b.z,
+      top: typeof b.top === "number" ? b.top : undefined,
+    });
   }
   return { room: { x: j.room.x, z: j.room.z }, boxes };
 }

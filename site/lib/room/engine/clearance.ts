@@ -1,5 +1,5 @@
-import { Box3, Vector3, type Material, type Mesh, type Object3D } from 'three';
-import { Occupancy, type V3 } from './flight';
+import { Box3, Vector3, type Material, type Mesh, type Object3D } from "three";
+import { Occupancy, type V3 } from "./flight";
 
 /** Voxel edge, metres: fine enough to tell the gap between the desk and the shelf above it. */
 export const CELL = 0.07;
@@ -7,9 +7,9 @@ export const CELL = 0.07;
 const SLICE_TRIANGLES = 12000;
 
 function solid(mesh: Mesh): boolean {
-  if (!mesh.visible || !mesh.geometry?.getAttribute('position')) return false;
+  if (!mesh.visible || !mesh.geometry?.getAttribute("position")) return false;
   if (mesh.userData.noClearance) return false;
-  if (mesh.name === 'sky_backdrop' || mesh.parent?.name === 'sky_backdrop') return false;
+  if (mesh.name === "sky_backdrop" || mesh.parent?.name === "sky_backdrop") return false;
   const mats = (Array.isArray(mesh.material) ? mesh.material : [mesh.material]) as Material[];
   // glass, glow and steam are not things a camera can bump into
   return !mats.some((m) => m.transparent);
@@ -40,7 +40,7 @@ export function buildOccupancy(root: Object3D, signal: AbortSignal): Promise<Occ
     let budget = SLICE_TRIANGLES;
     while (meshIndex < meshes.length && budget > 0) {
       const mesh = meshes[meshIndex]!;
-      const pos = mesh.geometry.getAttribute('position');
+      const pos = mesh.geometry.getAttribute("position");
       const index = mesh.geometry.index;
       const count = Math.floor((index ? index.count : pos.count) / 3);
       const end = Math.min(count, tri + budget);
@@ -63,7 +63,7 @@ export function buildOccupancy(root: Object3D, signal: AbortSignal): Promise<Occ
   };
 
   return new Promise((resolve) => {
-    const idle = typeof window.requestIdleCallback === 'function';
+    const idle = typeof window.requestIdleCallback === "function";
     const next = () => {
       if (signal.aborted) return resolve(null);
       if (slice()) return resolve(grid);

@@ -10,7 +10,7 @@
   pointer-events: none;
 }
 
-.room-host .intro[data-phase='loading'] {
+.room-host .intro[data-phase="loading"] {
   pointer-events: auto;
 }
 
@@ -57,13 +57,13 @@
     transform 1.2s var(--ease-out);
 }
 
-.room-host .intro[data-name='out'] .intro-body,
-.room-host .intro[data-out='1'] .intro-body {
+.room-host .intro[data-name="out"] .intro-body,
+.room-host .intro[data-out="1"] .intro-body {
   opacity: 0;
   transform: translateY(-10px);
 }
 
-.room-host .intro[data-out='1'] .intro-body {
+.room-host .intro[data-out="1"] .intro-body {
   transition-duration: 0.35s;
 }
 
@@ -96,7 +96,7 @@
     opacity 0.9s ease;
 }
 
-.room-host .intro[data-phase='playing'] .intro-echo {
+.room-host .intro[data-phase="playing"] .intro-echo {
   opacity: 0.7;
   transform: translate(0.07em, 0.07em);
 }
@@ -118,7 +118,7 @@
     transform 0.9s var(--ease-out);
 }
 
-.room-host .intro-main span[data-on='1'] {
+.room-host .intro-main span[data-on="1"] {
   opacity: 1;
   filter: blur(0);
   transform: none;
@@ -141,7 +141,7 @@
   transition: transform 0.5s var(--ease-out);
 }
 
-.room-host .intro[data-phase='playing'] .intro-rule {
+.room-host .intro[data-phase="playing"] .intro-rule {
   opacity: 0;
   transition: opacity 0.8s ease 0.2s;
 }
@@ -156,7 +156,7 @@
   white-space: nowrap;
 }
 
-.room-host .intro[data-error='1'] .intro-status {
+.room-host .intro[data-error="1"] .intro-status {
   position: static;
   display: block;
   width: auto;
@@ -188,7 +188,7 @@
   opacity: 1;
 }
 
-.room-host .intro:is([data-name='out'], [data-out='1']) .intro-pages {
+.room-host .intro:is([data-name="out"], [data-out="1"]) .intro-pages {
   opacity: 0;
   pointer-events: none;
 }
@@ -248,7 +248,7 @@
   transition: opacity 0.5s ease;
 }
 
-.room-host .tour-handoff[data-on='1'] {
+.room-host .tour-handoff[data-on="1"] {
   opacity: 1;
 }
 

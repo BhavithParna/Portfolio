@@ -19,10 +19,10 @@ import {
   Vector3,
   type Material,
   type Object3D,
-} from 'three';
-import type { SkinEmitter, SkinGlints, SkinParticles } from '../types';
-import { WAVE_GLSL } from './glsl';
-import type { SkinShared } from './materials';
+} from "three";
+import type { SkinEmitter, SkinGlints, SkinParticles } from "../types";
+import { WAVE_GLSL } from "./glsl";
+import type { SkinShared } from "./materials";
 
 export const PARTICLES_PER_SYSTEM = 600;
 export const PARTICLES_PER_SKIN = 1500;
@@ -35,13 +35,13 @@ const DEG = Math.PI / 180;
 let glowTex: CanvasTexture | null = null;
 function glowTexture(): CanvasTexture {
   if (glowTex) return glowTex;
-  const c = document.createElement('canvas');
+  const c = document.createElement("canvas");
   c.width = c.height = 64;
-  const g = c.getContext('2d')!;
+  const g = c.getContext("2d")!;
   const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-  grad.addColorStop(0, 'rgba(255,255,255,1)');
-  grad.addColorStop(0.25, 'rgba(255,255,255,0.45)');
-  grad.addColorStop(1, 'rgba(255,255,255,0)');
+  grad.addColorStop(0, "rgba(255,255,255,1)");
+  grad.addColorStop(0.25, "rgba(255,255,255,0.45)");
+  grad.addColorStop(1, "rgba(255,255,255,0)");
   g.fillStyle = grad;
   g.fillRect(0, 0, 64, 64);
   glowTex = new CanvasTexture(c);
@@ -60,23 +60,23 @@ export interface EmitterInst {
 
 export function buildEmitter(def: SkinEmitter, color: Rgb): EmitterInst {
   const s = def.size;
-  const v = (i: number, d: number) => (typeof s === 'number' ? s : (s as readonly number[])[i] ?? d);
+  const v = (i: number, d: number) => (typeof s === "number" ? s : ((s as readonly number[])[i] ?? d));
   let geometry: BufferGeometry;
   let billboard = false;
   switch (def.shape) {
-    case 'box':
+    case "box":
       geometry = new BoxGeometry(v(0, 0.1), v(1, 0.01), v(2, 0.01));
       break;
-    case 'sphere':
+    case "sphere":
       geometry = new SphereGeometry(v(0, 0.02), 16, 12);
       break;
-    case 'cylinder':
+    case "cylinder":
       geometry = new CylinderGeometry(v(0, 0.01), v(0, 0.01), v(1, 0.05), 16);
       break;
-    case 'plane':
+    case "plane":
       geometry = new PlaneGeometry(v(0, 0.1), v(1, 0.1));
       break;
-    case 'glow':
+    case "glow":
     default:
       geometry = new PlaneGeometry(v(0, 0.05) * 2, v(0, 0.05) * 2);
       billboard = true;
@@ -86,7 +86,7 @@ export function buildEmitter(def: SkinEmitter, color: Rgb): EmitterInst {
   const material = new MeshBasicMaterial({
     color: base.clone(),
     transparent: true,
-    ...(def.shape === 'plane' ? { side: DoubleSide } : {}),
+    ...(def.shape === "plane" ? { side: DoubleSide } : {}),
     ...(billboard ? { map: glowTexture(), blending: AdditiveBlending, depthWrite: false } : {}),
   });
   material.name = `skin:${def.id}`;
@@ -101,7 +101,10 @@ export function buildEmitter(def: SkinEmitter, color: Rgb): EmitterInst {
 /** Flicker 0..1 multiplier: two slow sines and a faster one, all under the speed given. */
 export function flicker(t: number, amount: number, speed: number, seed: number): number {
   const s = speed;
-  const n = 0.5 * Math.sin(t * s * 6.283 + seed) + 0.3 * Math.sin(t * s * 3.97 + seed * 1.7) + 0.2 * Math.sin(t * s * 9.1 + seed * 2.3);
+  const n =
+    0.5 * Math.sin(t * s * 6.283 + seed) +
+    0.3 * Math.sin(t * s * 3.97 + seed * 1.7) +
+    0.2 * Math.sin(t * s * 9.1 + seed * 2.3);
   return 1 - amount * (0.5 + 0.5 * n);
 }
 
@@ -167,8 +170,8 @@ export function buildParticles(def: SkinParticles, color: Rgb, count: number, sh
     seed[i] = Math.random();
   }
   const geometry = new BufferGeometry();
-  geometry.setAttribute('position', new BufferAttribute(pos, 3));
-  geometry.setAttribute('aSeed', new BufferAttribute(seed, 1));
+  geometry.setAttribute("position", new BufferAttribute(pos, 3));
+  geometry.setAttribute("aSeed", new BufferAttribute(seed, 1));
   geometry.computeBoundingSphere();
   // the drift wraps inside the box: cull by the box, not by the start positions
   geometry.boundingSphere!.center.set(mn[0] + size.x / 2, mn[1] + size.y / 2, mn[2] + size.z / 2);
@@ -196,7 +199,7 @@ export function buildParticles(def: SkinParticles, color: Rgb, count: number, sh
     },
     transparent: true,
     depthWrite: false,
-    blending: def.blending === 'normal' ? NormalBlending : AdditiveBlending,
+    blending: def.blending === "normal" ? NormalBlending : AdditiveBlending,
   });
   material.name = `skin:particles:${def.id}`;
   const points = new Points(geometry, material);
@@ -250,21 +253,32 @@ void main() {
 
 export interface GlintInst {
   points: Points;
-  uniforms: ParticleInst['uniforms'];
+  uniforms: ParticleInst["uniforms"];
 }
 
 /** Picks up to `count` points on the meshes (area-weighted, inside the box), facing out. */
-export function sampleSurface(meshes: readonly Object3D[], count: number, box: readonly [readonly number[], readonly number[]] | undefined): { pos: Float32Array; nrm: Float32Array; n: number } {
+export function sampleSurface(
+  meshes: readonly Object3D[],
+  count: number,
+  box: readonly [readonly number[], readonly number[]] | undefined,
+): { pos: Float32Array; nrm: Float32Array; n: number } {
   const tris: { a: Vector3; b: Vector3; c: Vector3; area: number }[] = [];
   let total = 0;
   const va = new Vector3();
   const vb = new Vector3();
   const vc = new Vector3();
-  const inBox = (v: Vector3) => !box || (v.x > box[0][0]! && v.y > box[0][1]! && v.z > box[0][2]! && v.x < box[1][0]! && v.y < box[1][1]! && v.z < box[1][2]!);
+  const inBox = (v: Vector3) =>
+    !box ||
+    (v.x > box[0][0]! &&
+      v.y > box[0][1]! &&
+      v.z > box[0][2]! &&
+      v.x < box[1][0]! &&
+      v.y < box[1][1]! &&
+      v.z < box[1][2]!);
   for (const o of meshes) {
     const mesh = o as Mesh;
     const g = mesh.geometry as BufferGeometry | undefined;
-    const p = g?.getAttribute('position');
+    const p = g?.getAttribute("position");
     if (!g || !p) continue;
     const idx = g.index;
     const n = idx ? idx.count : p.count;
@@ -313,17 +327,28 @@ export function sampleSurface(meshes: readonly Object3D[], count: number, box: r
   return { pos, nrm, n };
 }
 
-export function buildGlints(def: SkinGlints, color: Rgb, sample: { pos: Float32Array; nrm: Float32Array; n: number }, light: Vector3, shared: SkinShared): GlintInst {
+export function buildGlints(
+  def: SkinGlints,
+  color: Rgb,
+  sample: { pos: Float32Array; nrm: Float32Array; n: number },
+  light: Vector3,
+  shared: SkinShared,
+): GlintInst {
   const n = sample.n;
   const seed = new Float32Array(n);
   for (let i = 0; i < n; i++) seed[i] = Math.random();
   const geometry = new BufferGeometry();
-  geometry.setAttribute('position', new BufferAttribute(sample.pos.slice(0, n * 3), 3));
-  geometry.setAttribute('normal', new BufferAttribute(sample.nrm.slice(0, n * 3), 3));
-  geometry.setAttribute('aSeed', new BufferAttribute(seed, 1));
+  geometry.setAttribute("position", new BufferAttribute(sample.pos.slice(0, n * 3), 3));
+  geometry.setAttribute("normal", new BufferAttribute(sample.nrm.slice(0, n * 3), 3));
+  geometry.setAttribute("aSeed", new BufferAttribute(seed, 1));
   geometry.computeBoundingSphere();
   const k = Math.min(3, def.intensity ?? 2);
-  const uniforms = { uTime: { value: 0 }, uPres: { value: new Vector2(0, 1) }, uFade: { value: 1 }, uPx: { value: 800 } };
+  const uniforms = {
+    uTime: { value: 0 },
+    uPres: { value: new Vector2(0, 1) },
+    uFade: { value: 1 },
+    uPx: { value: 800 },
+  };
   const material = new ShaderMaterial({
     vertexShader: GLINT_VERT,
     fragmentShader: GLINT_FRAG,

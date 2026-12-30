@@ -336,7 +336,13 @@ export default function Chrome({
               Tour
             </button>
           )}
-          <button type="button" className="sound-switch" aria-label="Sound" aria-pressed={sound} onClick={() => core.audio.setEnabled(!core.audio.state.enabled)}>
+          <button
+            type="button"
+            className="sound-switch"
+            aria-label="Sound"
+            aria-pressed={sound}
+            onClick={() => core.audio.setEnabled(!core.audio.state.enabled)}
+          >
             {`Sound: ${sound ? "on" : "off"}`}
           </button>
           <button
@@ -352,8 +358,16 @@ export default function Chrome({
           </button>
         </div>
         <div className="foot-credits">
-          <a href={SKY_CREDIT.href} target="_blank" rel="noopener">{`Sky: ${SKY_CREDIT.author}, ${SKY_CREDIT.source}`}</a>
-          <a href={DOG_CREDIT.href} target="_blank" rel="noopener">{`Dog: ${DOG_CREDIT.author}, ${DOG_CREDIT.licence}`}</a>
+          <a
+            href={SKY_CREDIT.href}
+            target="_blank"
+            rel="noopener"
+          >{`Sky: ${SKY_CREDIT.author}, ${SKY_CREDIT.source}`}</a>
+          <a
+            href={DOG_CREDIT.href}
+            target="_blank"
+            rel="noopener"
+          >{`Dog: ${DOG_CREDIT.author}, ${DOG_CREDIT.licence}`}</a>
         </div>
       </div>
 

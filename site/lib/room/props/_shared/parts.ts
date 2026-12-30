@@ -1,5 +1,5 @@
-import { Color, type Material, type Mesh, type Object3D } from 'three';
-import type { PropContext } from '../types';
+import { Color, type Material, type Mesh, type Object3D } from "three";
+import type { PropContext } from "../types";
 
 /** A named part (`<prop>__<part>`) among this prop's nodes, their descendants or meshes. */
 export function findPart(ctx: PropContext, name: string): Object3D | null {

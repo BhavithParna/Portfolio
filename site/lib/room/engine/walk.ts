@@ -1,7 +1,17 @@
-import { MathUtils, Quaternion, Vector3, type PerspectiveCamera } from 'three';
-import { HOME_FRAME, effectiveFov, homeForAspect, type CameraFrame, type CamerasFile, type Vec3 } from './camera';
-import { FALLBACK_COLLISION, resolve, type CollisionMap } from './collision';
-import { bezier, bezierLength, carry, directionFrom, easeFlight, flightDuration, shortestAngle, yawPitch, type V3 } from './flight';
+import { MathUtils, Quaternion, Vector3, type PerspectiveCamera } from "three";
+import { HOME_FRAME, effectiveFov, homeForAspect, type CameraFrame, type CamerasFile, type Vec3 } from "./camera";
+import { FALLBACK_COLLISION, resolve, type CollisionMap } from "./collision";
+import {
+  bezier,
+  bezierLength,
+  carry,
+  directionFrom,
+  easeFlight,
+  flightDuration,
+  shortestAngle,
+  yawPitch,
+  type V3,
+} from "./flight";
 
 /**
  * The visitor's eyes: look around freely, walk, and fly to the camera frames of cameras.json.
@@ -57,12 +67,12 @@ export interface Pose {
 }
 
 /** Where the visitor rests: standing somewhere (`home` = untouched at the landing pose), or at a frame. */
-export type Rest = { kind: 'walk'; pose: Pose; home: boolean } | { kind: 'frame'; frameId: string };
+export type Rest = { kind: "walk"; pose: Pose; home: boolean } | { kind: "frame"; frameId: string };
 
 export interface WalkRigOptions {
   reducedMotion?: boolean;
   collision?: CollisionMap;
-  onFlight?(phase: 'start' | 'end', frameId: string, seconds: number, arrived: boolean): void;
+  onFlight?(phase: "start" | "end", frameId: string, seconds: number, arrived: boolean): void;
   onDragStart?(): void;
   /** A press that did not drag. `pressedAt` is the pointerdown timestamp. */
   onTap?(e: PointerEvent, pressedAt: number): void;
@@ -97,7 +107,7 @@ interface Cut {
   frameId: string;
   to: { p: V3; yaw: number; pitch: number; fov: number };
   rest: Rest;
-  phase: 'out' | 'in';
+  phase: "out" | "in";
   arrive(): void;
   resolve(arrived: boolean): void;
 }
@@ -155,7 +165,7 @@ function keysBelongElsewhere(e: KeyboardEvent): boolean {
 export class WalkRig {
   /** 'home' while untouched at the landing pose, 'walk' while standing elsewhere, else the frame id. */
   frameId: string = HOME_FRAME;
-  mode: 'walk' | 'frame' = 'walk';
+  mode: "walk" | "frame" = "walk";
   /** 0..1 fade of the picture during a reduced-motion cut (the engine applies it). */
   veil = 0;
   /** Turns all input handling off (the room is not on screen). */
@@ -203,20 +213,23 @@ export class WalkRig {
     this.collision = opts.collision ?? FALLBACK_COLLISION;
     this.jumpHome();
 
-    const on = <K extends keyof HTMLElementEventMap>(type: K, fn: (e: HTMLElementEventMap[K]) => void, extra?: AddEventListenerOptions) =>
-      dom.addEventListener(type, fn, { signal, ...extra });
-    on('pointerdown', (e) => this.onDown(e));
-    on('pointermove', (e) => this.onMove(e));
-    on('pointerup', (e) => this.onUp(e));
-    on('pointercancel', () => (this.drag = null));
-    on('pointerleave', () => {
+    const on = <K extends keyof HTMLElementEventMap>(
+      type: K,
+      fn: (e: HTMLElementEventMap[K]) => void,
+      extra?: AddEventListenerOptions,
+    ) => dom.addEventListener(type, fn, { signal, ...extra });
+    on("pointerdown", (e) => this.onDown(e));
+    on("pointermove", (e) => this.onMove(e));
+    on("pointerup", (e) => this.onUp(e));
+    on("pointercancel", () => (this.drag = null));
+    on("pointerleave", () => {
       this.leanGoal.x = 0;
       this.leanGoal.y = 0;
       this.opts.onPointerLeave?.();
     });
-    window.addEventListener('keydown', (e) => this.onKey(e, true), { signal });
-    window.addEventListener('keyup', (e) => this.onKey(e, false), { signal });
-    window.addEventListener('blur', () => this.keys.clear(), { signal });
+    window.addEventListener("keydown", (e) => this.onKey(e, true), { signal });
+    window.addEventListener("keyup", (e) => this.onKey(e, false), { signal });
+    window.addEventListener("blur", () => this.keys.clear(), { signal });
   }
 
   setCameras(cameras: CamerasFile): void {
@@ -261,20 +274,25 @@ export class WalkRig {
     const lx = this.atHome && !this.dragging ? this.leanGoal.x : 0;
     const ly = this.atHome && !this.dragging ? this.leanGoal.y : 0;
     if (Math.abs(this.lean.x - lx) > 1e-4 || Math.abs(this.lean.y - ly) > 1e-4) return true;
-    return this.mode === 'walk' && !this.atHome && Math.abs(this.pos.y - WALK.eyeHeight) > 1e-3;
+    return this.mode === "walk" && !this.atHome && Math.abs(this.pos.y - WALK.eyeHeight) > 1e-3;
   }
 
   /** Where the visitor rests now, or will once the current move lands. */
   rest(): Rest {
     if (this.flight) return this.flight.rest;
     if (this.cut) return this.cut.rest;
-    if (this.mode === 'frame') return { kind: 'frame', frameId: this.frameId };
-    return { kind: 'walk', pose: this.pose(), home: this.atHome };
+    if (this.mode === "frame") return { kind: "frame", frameId: this.frameId };
+    return { kind: "walk", pose: this.pose(), home: this.atHome };
   }
 
   /** The standing pose now (after any walk in progress settles it is where the visitor is). */
   pose(): Pose {
-    return { position: [this.pos.x, this.mode === 'walk' ? WALK.eyeHeight : this.pos.y, this.pos.z], yaw: this.yawGoal, pitch: this.pitchGoal, fov: this.fovGoal };
+    return {
+      position: [this.pos.x, this.mode === "walk" ? WALK.eyeHeight : this.pos.y, this.pos.z],
+      yaw: this.yawGoal,
+      pitch: this.pitchGoal,
+      fov: this.fovGoal,
+    };
   }
 
   /** The landing pose at once (load, and a page restored from the browser's back cache). */
@@ -287,7 +305,7 @@ export class WalkRig {
     this.pitch = this.pitchGoal = home.pitch;
     this.fov = this.fovGoal = home.fov;
     this.homeTarget.set(...homeFrame.target);
-    this.mode = 'walk';
+    this.mode = "walk";
     this.frameId = HOME_FRAME;
     this.atHome = true;
     this.veil = 0;
@@ -307,8 +325,8 @@ export class WalkRig {
     this.yaw = this.yawGoal = to.yaw;
     this.pitch = this.pitchGoal = to.pitch;
     this.fov = this.fovGoal = to.fov;
-    this.mode = 'walk';
-    this.frameId = 'walk';
+    this.mode = "walk";
+    this.frameId = "walk";
     this.atHome = false;
     this.lean.x = this.lean.y = 0;
     this.vel.x = this.vel.z = 0;
@@ -322,16 +340,22 @@ export class WalkRig {
     if (!frame) return Promise.resolve(false);
     const to = poseTowards(frame);
     if (frameId === HOME_FRAME) {
-      return this.move(frameId, to, { kind: 'walk', pose: { position: to.p, yaw: to.yaw, pitch: to.pitch, fov: to.fov }, home: true }, seconds, () => {
-        this.mode = 'walk';
-        this.frameId = HOME_FRAME;
-        this.atHome = true;
-        this.fovGoal = to.fov;
-        this.homeTarget.set(...frame.target);
-      });
+      return this.move(
+        frameId,
+        to,
+        { kind: "walk", pose: { position: to.p, yaw: to.yaw, pitch: to.pitch, fov: to.fov }, home: true },
+        seconds,
+        () => {
+          this.mode = "walk";
+          this.frameId = HOME_FRAME;
+          this.atHome = true;
+          this.fovGoal = to.fov;
+          this.homeTarget.set(...frame.target);
+        },
+      );
     }
-    return this.move(frameId, to, { kind: 'frame', frameId }, seconds, () => {
-      this.mode = 'frame';
+    return this.move(frameId, to, { kind: "frame", frameId }, seconds, () => {
+      this.mode = "frame";
       this.frameId = frameId;
       this.atHome = false;
       this.baseYaw = to.yaw;
@@ -343,9 +367,9 @@ export class WalkRig {
   /** Back to a standing pose (where the visitor was before a prop opened). */
   flyToPose(pose: Pose): Promise<boolean> {
     const to = { p: [...pose.position] as V3, yaw: pose.yaw, pitch: pose.pitch, fov: pose.fov };
-    return this.move('walk', to, { kind: 'walk', pose, home: false }, undefined, () => {
-      this.mode = 'walk';
-      this.frameId = 'walk';
+    return this.move("walk", to, { kind: "walk", pose, home: false }, undefined, () => {
+      this.mode = "walk";
+      this.frameId = "walk";
       this.atHome = false;
       this.fovGoal = pose.fov;
     });
@@ -373,7 +397,7 @@ export class WalkRig {
     if (Math.abs(this.yawGoal - this.yaw) < 1e-5) this.yaw = this.yawGoal;
     if (Math.abs(this.pitchGoal - this.pitch) < 1e-5) this.pitch = this.pitchGoal;
 
-    if (this.mode === 'walk') this.updateWalk(dt);
+    if (this.mode === "walk") this.updateWalk(dt);
 
     const kf = this.opts.reducedMotion ? 1 : 1 - Math.exp(-dt * WALK.fovRate);
     this.fov += (this.fovGoal - this.fov) * kf;
@@ -392,7 +416,14 @@ export class WalkRig {
     const before = this.camera.aspect;
     this.camera.aspect = aspect;
     // resting at the landing view: it is framed for the aspect (portrait differs), so re-frame
-    if (this.atHome && this.mode === 'walk' && !this.flying && !this.dragging && Math.abs(aspect - before) > 0.02 && this.frameId === HOME_FRAME) {
+    if (
+      this.atHome &&
+      this.mode === "walk" &&
+      !this.flying &&
+      !this.dragging &&
+      Math.abs(aspect - before) > 0.02 &&
+      this.frameId === HOME_FRAME
+    ) {
       this.jumpHome();
       return;
     }
@@ -465,15 +496,15 @@ export class WalkRig {
 
   /** From a frame, a flight or the untouched home pose into free walking, from where the camera is. */
   private startWalking(): void {
-    const wasWalking = this.mode === 'walk' && !this.flying;
+    const wasWalking = this.mode === "walk" && !this.flying;
     if (this.flying) {
       this.endMove(false);
       this.syncFromCamera();
     }
-    if (!wasWalking || this.frameId !== 'walk') {
+    if (!wasWalking || this.frameId !== "walk") {
       if (!wasWalking) this.opts.onWalk?.();
-      this.mode = 'walk';
-      this.frameId = 'walk';
+      this.mode = "walk";
+      this.frameId = "walk";
     }
     if (this.atHome) {
       // fold the lean into the pose so nothing jumps
@@ -494,18 +525,26 @@ export class WalkRig {
     this.fov = MathUtils.clamp(this.fov, 10, 90);
   }
 
-  private move(frameId: string, to: { p: V3; yaw: number; pitch: number; fov: number }, rest: Rest, seconds: number | undefined, arrive: () => void): Promise<boolean> {
+  private move(
+    frameId: string,
+    to: { p: V3; yaw: number; pitch: number; fov: number },
+    rest: Rest,
+    seconds: number | undefined,
+    arrive: () => void,
+  ): Promise<boolean> {
     this.target = null;
     this.vel.x = this.vel.z = 0;
     if (this.opts.reducedMotion) {
       this.endMove(false);
       return new Promise<boolean>((res) => {
-        this.cut = { frameId, to, rest, phase: 'out', arrive, resolve: res };
-        this.opts.onFlight?.('start', frameId, 0, false);
+        this.cut = { frameId, to, rest, phase: "out", arrive, resolve: res };
+        this.opts.onFlight?.("start", frameId, 0, false);
       });
     }
     const interrupted = this.flight !== null;
-    const v0 = interrupted ? { v: [...this.velocity.v] as V3, yaw: this.velocity.yaw, pitch: this.velocity.pitch, fov: this.velocity.fov } : null;
+    const v0 = interrupted
+      ? { v: [...this.velocity.v] as V3, yaw: this.velocity.yaw, pitch: this.velocity.pitch, fov: this.velocity.fov }
+      : null;
     this.endMove(false);
 
     const a = this.camera.position.toArray() as V3;
@@ -552,7 +591,7 @@ export class WalkRig {
         arrive: land,
         resolve: res,
       };
-      this.opts.onFlight?.('start', frameId, duration, false);
+      this.opts.onFlight?.("start", frameId, duration, false);
     });
   }
 
@@ -565,7 +604,7 @@ export class WalkRig {
       this.velocity.v[0] = this.velocity.v[1] = this.velocity.v[2] = 0;
       this.velocity.yaw = this.velocity.pitch = this.velocity.fov = 0;
       f.arrive();
-      this.opts.onFlight?.('end', f.frameId, f.duration, true);
+      this.opts.onFlight?.("end", f.frameId, f.duration, true);
       f.resolve(true);
       return;
     }
@@ -598,7 +637,7 @@ export class WalkRig {
 
   private updateCut(dt: number): void {
     const cut = this.cut!;
-    if (cut.phase === 'out') {
+    if (cut.phase === "out") {
       this.veil = Math.min(1, this.veil + dt / CUT_OUT_S);
       if (this.veil >= 1) {
         this.pos.set(...cut.to.p);
@@ -607,13 +646,13 @@ export class WalkRig {
         this.fov = cut.to.fov;
         cut.arrive();
         this.apply();
-        cut.phase = 'in';
+        cut.phase = "in";
       }
     } else {
       this.veil = Math.max(0, this.veil - dt / CUT_IN_S);
       if (this.veil <= 0) {
         this.cut = null;
-        this.opts.onFlight?.('end', cut.frameId, 0, true);
+        this.opts.onFlight?.("end", cut.frameId, 0, true);
         cut.resolve(true);
       }
     }
@@ -623,14 +662,14 @@ export class WalkRig {
     const f = this.flight;
     if (f) {
       this.flight = null;
-      this.opts.onFlight?.('end', f.frameId, f.duration, arrived);
+      this.opts.onFlight?.("end", f.frameId, f.duration, arrived);
       f.resolve(arrived);
     }
     const c = this.cut;
     if (c) {
       this.cut = null;
       this.veil = 0;
-      this.opts.onFlight?.('end', c.frameId, 0, arrived);
+      this.opts.onFlight?.("end", c.frameId, 0, arrived);
       c.resolve(arrived);
     }
   }
@@ -678,7 +717,15 @@ export class WalkRig {
 
   private onDown(e: PointerEvent): void {
     if (!this.enabled || e.button !== 0) return;
-    this.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, startX: e.clientX, startY: e.clientY, t0: e.timeStamp, moved: false };
+    this.drag = {
+      id: e.pointerId,
+      x: e.clientX,
+      y: e.clientY,
+      startX: e.clientX,
+      startY: e.clientY,
+      t0: e.timeStamp,
+      moved: false,
+    };
     try {
       this.dom.setPointerCapture(e.pointerId);
     } catch {
@@ -690,7 +737,7 @@ export class WalkRig {
   private onMove(e: PointerEvent): void {
     if (!this.enabled) return;
     const rect = this.dom.getBoundingClientRect();
-    if (e.pointerType === 'mouse') {
+    if (e.pointerType === "mouse") {
       const nx = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
       const ny = ((e.clientY - rect.top) / Math.max(1, rect.height)) * 2 - 1;
       this.leanGoal.x = -MathUtils.clamp(nx, -1, 1) * WALK.lean.azimuth;
@@ -709,14 +756,14 @@ export class WalkRig {
           const rest = this.rest();
           this.endMove(false);
           this.syncFromCamera();
-          if (rest.kind === 'frame') {
-            this.mode = 'frame';
+          if (rest.kind === "frame") {
+            this.mode = "frame";
             this.frameId = rest.frameId;
             this.baseYaw = this.yaw;
             this.basePitch = this.pitch;
           } else {
-            this.mode = 'walk';
-            this.frameId = 'walk';
+            this.mode = "walk";
+            this.frameId = "walk";
             this.atHome = false;
           }
         }
@@ -724,7 +771,7 @@ export class WalkRig {
           this.syncFromCamera();
           this.lean.x = this.lean.y = 0;
           this.atHome = false;
-          this.frameId = 'walk';
+          this.frameId = "walk";
         }
         this.opts.onDragStart?.();
       }
@@ -732,9 +779,15 @@ export class WalkRig {
         const per = (WALK.lookGain * MathUtils.degToRad(this.camera.fov)) / Math.max(1, rect.height);
         this.yawGoal += dx * per;
         this.pitchGoal += dy * per;
-        if (this.mode === 'frame') {
-          this.yawGoal = this.baseYaw + MathUtils.clamp(shortestAngle(this.baseYaw, this.yawGoal), -WALK.frameLook[0], WALK.frameLook[0]);
-          this.pitchGoal = MathUtils.clamp(this.pitchGoal, this.basePitch - WALK.frameLook[1], this.basePitch + WALK.frameLook[1]);
+        if (this.mode === "frame") {
+          this.yawGoal =
+            this.baseYaw +
+            MathUtils.clamp(shortestAngle(this.baseYaw, this.yawGoal), -WALK.frameLook[0], WALK.frameLook[0]);
+          this.pitchGoal = MathUtils.clamp(
+            this.pitchGoal,
+            this.basePitch - WALK.frameLook[1],
+            this.basePitch + WALK.frameLook[1],
+          );
         } else {
           this.pitchGoal = MathUtils.clamp(this.pitchGoal, -WALK.pitchLimit, WALK.pitchLimit);
         }

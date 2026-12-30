@@ -9,11 +9,11 @@ import {
   type Mesh,
   type MeshStandardMaterial,
   type Object3D,
-} from 'three';
-import { TAPE_DECK_ID, TAPE_IDS, TAPE_VOLUME_ID } from '../../engine/tape-deck-load';
-import { clampVolume, nextVolume, volumeLabel, type MusicState } from '../../sound/music';
-import { MONO, READ } from '../_shared/palette';
-import { defineProp, type PropContext, type PropModule, type PropPointerEvent } from '../types';
+} from "three";
+import { TAPE_DECK_ID, TAPE_IDS, TAPE_VOLUME_ID } from "../../engine/tape-deck-load";
+import { clampVolume, nextVolume, volumeLabel, type MusicState } from "../../sound/music";
+import { MONO, READ } from "../_shared/palette";
+import { defineProp, type PropContext, type PropModule, type PropPointerEvent } from "../types";
 
 /**
  * The cassette deck by the TV and its tapes (engine/tape-deck-load.ts adds them to the room).
@@ -28,11 +28,11 @@ import { defineProp, type PropContext, type PropModule, type PropPointerEvent } 
  */
 
 /** Shell colours, by slot (deck order). */
-const SHELLS = ['#2a2725', '#d6cebd', '#3a2c24', '#232a31', '#c4bba8', '#2f2d2b', '#4a3a2c', '#dcd5c6'];
+const SHELLS = ["#2a2725", "#d6cebd", "#3a2c24", "#232a31", "#c4bba8", "#2f2d2b", "#4a3a2c", "#dcd5c6"];
 /** The thin coloured band on each label. */
-const STRIPES = ['#8a3b2e', '#3f5d73', '#6b7a3c', '#b0873a', '#5e4466', '#2f6b62', '#9a5a3a', '#4a4f8a'];
-const PAPER = '#e4dac3';
-const INK = '#1c1612';
+const STRIPES = ["#8a3b2e", "#3f5d73", "#6b7a3c", "#b0873a", "#5e4466", "#2f6b62", "#9a5a3a", "#4a4f8a"];
+const PAPER = "#e4dac3";
+const INK = "#1c1612";
 /** Seconds: door opens, a tape flies, door closes. */
 const T_DOOR = 0.3;
 const T_FLY = 0.62;
@@ -61,20 +61,20 @@ function paintLabel(g: CanvasRenderingContext2D, name: string, slot: number): vo
   g.fillRect(0, 0, LW, LH);
   // a little unevenness in the paper
   const grad = g.createLinearGradient(0, 0, LW, LH);
-  grad.addColorStop(0, 'rgba(255,250,235,0.18)');
-  grad.addColorStop(1, 'rgba(90,70,40,0.10)');
+  grad.addColorStop(0, "rgba(255,250,235,0.18)");
+  grad.addColorStop(1, "rgba(90,70,40,0.10)");
   g.fillStyle = grad;
   g.fillRect(0, 0, LW, LH);
   // ruled line under the name, the coloured band at the foot
   const band = HOLE_TOP * LH;
-  g.fillStyle = 'rgba(60,45,30,0.35)';
+  g.fillStyle = "rgba(60,45,30,0.35)";
   g.fillRect(LW * 0.06, band - 16, LW * 0.88, 2);
   g.fillStyle = STRIPES[slot % STRIPES.length]!;
   g.fillRect(0, HOLE_BOTTOM * LH + 26, LW, 30);
   if (!name) return;
   g.fillStyle = INK;
-  g.textBaseline = 'alphabetic';
-  g.textAlign = 'center';
+  g.textBaseline = "alphabetic";
+  g.textAlign = "center";
   const maxW = LW * 0.86;
   let size = 96;
   let text = name;
@@ -91,16 +91,16 @@ const RW = 744;
 const RH = 96;
 
 function paintReadout(g: CanvasRenderingContext2D, title: string, time: string, on: boolean): void {
-  g.fillStyle = '#0d0905';
+  g.fillStyle = "#0d0905";
   g.fillRect(0, 0, RW, RH);
   if (!on) return;
-  g.fillStyle = '#d99a4e';
-  g.textBaseline = 'middle';
+  g.fillStyle = "#d99a4e";
+  g.textBaseline = "middle";
   g.font = `400 46px ${MONO}`;
-  g.textAlign = 'right';
+  g.textAlign = "right";
   const tw = time ? g.measureText(time).width : 0;
   if (time) g.fillText(time, RW - 22, RH / 2 + 2);
-  g.textAlign = 'left';
+  g.textAlign = "left";
   const maxW = RW - 44 - (tw ? tw + 30 : 0);
   let text = title;
   while (text.length > 1 && g.measureText(text).width > maxW) text = `${text.slice(0, -2).trimEnd()}…`;
@@ -108,10 +108,10 @@ function paintReadout(g: CanvasRenderingContext2D, title: string, time: string, 
 }
 
 function canvasTex(w: number, h: number): { c: HTMLCanvasElement; g: CanvasRenderingContext2D; t: CanvasTexture } {
-  const c = document.createElement('canvas');
+  const c = document.createElement("canvas");
   c.width = w;
   c.height = h;
-  const g = c.getContext('2d')!;
+  const g = c.getContext("2d")!;
   const t = new CanvasTexture(c);
   t.colorSpace = SRGBColorSpace;
   t.minFilter = LinearMipmapLinearFilter;
@@ -154,7 +154,10 @@ function materialsOf(m: Mesh): Material[] {
 }
 
 /** The label's and the shell's own materials on one tape (cloned per prop by the loader). */
-function tapeMaterials(root: Object3D | null, labelName: string): { label: MeshStandardMaterial[]; shell: MeshStandardMaterial[] } {
+function tapeMaterials(
+  root: Object3D | null,
+  labelName: string,
+): { label: MeshStandardMaterial[]; shell: MeshStandardMaterial[] } {
   const label: MeshStandardMaterial[] = [];
   const shell: MeshStandardMaterial[] = [];
   for (const m of meshesUnder(root)) {
@@ -173,7 +176,8 @@ function hubAxis(pivot: Object3D): Vector3 {
   if (!mesh) return new Vector3(0, 0, 1);
   if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
   const s = mesh.geometry.boundingBox!.getSize(new Vector3());
-  const local = s.x <= s.y && s.x <= s.z ? new Vector3(1, 0, 0) : s.y <= s.z ? new Vector3(0, 1, 0) : new Vector3(0, 0, 1);
+  const local =
+    s.x <= s.y && s.x <= s.z ? new Vector3(1, 0, 0) : s.y <= s.z ? new Vector3(0, 1, 0) : new Vector3(0, 0, 1);
   // mesh space -> pivot space (the mesh's own rotation, if any)
   return local.applyQuaternion(mesh.quaternion).normalize();
 }
@@ -189,10 +193,17 @@ class Deck {
   private dhubs: { node: Object3D; axis: Vector3; speed: number }[] = [];
   /** The deck tape's left hub at rest, in its parent's space (the hub itself turns). */
   private dhubRest = new Matrix4();
-  private tapes: { id: string; group: Object3D; home: { p: Vector3; q: Quaternion }; hub: Object3D | null; mats: ReturnType<typeof tapeMaterials>; label: ReturnType<typeof canvasTex> | null }[] = [];
+  private tapes: {
+    id: string;
+    group: Object3D;
+    home: { p: Vector3; q: Quaternion };
+    hub: Object3D | null;
+    mats: ReturnType<typeof tapeMaterials>;
+    label: ReturnType<typeof canvasTex> | null;
+  }[] = [];
   private readout: ReturnType<typeof canvasTex> | null = null;
   private unregister: (() => void) | null = null;
-  private music: PropContext['music'] | undefined;
+  private music: PropContext["music"] | undefined;
   private offMusic: (() => void) | null = null;
   private st: MusicState | null = null;
   /** Tape in the deck as shown (it changes once the tape is in). */
@@ -205,7 +216,7 @@ class Deck {
   private doorAngle = 0;
   private flights: Flight[] = [];
   private steps: { at: number; run: () => void }[] = [];
-  private readoutKey = '';
+  private readoutKey = "";
   focused = false;
   /** The pointer is over the volume knob (set by its module). */
   knobHover = false;
@@ -223,7 +234,13 @@ class Deck {
   }
 
   get animating(): boolean {
-    return this.time < this.busyUntil || this.flights.length > 0 || (this.focused && !!this.music?.transport.playing) || this.time < this.showVolUntil || this.knobMoving;
+    return (
+      this.time < this.busyUntil ||
+      this.flights.length > 0 ||
+      (this.focused && !!this.music?.transport.playing) ||
+      this.time < this.showVolUntil ||
+      this.knobMoving
+    );
   }
 
   private get knobGoal(): number {
@@ -239,7 +256,7 @@ class Deck {
     if (!this.music) return;
     this.music.setVolume(position);
     this.showVolUntil = this.time + VOL_SHOW;
-    this.readoutKey = '';
+    this.readoutKey = "";
   }
 
   /** One notch up; from the top back to silence. */
@@ -263,7 +280,7 @@ class Deck {
     this.mounted = true;
     this.reduced = deck.reducedMotion;
     this.music = deck.music;
-    this.door = find(deck.nodes, 'tape_deck__door');
+    this.door = find(deck.nodes, "tape_deck__door");
     if (this.door) {
       this.doorRest.copy(this.door.quaternion);
       // the hinge turns about the deck's side-to-side axis: the pivot's local X (room-src builds it with no rotation of its own)
@@ -274,25 +291,35 @@ class Deck {
       this.knobAngle = this.knobGoal;
       this.knob.rotation.z = this.knobAngle;
     }
-    this.dtape = find(deck.nodes, 'tape_deck__cassette');
-    this.dmats = tapeMaterials(this.dtape, 'tape_deck__cassette__label');
-    for (const [side, speed] of [['l', REEL.l], ['r', REEL.r]] as const) {
+    this.dtape = find(deck.nodes, "tape_deck__cassette");
+    this.dmats = tapeMaterials(this.dtape, "tape_deck__cassette__label");
+    for (const [side, speed] of [
+      ["l", REEL.l],
+      ["r", REEL.r],
+    ] as const) {
       const node = find(deck.nodes, `tape_deck__cassette__hub_${side}`);
       if (node) this.dhubs.push({ node, axis: hubAxis(node), speed });
-      if (node && side === 'l') this.dhubRest.compose(node.position, node.quaternion, node.scale);
+      if (node && side === "l") this.dhubRest.compose(node.position, node.quaternion, node.scale);
     }
     for (const id of TAPE_IDS) {
       const c = this.ctxs.get(id);
       const group = c?.nodes[0] ?? null;
       if (!c || !group) continue;
       const mats = tapeMaterials(group, `${id}__label`);
-      this.tapes.push({ id, group, home: { p: group.position.clone(), q: group.quaternion.clone() }, hub: find(c.nodes, `${id}__hub_l`), mats, label: null });
+      this.tapes.push({
+        id,
+        group,
+        home: { p: group.position.clone(), q: group.quaternion.clone() },
+        hub: find(c.nodes, `${id}__hub_l`),
+        mats,
+        label: null,
+      });
       group.visible = false;
     }
     if (this.dtape) this.dtape.visible = false;
     this.readout = canvasTex(RW, RH);
-    paintReadout(this.readout.g, '', '', false);
-    this.unregister = deck.registerScreen('tape_readout', this.readout.t, { intensity: 0.55 });
+    paintReadout(this.readout.g, "", "", false);
+    this.unregister = deck.registerScreen("tape_readout", this.readout.t, { intensity: 0.55 });
     if (this.music) {
       this.offMusic = this.music.onChange((s) => this.onMusic(s));
       this.onMusic(this.music.state);
@@ -305,10 +332,10 @@ class Deck {
     if (!this.st) return;
     this.tapes.forEach((t, i) => {
       if (!t.label) return;
-      paintLabel(t.label.g, this.st!.tapes[i]?.name ?? '', i);
+      paintLabel(t.label.g, this.st!.tapes[i]?.name ?? "", i);
       t.label.t.needsUpdate = true;
     });
-    this.readoutKey = '';
+    this.readoutKey = "";
   }
 
   private onMusic(s: MusicState): void {
@@ -334,7 +361,7 @@ class Deck {
       for (const m of t.mats.shell) m.color.set(SHELLS[i % SHELLS.length]!);
       if (entry) {
         entry.label = tape.name ? `Tape, ${tape.name}` : `Tape ${i + 1}`;
-        entry.action = tape.name ? `Play ${tape.name}` : 'Play this tape';
+        entry.action = tape.name ? `Play ${tape.name}` : "Play this tape";
       }
     });
     this.show(s.tape);
@@ -388,7 +415,13 @@ class Deck {
     return { p, q };
   }
 
-  private fly(node: Object3D, from: { p: Vector3; q: Quaternion }, to: { p: Vector3; q: Quaternion }, at: number, lift: number): void {
+  private fly(
+    node: Object3D,
+    from: { p: Vector3; q: Quaternion },
+    to: { p: Vector3; q: Quaternion },
+    at: number,
+    lift: number,
+  ): void {
     node.visible = true;
     node.position.copy(from.p);
     node.quaternion.copy(from.q);
@@ -423,7 +456,14 @@ class Deck {
         }
         const t = this.tapes[i]!;
         const to = this.deckPose(i);
-        if (to) this.fly(t.group, { p: t.group.position.clone(), q: t.group.quaternion.clone() }, to, this.time + (from >= 0 ? 0.22 : 0), 0.09);
+        if (to)
+          this.fly(
+            t.group,
+            { p: t.group.position.clone(), q: t.group.quaternion.clone() },
+            to,
+            this.time + (from >= 0 ? 0.22 : 0),
+            0.09,
+          );
       },
     });
     const inAt = t0 + T_DOOR + (from >= 0 ? 0.22 : 0) + T_FLY;
@@ -465,8 +505,11 @@ class Deck {
     if (this.door) {
       const goal = this.doorTarget;
       const step = dt / T_DOOR;
-      this.doorAngle = goal > this.doorAngle ? Math.min(goal, this.doorAngle + step) : Math.max(goal, this.doorAngle - step);
-      this.door.quaternion.copy(this.doorRest).multiply(new Quaternion().setFromAxisAngle(this.doorAxis, ease(this.doorAngle) * DOOR_OPEN));
+      this.doorAngle =
+        goal > this.doorAngle ? Math.min(goal, this.doorAngle + step) : Math.max(goal, this.doorAngle - step);
+      this.door.quaternion
+        .copy(this.doorRest)
+        .multiply(new Quaternion().setFromAxisAngle(this.doorAxis, ease(this.doorAngle) * DOOR_OPEN));
     }
     if (this.queue !== null && this.time >= this.busyUntil && !this.flights.length) {
       const q = this.queue;
@@ -495,14 +538,17 @@ class Deck {
     const dbg = (this.music as unknown as { debug?: { time: number | null } } | undefined)?.debug;
     const tape = s && s.tape >= 0 ? s.tapes[s.tape] : undefined;
     const on = !!tape;
-    let title = tape ? s!.title || tape.name || `Tape ${s!.tape + 1}` : '';
+    let title = tape ? s!.title || tape.name || `Tape ${s!.tape + 1}` : "";
     const sec = dbg?.time ?? null;
-    let time = on && sec !== null && Number.isFinite(sec) ? `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}` : '';
+    let time =
+      on && sec !== null && Number.isFinite(sec)
+        ? `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, "0")}`
+        : "";
     // while the knob turns the display gives the level instead of the song (even with no tape in)
     const vol = this.time < this.showVolUntil && this.music;
     if (vol) {
       title = volumeLabel(this.music!.volumePosition);
-      time = '';
+      time = "";
     }
     const key = `${title}|${time}|${on || !!vol}`;
     if (key === this.readoutKey) return;
@@ -528,11 +574,11 @@ const decks = new WeakMap<object, Deck>();
  * The press is taken before the room's own look-around drag sees it, only while the pointer is over the knob.
  */
 function listenKnob(d: Deck, signal: AbortSignal): void {
-  if (typeof window === 'undefined') return;
+  if (typeof window === "undefined") return;
   let g: { id: number; x: number; y: number; p0: number; moved: boolean; el: HTMLElement } | null = null;
   const over = () => d.focused && d.knobHover;
   window.addEventListener(
-    'pointerdown',
+    "pointerdown",
     (e) => {
       if (e.button !== 0 || !over() || !(e.target instanceof HTMLCanvasElement)) return;
       e.stopPropagation();
@@ -546,7 +592,7 @@ function listenKnob(d: Deck, signal: AbortSignal): void {
     { capture: true, signal },
   );
   window.addEventListener(
-    'pointermove',
+    "pointermove",
     (e) => {
       if (!g || e.pointerId !== g.id) return;
       const dx = e.clientX - g.x;
@@ -568,10 +614,10 @@ function listenKnob(d: Deck, signal: AbortSignal): void {
     }
     if (!done.moved && !cancelled) d.stepVolume();
   };
-  window.addEventListener('pointerup', (e) => end(e, false), { signal });
-  window.addEventListener('pointercancel', (e) => end(e, true), { signal });
+  window.addEventListener("pointerup", (e) => end(e, false), { signal });
+  window.addEventListener("pointercancel", (e) => end(e, true), { signal });
   window.addEventListener(
-    'wheel',
+    "wheel",
     (e) => {
       if (!over() || !(e.target instanceof HTMLCanvasElement)) return;
       e.preventDefault();
@@ -609,14 +655,14 @@ export default defineProp({
       },
       pointer(e: PropPointerEvent) {
         if (isKnob) {
-          if (e.type === 'enter') d.knobHover = e.source === 'pointer';
-          else if (e.type === 'leave') d.knobHover = false;
+          if (e.type === "enter") d.knobHover = e.source === "pointer";
+          else if (e.type === "leave") d.knobHover = false;
           // a click that reached the room (from afar, by touch, from the keyboard list): one notch up. A mouse
           // press at the deck is the knob's own (listenKnob), which never lets the room see it.
-          else if (e.type === 'click') d.stepVolume();
+          else if (e.type === "click") d.stepVolume();
           return;
         }
-        if (e.type !== 'click') return;
+        if (e.type !== "click") return;
         if (isDeck) {
           // the first click takes you to the deck; once there, a click is the next song
           if (d.focused) d.next();
@@ -626,7 +672,7 @@ export default defineProp({
         if (!isDeck) return;
         d.focused = true;
         // with no tapes there is nothing to skip: the caption stays as it was
-        if (entry && d.hasTapes) entry.action = 'Next song';
+        if (entry && d.hasTapes) entry.action = "Next song";
       },
       blur() {
         if (!isDeck) return;

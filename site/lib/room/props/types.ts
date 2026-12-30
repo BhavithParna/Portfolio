@@ -1,8 +1,8 @@
-import type { Mesh, Object3D, Texture, Vector2, Vector3 } from 'three';
-import type { RoomEvents } from '../engine/events';
-import type { LightState } from '../engine/lightmap';
-import type { ManifestEntry } from '../manifest';
-import type { MusicPlayer } from '../sound/music';
+import type { Mesh, Object3D, Texture, Vector2, Vector3 } from "three";
+import type { RoomEvents } from "../engine/events";
+import type { LightState } from "../engine/lightmap";
+import type { ManifestEntry } from "../manifest";
+import type { MusicPlayer } from "../sound/music";
 
 /**
  * Prop module contract (plan 4.4). A module owns one or more prop ids and talks
@@ -11,13 +11,13 @@ import type { MusicPlayer } from '../sound/music';
  */
 
 export interface PropPointerEvent {
-  type: 'enter' | 'leave' | 'move' | 'click';
+  type: "enter" | "leave" | "move" | "click";
   propId: string;
   /** World-space hit point, when the event came from a raycast. */
   point: Vector3 | null;
   uv: Vector2 | null;
   object: Object3D | null;
-  source: 'pointer' | 'keyboard';
+  source: "pointer" | "keyboard";
   originalEvent: PointerEvent | KeyboardEvent | MouseEvent | null;
   /** When the button went down (event timebase): a pointer click is delivered on release. */
   pressedAt?: number;
@@ -55,7 +55,10 @@ export interface PropContext {
   readonly camera: CameraHook;
   readonly audio: AudioHook;
   /** The background music's tapes (sound/music.ts): the cassette deck reads and changes them. */
-  readonly music?: Pick<MusicPlayer, 'state' | 'transport' | 'onChange' | 'selectTape' | 'next' | 'volumePosition' | 'setVolume' | 'onVolume'>;
+  readonly music?: Pick<
+    MusicPlayer,
+    "state" | "transport" | "onChange" | "selectTape" | "next" | "volumePosition" | "setVolume" | "onVolume"
+  >;
   readonly reducedMotion: boolean;
   /** Draws `texture` on this prop's meshes tagged `screen: screenId`. Returns an unregister function. */
   registerScreen(screenId: string, texture: Texture, opts?: ScreenOptions): () => void;
@@ -99,7 +102,8 @@ const registry = new Map<string, PropDefinition>();
 
 export function registerProp(def: PropDefinition): void {
   for (const id of def.ids) {
-    if (registry.has(id) && registry.get(id) !== def) console.warn(`[room] prop "${id}" registered twice; last one wins`);
+    if (registry.has(id) && registry.get(id) !== def)
+      console.warn(`[room] prop "${id}" registered twice; last one wins`);
     registry.set(id, def);
   }
 }

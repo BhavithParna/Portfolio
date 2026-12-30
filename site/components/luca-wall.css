@@ -10,10 +10,15 @@
   user-select: none;
   -webkit-user-select: none;
 }
-.lw-stage[data-drag="true"] { cursor: grabbing; }
+.lw-stage[data-drag="true"] {
+  cursor: grabbing;
+}
 
 /* the wall lives in 3D: JS curves the tiles and tilts the whole thing */
-.lw-stage { perspective: 1100px; perspective-origin: 50% 50%; }
+.lw-stage {
+  perspective: 1100px;
+  perspective-origin: 50% 50%;
+}
 .lw-wall {
   position: absolute;
   inset: 0;
@@ -25,7 +30,9 @@
      drags still reach the stage, which listens for them. */
   pointer-events: none;
 }
-.lw-tile { pointer-events: auto; }
+.lw-tile {
+  pointer-events: auto;
+}
 
 .lw-tile {
   position: absolute;
@@ -40,8 +47,14 @@
   transform-style: preserve-3d;
 }
 @keyframes lw-in {
-  from { opacity: 0; transform: scale(0.82) translateY(26px); }
-  to { opacity: 1; transform: none; }
+  from {
+    opacity: 0;
+    transform: scale(0.82) translateY(26px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 .lw-tile-in {
   display: block;
@@ -52,9 +65,14 @@
   background: #12233b;
   opacity: 0;
   box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5);
-  transition: box-shadow 0.25s ease, scale 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.25), translate 0.28s ease;
+  transition:
+    box-shadow 0.25s ease,
+    scale 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.25),
+    translate 0.28s ease;
 }
-.lw-stage[data-ready="true"] .lw-tile-in { animation: lw-in 0.8s cubic-bezier(0.16, 0.9, 0.2, 1) both; }
+.lw-stage[data-ready="true"] .lw-tile-in {
+  animation: lw-in 0.8s cubic-bezier(0.16, 0.9, 0.2, 1) both;
+}
 .lw-tile img {
   display: block;
   width: 100%;
@@ -66,11 +84,22 @@
 
 /* hover: the photo simply pops forward. No border, and nothing else dims. */
 @media (hover: hover) {
-  .lw-stage:not([data-drag="true"]) .lw-tile:hover { cursor: pointer; z-index: 2; }
-  .lw-stage:not([data-drag="true"]) .lw-tile:hover .lw-tile-in { scale: 1.13; translate: 0 0 70px; box-shadow: 0 30px 60px rgba(0, 0, 0, 0.65); }
+  .lw-stage:not([data-drag="true"]) .lw-tile:hover {
+    cursor: pointer;
+    z-index: 2;
+  }
+  .lw-stage:not([data-drag="true"]) .lw-tile:hover .lw-tile-in {
+    scale: 1.13;
+    translate: 0 0 70px;
+    box-shadow: 0 30px 60px rgba(0, 0, 0, 0.65);
+  }
 }
-.lw-tile:focus-visible .lw-tile-in { box-shadow: 0 0 0 3px #f4ecd8; }
-.lw-tile:focus-visible { outline: none; }
+.lw-tile:focus-visible .lw-tile-in {
+  box-shadow: 0 0 0 3px #f4ecd8;
+}
+.lw-tile:focus-visible {
+  outline: none;
+}
 
 /* darkens the top-left so the name reads, and the bottom under the hint */
 .lw-scrim {
@@ -83,7 +112,12 @@
     radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(5, 11, 21, 0.55) 100%);
 }
 
-.lw-title { position: absolute; left: clamp(1.2rem, 3.2vw, 3rem); top: calc(54px + clamp(1rem, 3vh, 2.2rem)); pointer-events: none; }
+.lw-title {
+  position: absolute;
+  left: clamp(1.2rem, 3.2vw, 3rem);
+  top: calc(54px + clamp(1rem, 3vh, 2.2rem));
+  pointer-events: none;
+}
 .lw-title h1 {
   font-family: var(--font-display);
   font-style: italic;
@@ -115,13 +149,22 @@
   text-shadow: 0 2px 12px rgba(4, 9, 18, 0.95);
   pointer-events: none;
 }
-.lw-hint-touch { display: none; }
+.lw-hint-touch {
+  display: none;
+}
 @media (hover: none) and (pointer: coarse) {
-  .lw-hint-fine { display: none; }
-  .lw-hint-touch { display: inline; }
+  .lw-hint-fine {
+    display: none;
+  }
+  .lw-hint-touch {
+    display: inline;
+  }
 }
 .lw-stage[data-open="true"] .lw-title,
-.lw-stage[data-open="true"] .lw-hint { opacity: 0; transition: opacity 0.3s; }
+.lw-stage[data-open="true"] .lw-hint {
+  opacity: 0;
+  transition: opacity 0.3s;
+}
 
 /* opened photo */
 .lw-light {
@@ -141,10 +184,20 @@
   box-shadow: 0 40px 120px rgba(0, 0, 0, 0.7);
   cursor: default;
 }
-.lw-photo-in { position: absolute; inset: 0; }
-.lw-photo-in img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.lw-photo-in {
+  position: absolute;
+  inset: 0;
+}
+.lw-photo-in img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
 
-.lw-nav, .lw-close {
+.lw-nav,
+.lw-close {
   position: fixed;
   display: grid;
   place-items: center;
@@ -159,27 +212,64 @@
   font-size: 1.25rem;
   line-height: 1;
   cursor: pointer;
-  transition: background 0.2s, color 0.2s, transform 0.2s;
+  transition:
+    background 0.2s,
+    color 0.2s,
+    transform 0.2s;
 }
-.lw-nav:active, .lw-close:active { background: #e0622b; color: #0b1a2e; }
+.lw-nav:active,
+.lw-close:active {
+  background: #e0622b;
+  color: #0b1a2e;
+}
 @media (hover: hover) {
-  .lw-nav:hover, .lw-close:hover { background: #e0622b; color: #0b1a2e; transform: scale(1.08); }
+  .lw-nav:hover,
+  .lw-close:hover {
+    background: #e0622b;
+    color: #0b1a2e;
+    transform: scale(1.08);
+  }
 }
-.lw-nav:focus-visible, .lw-close:focus-visible { outline: 2px solid #f4ecd8; outline-offset: 3px; }
-.lw-nav { top: 50%; margin-top: -1.5rem; }
-.lw-prev { left: clamp(0.8rem, 2.5vw, 2.5rem); }
-.lw-next { right: clamp(0.8rem, 2.5vw, 2.5rem); }
-.lw-close { top: calc(54px + env(safe-area-inset-top, 0px) + clamp(0.8rem, 2.5vh, 2rem)); right: clamp(0.8rem, 2.5vw, 2.5rem); font-size: 1.6rem; }
+.lw-nav:focus-visible,
+.lw-close:focus-visible {
+  outline: 2px solid #f4ecd8;
+  outline-offset: 3px;
+}
+.lw-nav {
+  top: 50%;
+  margin-top: -1.5rem;
+}
+.lw-prev {
+  left: clamp(0.8rem, 2.5vw, 2.5rem);
+}
+.lw-next {
+  right: clamp(0.8rem, 2.5vw, 2.5rem);
+}
+.lw-close {
+  top: calc(54px + env(safe-area-inset-top, 0px) + clamp(0.8rem, 2.5vh, 2rem));
+  right: clamp(0.8rem, 2.5vw, 2.5rem);
+  font-size: 1.6rem;
+}
 
 /* phones: the arrows drop to thumb height at the bottom (you can also swipe) */
 @media (max-width: 700px) {
-  .lw-nav { top: auto; bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px)); margin: 0; }
+  .lw-nav {
+    top: auto;
+    bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
+    margin: 0;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .lw-stage[data-ready="true"] .lw-tile-in { animation: none; opacity: 1; }
+  .lw-stage[data-ready="true"] .lw-tile-in {
+    animation: none;
+    opacity: 1;
+  }
 }
 
 /* phones: the tagline wraps inside the dark corner instead of running out over the photos */
 @media (max-width: 600px) {
-  .lw-title p { max-width: 15em; line-height: 1.6; }
+  .lw-title p {
+    max-width: 15em;
+    line-height: 1.6;
+  }
 }

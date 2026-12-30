@@ -1,7 +1,7 @@
-import { RoundRobin, jitter, type Jitter, type Rng } from './variation';
+import { RoundRobin, jitter, type Jitter, type Rng } from "./variation";
 
 /**
- * Recorded sounds (plan/reviews/reference-felix.md S1). A few AAC files under /room/sfx/, each a
+ * Recorded sounds (docs/reviews/reference-felix.md S1). A few AAC files under /room/sfx/, each a
  * loop or a sprite of one-shot takes (offset tables in sprites.ts, written by the build tool in
  * .work/audio/tools). Fetched only after the visitor's entry click, small and needed-first files
  * first. Until a file has decoded (or if it cannot), callers fall back to synthesized recipes.
@@ -28,8 +28,8 @@ export interface FileDef {
   rate?: number;
 }
 
-export type LoadGroup = 'first' | 'second' | 'outside' | 'rain';
-export const GROUP_ORDER: readonly LoadGroup[] = ['first', 'second', 'outside'];
+export type LoadGroup = "first" | "second" | "outside" | "rain";
+export const GROUP_ORDER: readonly LoadGroup[] = ["first", "second", "outside"];
 
 export interface SoundDef {
   file: string;
@@ -65,7 +65,9 @@ export class SampleBank<N extends string> {
 
   /** Fetch and decode every file of a group (once). Failures leave that file absent, never throw. */
   load(ctx: BaseAudioContext, group: LoadGroup, signal?: AbortSignal): Promise<void> {
-    return Promise.all(this.files.filter((f) => f.group === group).map((f) => this.loadFile(ctx, f, signal))).then(() => undefined);
+    return Promise.all(this.files.filter((f) => f.group === group).map((f) => this.loadFile(ctx, f, signal))).then(
+      () => undefined,
+    );
   }
 
   loadFile(ctx: BaseAudioContext, f: FileDef, signal?: AbortSignal): Promise<void> {
@@ -78,7 +80,7 @@ export class SampleBank<N extends string> {
         const data = await res.arrayBuffer();
         if (signal?.aborted) return;
         let buf: AudioBuffer;
-        if (f.rate && f.rate < ctx.sampleRate && typeof OfflineAudioContext !== 'undefined') {
+        if (f.rate && f.rate < ctx.sampleRate && typeof OfflineAudioContext !== "undefined") {
           // decodes straight to the lower rate
           buf = await new OfflineAudioContext(1, 1, f.rate).decodeAudioData(data);
         } else {

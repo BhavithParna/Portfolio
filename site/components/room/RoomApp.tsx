@@ -145,10 +145,13 @@ export default function RoomApp({ active }: { active: boolean }) {
             const go = () => {
               setSky(true, SKY_FADE);
               window.clearTimeout(pushTimer);
-              pushTimer = window.setTimeout(() => {
-                markArrivalFromRoom();
-                router.push("/home");
-              }, SKY_FADE * 1000 + 60);
+              pushTimer = window.setTimeout(
+                () => {
+                  markArrivalFromRoom();
+                  router.push("/home");
+                },
+                SKY_FADE * 1000 + 60,
+              );
             };
             if (el && !el.complete) {
               // not here yet (slow connection): wait for it, but not for long
@@ -207,7 +210,8 @@ export default function RoomApp({ active }: { active: boolean }) {
     core?.entered();
     setEntered(true);
     // keyboard focus moves into the room, unless the visitor has already put it somewhere
-    if (!document.activeElement || document.activeElement === document.body) hostRef.current?.focus({ preventScroll: true });
+    if (!document.activeElement || document.activeElement === document.body)
+      hostRef.current?.focus({ preventScroll: true });
   }, [core]);
 
   return (
@@ -237,12 +241,30 @@ export default function RoomApp({ active }: { active: boolean }) {
       </Canvas>
       {heroLayer && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img ref={heroSky} className="handoff-sky" src="/images/hero-bg.jpg" alt="" aria-hidden="true" decoding="async" draggable={false} />
+        <img
+          ref={heroSky}
+          className="handoff-sky"
+          src="/images/hero-bg.jpg"
+          alt=""
+          aria-hidden="true"
+          decoding="async"
+          draggable={false}
+        />
       )}
       <div ref={veil} className="handoff-veil" aria-hidden="true" />
-      {core && <Chrome core={core} hostRef={hostRef} entered={entered && !tourBusy && !tourTaken} ready={ready} onTour={startTour} />}
+      {core && (
+        <Chrome
+          core={core}
+          hostRef={hostRef}
+          entered={entered && !tourBusy && !tourTaken}
+          ready={ready}
+          onTour={startTour}
+        />
+      )}
       {core && <Sheet core={core} hostRef={hostRef} />}
-      {core && ready && <Tour core={core} hostRef={hostRef} entered={entered} startRef={tourStart} onBusy={onTourBusy} />}
+      {core && ready && (
+        <Tour core={core} hostRef={hostRef} entered={entered} startRef={tourStart} onBusy={onTourBusy} />
+      )}
       <Intro core={core} onEnter={onEnter} />
       {failure && (
         <div className="room-error" role="alert">

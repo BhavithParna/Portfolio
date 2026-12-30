@@ -1,4 +1,14 @@
-import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, PerspectiveCamera, Points, ShaderMaterial, Vector3, type Camera } from 'three';
+import {
+  AdditiveBlending,
+  BufferAttribute,
+  BufferGeometry,
+  Color,
+  PerspectiveCamera,
+  Points,
+  ShaderMaterial,
+  Vector3,
+  type Camera,
+} from "three";
 
 /**
  * Glints on the watch's stones. The engine's `glints` sample the room's own surfaces only (not a
@@ -51,7 +61,11 @@ export interface StoneGlints {
 }
 
 /** Points (three.js room coordinates) with normals tipped a little off the dial's up. */
-export function stoneGlints(at: readonly (readonly [number, number, number])[], light: readonly [number, number, number], seed = 3): StoneGlints {
+export function stoneGlints(
+  at: readonly (readonly [number, number, number])[],
+  light: readonly [number, number, number],
+  seed = 3,
+): StoneGlints {
   const n = at.length;
   const pos = new Float32Array(n * 3);
   const nrm = new Float32Array(n * 3);
@@ -72,9 +86,9 @@ export function stoneGlints(at: readonly (readonly [number, number, number])[], 
     sd[i] = rnd();
   }
   const geometry = new BufferGeometry();
-  geometry.setAttribute('position', new BufferAttribute(pos, 3));
-  geometry.setAttribute('normal', new BufferAttribute(nrm, 3));
-  geometry.setAttribute('aSeed', new BufferAttribute(sd, 1));
+  geometry.setAttribute("position", new BufferAttribute(pos, 3));
+  geometry.setAttribute("normal", new BufferAttribute(nrm, 3));
+  geometry.setAttribute("aSeed", new BufferAttribute(sd, 1));
   geometry.computeBoundingSphere();
   const material = new ShaderMaterial({
     vertexShader: VERT,
@@ -91,9 +105,9 @@ export function stoneGlints(at: readonly (readonly [number, number, number])[], 
     depthWrite: false,
     blending: AdditiveBlending,
   });
-  material.name = 'skin:drake:stones';
+  material.name = "skin:drake:stones";
   const points = new Points(geometry, material);
-  points.name = 'skin_drake_stones';
+  points.name = "skin_drake_stones";
   points.renderOrder = 4;
   points.frustumCulled = false;
   return {
@@ -103,7 +117,7 @@ export function stoneGlints(at: readonly (readonly [number, number, number])[], 
       u.uTime!.value = time;
       u.uFade!.value = fade;
       const cam = camera as PerspectiveCamera;
-      const hpx = typeof window !== 'undefined' ? window.innerHeight : 900;
+      const hpx = typeof window !== "undefined" ? window.innerHeight : 900;
       u.uPx!.value = cam.isPerspectiveCamera ? hpx / (2 * Math.tan((cam.fov * Math.PI) / 360)) : 800;
     },
   };

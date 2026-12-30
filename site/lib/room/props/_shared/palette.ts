@@ -1,7 +1,7 @@
-import { DISPLAY_FAMILY, MONO_FAMILY, READ_FAMILY, UI_FAMILY, warmFonts } from '../../../fonts';
-export const NAVY = '#0e2238';
-export const CREAM = '#f4ecd8';
-export const EMBER = '#e8763f';
+import { DISPLAY_FAMILY, MONO_FAMILY, READ_FAMILY, UI_FAMILY, warmFonts } from "../../../fonts";
+export const NAVY = "#0e2238";
+export const CREAM = "#f4ecd8";
+export const EMBER = "#e8763f";
 
 export const MONO = MONO_FAMILY;
 export const SERIF = DISPLAY_FAMILY;

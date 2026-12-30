@@ -4,7 +4,7 @@
  * basis), so it can be driven deterministically from a test.
  */
 
-export type Phase = 'idle' | 'waiting' | 'go' | 'result' | 'toosoon' | 'summary';
+export type Phase = "idle" | "waiting" | "go" | "result" | "toosoon" | "summary";
 
 export interface ReactionTimerOptions {
   trials?: number;
@@ -28,7 +28,7 @@ export class ReactionTimer {
   private readonly skipAfter: number;
   private readonly rand: () => number;
 
-  phase: Phase = 'idle';
+  phase: Phase = "idle";
   /** 1-based trial in progress (or just finished). */
   trial = 0;
   results: number[] = [];
@@ -50,22 +50,22 @@ export class ReactionTimer {
   }
 
   get ledOn(): boolean {
-    return this.phase === 'go';
+    return this.phase === "go";
   }
 
   get lines(): LcdLines {
     switch (this.phase) {
-      case 'idle':
-        return ['Reaction timer', 'Press to start'];
-      case 'waiting':
-        return [`Trial ${this.trial} of ${this.trials}`, 'Wait...'];
-      case 'go':
-        return ['NOW!', ''];
-      case 'result':
+      case "idle":
+        return ["Reaction timer", "Press to start"];
+      case "waiting":
+        return [`Trial ${this.trial} of ${this.trials}`, "Wait..."];
+      case "go":
+        return ["NOW!", ""];
+      case "result":
         return [`Trial ${this.trial} of ${this.trials}`, `${this.lastMs} ms`];
-      case 'toosoon':
-        return ['Too soon!', 'Try again'];
-      case 'summary': {
+      case "toosoon":
+        return ["Too soon!", "Try again"];
+      case "summary": {
         const avg = Math.round(this.results.reduce((a, b) => a + b, 0) / Math.max(1, this.results.length));
         return [`Avg ${avg} ms`, `Best ${Math.min(...this.results)} ms`];
       }
@@ -75,53 +75,53 @@ export class ReactionTimer {
   /** The user pressed the button (click, Space or Enter) at time `now`. */
   press(now: number): void {
     switch (this.phase) {
-      case 'idle':
+      case "idle":
         this.results = [];
         this.trial = 1;
         this.beginWait(now);
         break;
-      case 'waiting':
-        this.set('toosoon', now);
+      case "waiting":
+        this.set("toosoon", now);
         break;
-      case 'go':
+      case "go":
         this.lastMs = Math.max(0, Math.round(now - this.litAt));
         this.results.push(this.lastMs);
-        this.set('result', now);
+        this.set("result", now);
         break;
-      case 'result':
+      case "result":
         if (now - this.phaseAt >= this.skipAfter) this.advance(now);
         break;
-      case 'toosoon':
+      case "toosoon":
         break;
-      case 'summary':
-        this.set('idle', now);
+      case "summary":
+        this.set("idle", now);
         break;
     }
   }
 
   /** Advance timers. Call once per rendered frame; `now` is that frame's time, which is when the LED lights. */
   tick(now: number): void {
-    if (this.phase === 'waiting' && now >= this.goAt) {
+    if (this.phase === "waiting" && now >= this.goAt) {
       this.litAt = now;
-      this.set('go', now);
-    } else if ((this.phase === 'result' || this.phase === 'toosoon') && now - this.phaseAt >= this.hold) {
+      this.set("go", now);
+    } else if ((this.phase === "result" || this.phase === "toosoon") && now - this.phaseAt >= this.hold) {
       this.advance(now);
     }
   }
 
   /** Focus left the prop: drop everything. */
   blur(): void {
-    if (this.phase === 'idle' && this.results.length === 0 && this.trial === 0) return;
+    if (this.phase === "idle" && this.results.length === 0 && this.trial === 0) return;
     this.results = [];
     this.trial = 0;
-    this.set('idle', 0);
+    this.set("idle", 0);
   }
 
   private advance(now: number): void {
-    if (this.phase === 'toosoon') {
+    if (this.phase === "toosoon") {
       this.beginWait(now); // same trial number
     } else if (this.results.length >= this.trials) {
-      this.set('summary', now);
+      this.set("summary", now);
     } else {
       this.trial = this.results.length + 1;
       this.beginWait(now);
@@ -130,7 +130,7 @@ export class ReactionTimer {
 
   private beginWait(now: number): void {
     this.goAt = now + (this.minDelay + this.rand() * (this.maxDelay - this.minDelay)) * 1000;
-    this.set('waiting', now);
+    this.set("waiting", now);
   }
 
   private set(phase: Phase, now: number): void {

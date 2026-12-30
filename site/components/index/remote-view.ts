@@ -59,13 +59,21 @@ export class RemoteView {
   private watch: ResizeObserver;
   private still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  constructor(private canvas: HTMLCanvasElement, name: string, private geo: RemoteGeo, ready: () => void) {
+  constructor(
+    private canvas: HTMLCanvasElement,
+    name: string,
+    private geo: RemoteGeo,
+    ready: () => void,
+  ) {
     const gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false });
     if (!gl) throw new Error("no webgl2");
     this.gl = gl;
     this.keys = geo.keys.map(() => ({ down: 0, hot: 0, live: 1, held: false, over: false, on: true, until: 0 }));
     const p = (this.p = gl.createProgram());
-    for (const [t, src] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]] as const) {
+    for (const [t, src] of [
+      [gl.VERTEX_SHADER, VERT],
+      [gl.FRAGMENT_SHADER, FRAG],
+    ] as const) {
       const s = gl.createShader(t)!;
       gl.shaderSource(s, src);
       gl.compileShader(s);
@@ -73,12 +81,34 @@ export class RemoteView {
       gl.attachShader(p, s);
     }
     gl.linkProgram(p);
-    for (const n of ["uLight", "uMask", "uKeys", "uDown", "uHot", "uLive", "uMean", "uLed", "uShift", "uBlink", "uAspect"]) this.u[n] = gl.getUniformLocation(p, n);
+    for (const n of [
+      "uLight",
+      "uMask",
+      "uKeys",
+      "uDown",
+      "uHot",
+      "uLive",
+      "uMean",
+      "uLed",
+      "uShift",
+      "uBlink",
+      "uAspect",
+    ])
+      this.u[n] = gl.getUniformLocation(p, n);
     gl.bindVertexArray(gl.createVertexArray());
     this.watch = new ResizeObserver(() => this.wake());
     this.watch.observe(canvas);
-    void Promise.all([this.load(0, `remote-${name}.webp`), this.load(1, `remote-${name}-mask.webp`), this.load(2, `remote-${name}-keys.webp`, true)])
-      .then(() => { if (!this.dead) { this.up = true; this.wake(); ready(); } });
+    void Promise.all([
+      this.load(0, `remote-${name}.webp`),
+      this.load(1, `remote-${name}-mask.webp`),
+      this.load(2, `remote-${name}-keys.webp`, true),
+    ]).then(() => {
+      if (!this.dead) {
+        this.up = true;
+        this.wake();
+        ready();
+      }
+    });
   }
 
   /** the colour of the light coming off the glass, 0 to 1 */
@@ -92,19 +122,35 @@ export class RemoteView {
     if (!k || k.held === on) return;
     k.held = on;
     // a quick tap still goes all the way down
-    if (on) { k.until = performance.now() + 120; this.blinkAt = performance.now(); }
+    if (on) {
+      k.until = performance.now() + 120;
+      this.blinkAt = performance.now();
+    }
     this.wake();
   }
   /** the click itself; from a keyboard it is also the press */
   fire(name: string) {
-    const k = this.key(name), n = performance.now();
+    const k = this.key(name),
+      n = performance.now();
     if (!k || n < k.until + 400) return;
     k.until = n + 130;
     this.blinkAt = n;
     this.wake();
   }
-  hover(name: string, on: boolean) { const k = this.key(name); if (k) { k.over = on; this.wake(); } }
-  live(name: string, on: boolean) { const k = this.key(name); if (k) { k.on = on; this.wake(); } }
+  hover(name: string, on: boolean) {
+    const k = this.key(name);
+    if (k) {
+      k.over = on;
+      this.wake();
+    }
+  }
+  live(name: string, on: boolean) {
+    const k = this.key(name);
+    if (k) {
+      k.on = on;
+      this.wake();
+    }
+  }
 
   destroy() {
     this.dead = true;
@@ -113,8 +159,15 @@ export class RemoteView {
     // the canvas may be handed straight back by a strict-mode remount, so its context is left alone
   }
 
-  private key(name: string) { return this.keys[this.geo.keys.findIndex((k) => k[0] === name)]; }
-  private wake() { if (!this.raf && this.up && !this.dead) { this.last = performance.now(); this.raf = requestAnimationFrame(this.frame); } }
+  private key(name: string) {
+    return this.keys[this.geo.keys.findIndex((k) => k[0] === name)];
+  }
+  private wake() {
+    if (!this.raf && this.up && !this.dead) {
+      this.last = performance.now();
+      this.raf = requestAnimationFrame(this.frame);
+    }
+  }
 
   private frame = (n: number) => {
     this.raf = 0;
@@ -137,20 +190,38 @@ export class RemoteView {
     this.mean = this.mean.map((x, i) => go(x, this.to[i], 110));
     const b = n - this.blinkAt;
     let blink = 0;
-    if (b < 420 && !this.still) { busy = true; blink = b < 130 ? 1 : b < 210 ? 0.1 : b < 320 ? 1 : 1 - (b - 320) / 100; }
+    if (b < 420 && !this.still) {
+      busy = true;
+      blink = b < 130 ? 1 : b < 210 ? 0.1 : b < 320 ? 1 : 1 - (b - 320) / 100;
+    }
 
-    const gl = this.gl, c = this.canvas, dpr = Math.min(devicePixelRatio || 1, 2);
-    const W = Math.round(c.clientWidth * dpr), H = Math.round(c.clientHeight * dpr);
-    if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+    const gl = this.gl,
+      c = this.canvas,
+      dpr = Math.min(devicePixelRatio || 1, 2);
+    const W = Math.round(c.clientWidth * dpr),
+      H = Math.round(c.clientHeight * dpr);
+    if (c.width !== W || c.height !== H) {
+      c.width = W;
+      c.height = H;
+    }
     gl.viewport(0, 0, W, H);
     gl.useProgram(this.p);
     gl.uniform1i(this.u.uLight, 0);
     gl.uniform1i(this.u.uMask, 1);
     gl.uniform1i(this.u.uKeys, 2);
     const all = (f: (k: Key) => number) => Array.from({ length: MAX }, (_, i) => (this.keys[i] ? f(this.keys[i]) : 0));
-    gl.uniform1fv(this.u.uDown, all((k) => k.down));
-    gl.uniform1fv(this.u.uHot, all((k) => k.hot));
-    gl.uniform1fv(this.u.uLive, all((k) => k.live));
+    gl.uniform1fv(
+      this.u.uDown,
+      all((k) => k.down),
+    );
+    gl.uniform1fv(
+      this.u.uHot,
+      all((k) => k.hot),
+    );
+    gl.uniform1fv(
+      this.u.uLive,
+      all((k) => k.live),
+    );
     gl.uniform3fv(this.u.uMean, this.mean);
     gl.uniform2fv(this.u.uLed, this.geo.led);
     gl.uniform2fv(this.u.uShift, this.geo.shift);

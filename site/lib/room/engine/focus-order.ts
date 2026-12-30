@@ -18,7 +18,12 @@ export interface FocusItem {
 /** Objects closer than this in x (fraction of the picture width) count as one column. */
 export const COLUMN = 0.035;
 
-export function focusOrder<T extends FocusItem>(items: readonly T[], zoneOrder: readonly string[], width = 1, column = COLUMN): T[] {
+export function focusOrder<T extends FocusItem>(
+  items: readonly T[],
+  zoneOrder: readonly string[],
+  width = 1,
+  column = COLUMN,
+): T[] {
   const rank = (zone: string) => {
     const i = zoneOrder.indexOf(zone);
     return i < 0 ? zoneOrder.length : i;
@@ -45,6 +50,8 @@ export function focusOrder<T extends FocusItem>(items: readonly T[], zoneOrder: 
       out.push({ item, zone: rank(zone), column });
     }
   }
-  out.sort((a, b) => a.zone - b.zone || a.column - b.column || a.item.y - b.item.y || a.item.id.localeCompare(b.item.id));
+  out.sort(
+    (a, b) => a.zone - b.zone || a.column - b.column || a.item.y - b.item.y || a.item.id.localeCompare(b.item.id),
+  );
   return out.map((o) => o.item);
 }

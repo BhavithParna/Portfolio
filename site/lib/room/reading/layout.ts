@@ -1,5 +1,5 @@
-import { MONO_FAMILY, READ_FAMILY, UI_FAMILY } from '@/lib/fonts';
-import type { Block, ReadDoc } from './content';
+import { MONO_FAMILY, READ_FAMILY, UI_FAMILY } from "@/lib/fonts";
+import type { Block, ReadDoc } from "./content";
 
 /**
  * Typesetting for in-world reading. A document is set into pages (columns) in layout units: every
@@ -9,9 +9,9 @@ import type { Block, ReadDoc } from './content';
  * (components/room/Sheet.tsx), so the two line up and the resting text is as sharp as the page.
  */
 
-export type Theme = 'paper' | 'screen';
-export type FontKey = 'serif' | 'serifItalic' | 'serifMedium' | 'sans' | 'mono';
-export type Ink = 'ink' | 'soft' | 'accent' | 'faint';
+export type Theme = "paper" | "screen";
+export type FontKey = "serif" | "serifItalic" | "serifMedium" | "sans" | "mono";
+export type Ink = "ink" | "soft" | "accent" | "faint";
 
 export const PAGE_H = 1000;
 
@@ -31,7 +31,7 @@ export interface Run {
 }
 
 export interface PageBox {
-  kind: 'image' | 'redact';
+  kind: "image" | "redact";
   x: number;
   y: number;
   w: number;
@@ -63,20 +63,20 @@ export interface LayoutOptions {
   folio?: boolean;
 }
 
-export const INK: Record<Theme, Record<Ink | 'paper', string>> = {
-  paper: { paper: '#f1e9d8', ink: '#221b15', soft: '#5f5246', accent: '#9b3f24', faint: '#968a7b' },
-  screen: { paper: '#0c1411', ink: '#e4eee8', soft: '#9cb2a8', accent: '#86d8b6', faint: '#5d7068' },
+export const INK: Record<Theme, Record<Ink | "paper", string>> = {
+  paper: { paper: "#f1e9d8", ink: "#221b15", soft: "#5f5246", accent: "#9b3f24", faint: "#968a7b" },
+  screen: { paper: "#0c1411", ink: "#e4eee8", soft: "#9cb2a8", accent: "#86d8b6", faint: "#5d7068" },
 };
 
 export function fontFamily(f: FontKey): string {
-  if (f === 'sans') return UI_FAMILY;
-  if (f === 'mono') return MONO_FAMILY;
+  if (f === "sans") return UI_FAMILY;
+  if (f === "mono") return MONO_FAMILY;
   return READ_FAMILY;
 }
 
 export function fontCss(f: FontKey, size: number): string {
-  const style = f === 'serifItalic' ? 'italic' : 'normal';
-  const weight = f === 'serifMedium' ? 500 : f === 'sans' ? 500 : 400;
+  const style = f === "serifItalic" ? "italic" : "normal";
+  const weight = f === "serifMedium" ? 500 : f === "sans" ? 500 : 400;
   return `${style} ${weight} ${size}px ${fontFamily(f)}`;
 }
 
@@ -88,7 +88,7 @@ const widthCache = new Map<string, number>();
 const metricCache = new Map<FontKey, { a: number; d: number }>();
 
 function measureCtx(): CanvasRenderingContext2D {
-  if (!ctx) ctx = document.createElement('canvas').getContext('2d')!;
+  if (!ctx) ctx = document.createElement("canvas").getContext("2d")!;
   return ctx;
 }
 
@@ -116,7 +116,7 @@ export function fontMetrics(f: FontKey): { a: number; d: number } {
   if (!m) {
     const c = measureCtx();
     c.font = fontCss(f, REF);
-    const tm = c.measureText('Hg');
+    const tm = c.measureText("Hg");
     const a = (tm.fontBoundingBoxAscent ?? REF * 0.9) / REF;
     const d = (tm.fontBoundingBoxDescent ?? REF * 0.25) / REF;
     m = { a, d };
@@ -133,7 +133,7 @@ function baseline(top: number, lh: number, f: FontKey, size: number): number {
 function wrap(text: string, f: FontKey, size: number, width: number): string[] {
   const words = text.split(/\s+/).filter(Boolean);
   const lines: string[] = [];
-  let line = '';
+  let line = "";
   for (const word of words) {
     const next = line ? `${line} ${word}` : word;
     if (!line || measure(next, f, size) <= width) line = next;
@@ -157,17 +157,19 @@ interface Style {
   after: number;
 }
 
-function styles(k: number): Record<'title' | 'line' | 'lead' | 'body' | 'bullet' | 'label' | 'value' | 'link' | 'folio', Style> {
+function styles(
+  k: number,
+): Record<"title" | "line" | "lead" | "body" | "bullet" | "label" | "value" | "link" | "folio", Style> {
   return {
-    title: { font: 'serifMedium', size: 50 * k, lh: 54 * k, ink: 'ink', after: 0.28 },
-    line: { font: 'serifItalic', size: 23 * k, lh: 32 * k, ink: 'soft', after: 1.15 },
-    lead: { font: 'serif', size: 26 * k, lh: 37 * k, ink: 'ink', after: 0.55 },
-    body: { font: 'serif', size: 23.5 * k, lh: 34 * k, ink: 'ink', after: 0.6 },
-    bullet: { font: 'serif', size: 23.5 * k, lh: 33 * k, ink: 'ink', after: 0.32 },
-    label: { font: 'sans', size: 17 * k, lh: 34 * k, ink: 'soft', after: 0 },
-    value: { font: 'serif', size: 25 * k, lh: 36 * k, ink: 'ink', after: 0.55 },
-    link: { font: 'sans', size: 18 * k, lh: 30 * k, ink: 'accent', after: 0 },
-    folio: { font: 'serif', size: 17 * k, lh: 24 * k, ink: 'faint', after: 0 },
+    title: { font: "serifMedium", size: 50 * k, lh: 54 * k, ink: "ink", after: 0.28 },
+    line: { font: "serifItalic", size: 23 * k, lh: 32 * k, ink: "soft", after: 1.15 },
+    lead: { font: "serif", size: 26 * k, lh: 37 * k, ink: "ink", after: 0.55 },
+    body: { font: "serif", size: 23.5 * k, lh: 34 * k, ink: "ink", after: 0.6 },
+    bullet: { font: "serif", size: 23.5 * k, lh: 33 * k, ink: "ink", after: 0.32 },
+    label: { font: "sans", size: 17 * k, lh: 34 * k, ink: "soft", after: 0 },
+    value: { font: "serif", size: 25 * k, lh: 36 * k, ink: "ink", after: 0.55 },
+    link: { font: "sans", size: 18 * k, lh: 30 * k, ink: "accent", after: 0 },
+    folio: { font: "serif", size: 17 * k, lh: 24 * k, ink: "faint", after: 0 },
   };
 }
 
@@ -193,7 +195,18 @@ export function layoutDoc(doc: ReadDoc, o: LayoutOptions): Page[] {
   };
   const pushLine = (text: string, s: Style, x = x0, href?: string) => {
     if (y + s.lh > y1 && (page.runs.length || page.boxes.length)) newPage();
-    page.runs.push({ text, x, top: y, lh: s.lh, base: baseline(y, s.lh, s.font, s.size), font: s.font, size: s.size, ink: s.ink, w: measure(text, s.font, s.size), href });
+    page.runs.push({
+      text,
+      x,
+      top: y,
+      lh: s.lh,
+      base: baseline(y, s.lh, s.font, s.size),
+      font: s.font,
+      size: s.size,
+      ink: s.ink,
+      w: measure(text, s.font, s.size),
+      href,
+    });
     y += s.lh;
   };
   const gap = (s: Style) => {
@@ -202,18 +215,18 @@ export function layoutDoc(doc: ReadDoc, o: LayoutOptions): Page[] {
 
   const setBlock = (b: Block) => {
     switch (b.t) {
-      case 'title': {
+      case "title": {
         for (const l of wrap(b.text, S.title.font, S.title.size, width)) pushLine(l, S.title);
         gap(S.title);
         break;
       }
-      case 'line': {
+      case "line": {
         if (!b.text) break;
         for (const l of wrap(b.text, S.line.font, S.line.size, width)) pushLine(l, S.line);
         gap(S.line);
         break;
       }
-      case 'para': {
+      case "para": {
         const s = b.lead ? S.lead : S.body;
         const lines = wrap(b.text, s.font, s.size, width);
         // no lone first line at a page's foot
@@ -222,30 +235,40 @@ export function layoutDoc(doc: ReadDoc, o: LayoutOptions): Page[] {
         gap(s);
         break;
       }
-      case 'bullets': {
+      case "bullets": {
         const s = S.bullet;
         const indent = s.size * 1.15;
         for (const item of b.items) {
           const lines = wrap(item, s.font, s.size, width - indent);
           // an item stays on one page
           if (y + s.lh * lines.length > y1) newPage();
-          page.runs.push({ text: '–', x: x0, top: y, lh: s.lh, base: baseline(y, s.lh, s.font, s.size), font: s.font, size: s.size, ink: 'faint', w: measure('–', s.font, s.size) });
+          page.runs.push({
+            text: "–",
+            x: x0,
+            top: y,
+            lh: s.lh,
+            base: baseline(y, s.lh, s.font, s.size),
+            font: s.font,
+            size: s.size,
+            ink: "faint",
+            w: measure("–", s.font, s.size),
+          });
           lines.forEach((l) => pushLine(l, s, x0 + indent));
           y += s.after * s.lh;
         }
         y += 0.35 * s.lh;
         break;
       }
-      case 'links': {
+      case "links": {
         for (const item of b.items) {
           if (y + S.value.lh > y1) newPage();
           // one line each, the name folded in: no labels stacked over the links
-          pushLine(`${item.label} \u2014 ${item.value}`, { ...S.value, ink: 'accent' }, x0, item.href);
+          pushLine(`${item.label} \u2014 ${item.value}`, { ...S.value, ink: "accent" }, x0, item.href);
           y += S.value.after * S.value.lh;
         }
         break;
       }
-      case 'image': {
+      case "image": {
         const room = y1 - y;
         let h = Math.min((width * b.h) / b.w, PAGE_H * 0.5);
         if (room < Math.min(h, 170 * k)) {
@@ -253,20 +276,20 @@ export function layoutDoc(doc: ReadDoc, o: LayoutOptions): Page[] {
           h = Math.min(h, y1 - y);
         } else h = Math.min(h, room);
         y += 8 * k;
-        page.boxes.push({ kind: 'image', x: x0, y, w: width, h, src: b.src, alt: b.alt, nw: b.w, nh: b.h });
+        page.boxes.push({ kind: "image", x: x0, y, w: width, h, src: b.src, alt: b.alt, nw: b.w, nh: b.h });
         y += h + 24 * k;
         break;
       }
-      case 'redact': {
+      case "redact": {
         const s = S.body;
         for (const w of b.widths) {
           if (y + s.lh > y1) newPage();
-          if (w) page.boxes.push({ kind: 'redact', x: x0, y: y + s.lh * 0.2, w: (width * w) / 100, h: s.lh * 0.6 });
+          if (w) page.boxes.push({ kind: "redact", x: x0, y: y + s.lh * 0.2, w: (width * w) / 100, h: s.lh * 0.6 });
           y += s.lh;
         }
         break;
       }
-      case 'break': {
+      case "break": {
         if (b.soft && !o.twoUp) {
           y += S.body.lh * 0.6;
           break;
@@ -285,7 +308,18 @@ export function layoutDoc(doc: ReadDoc, o: LayoutOptions): Page[] {
     if (y + s.lh * 1.6 > y1) newPage();
     // at the foot of the last page, above the folio
     const top = y1 - s.lh + 8 * k;
-    page.runs.push({ text, x: x0, top, lh: s.lh, base: baseline(top, s.lh, s.font, s.size), font: s.font, size: s.size, ink: s.ink, w: measure(text, s.font, s.size), href: doc.link.href });
+    page.runs.push({
+      text,
+      x: x0,
+      top,
+      lh: s.lh,
+      base: baseline(top, s.lh, s.font, s.size),
+      font: s.font,
+      size: s.size,
+      ink: s.ink,
+      w: measure(text, s.font, s.size),
+      href: doc.link.href,
+    });
   }
   pages.push(page);
 
@@ -297,7 +331,17 @@ export function layoutDoc(doc: ReadDoc, o: LayoutOptions): Page[] {
       const top = PAGE_H - padTop * 0.62 - s.lh;
       // the outer corner: left pages (odd numbers sit on the left in a spread) on the left
       const x = o.twoUp && p.number % 2 === 1 ? x0 : x1 - w;
-      p.runs.push({ text, x, top, lh: s.lh, base: baseline(top, s.lh, s.font, s.size), font: s.font, size: s.size, ink: s.ink, w });
+      p.runs.push({
+        text,
+        x,
+        top,
+        lh: s.lh,
+        base: baseline(top, s.lh, s.font, s.size),
+        font: s.font,
+        size: s.size,
+        ink: s.ink,
+        w,
+      });
     }
   }
   return pages;
@@ -305,7 +349,9 @@ export function layoutDoc(doc: ReadDoc, o: LayoutOptions): Page[] {
 
 /** Ask for the reading faces and wait (briefly) until they can be measured. */
 export async function fontsReady(timeoutMs = 2500): Promise<void> {
-  if (typeof document === 'undefined' || !document.fonts) return;
-  const loads = (['serif', 'serifItalic', 'serifMedium', 'sans'] as FontKey[]).map((f) => document.fonts.load(fontCss(f, 24), 'Aa').catch(() => []));
+  if (typeof document === "undefined" || !document.fonts) return;
+  const loads = (["serif", "serifItalic", "serifMedium", "sans"] as FontKey[]).map((f) =>
+    document.fonts.load(fontCss(f, 24), "Aa").catch(() => []),
+  );
   await Promise.race([Promise.all(loads), new Promise((r) => setTimeout(r, timeoutMs))]);
 }

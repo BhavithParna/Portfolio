@@ -16,14 +16,14 @@
 
 export type Vec3 = readonly [number, number, number];
 
-export type WaveEase = 'out' | 'inOut' | 'linear';
+export type WaveEase = "out" | "inOut" | "linear";
 
 export interface WaveShape {
   /** Seconds the front takes from the source to past the furthest point of the room. */
   seconds: number;
   ease: WaveEase;
   /** 'out' spreads from the source; 'in' contracts toward it (only used for a recede). */
-  direction: 'out' | 'in';
+  direction: "out" | "in";
   /** Half-width of the soft edge between looks, metres. */
   edge: number;
   /** How far the noise pushes the front back and forth, metres. */
@@ -45,8 +45,8 @@ export interface WaveShape {
 
 export const DEFAULT_SHAPE: WaveShape = {
   seconds: 5.5,
-  ease: 'out',
-  direction: 'out',
+  ease: "out",
+  direction: "out",
   edge: 0.025,
   noiseAmp: 0.16,
   noiseScale: 2.2,
@@ -92,7 +92,10 @@ export interface FrontRange {
  * The margins make coverage 0 and 1 exact: no fragment is touched at 0, every fragment is fully
  * in the new look (band passed too) at 1.
  */
-export function frontRange(maxD: number, s: Pick<WaveShape, 'edge' | 'noiseAmp' | 'seconds' | 'bandSeconds' | 'rings' | 'ringSpacing'>): FrontRange {
+export function frontRange(
+  maxD: number,
+  s: Pick<WaveShape, "edge" | "noiseAmp" | "seconds" | "bandSeconds" | "rings" | "ringSpacing">,
+): FrontRange {
   const margin = s.edge + s.noiseAmp + 0.01;
   const start = -margin;
   const travel = maxD + 2 * margin;
@@ -104,34 +107,34 @@ export function frontRange(maxD: number, s: Pick<WaveShape, 'edge' | 'noiseAmp' 
 
 export function easeWave(t: number, ease: WaveEase): number {
   const x = Math.min(1, Math.max(0, t));
-  if (ease === 'linear') return x;
-  if (ease === 'inOut') return x * x * (3 - 2 * x);
+  if (ease === "linear") return x;
+  if (ease === "inOut") return x * x * (3 - 2 * x);
   // out: fast from the source, slowing as it reaches the far walls (water losing head)
   return 1 - Math.pow(1 - x, 1.7);
 }
 
 /** Front for a coverage 0..1 (coverage = share of the transition done, after easing). */
-export function frontAt(coverage: number, r: FrontRange, direction: 'out' | 'in'): number {
+export function frontAt(coverage: number, r: FrontRange, direction: "out" | "in"): number {
   const c = Math.min(1, Math.max(0, coverage));
-  return direction === 'out' ? r.start + (r.end - r.start) * c : r.end - (r.end - r.start) * c;
+  return direction === "out" ? r.start + (r.end - r.start) * c : r.end - (r.end - r.start) * c;
 }
 
 /** Inverse of frontAt. */
-export function coverageAt(front: number, r: FrontRange, direction: 'out' | 'in'): number {
+export function coverageAt(front: number, r: FrontRange, direction: "out" | "in"): number {
   const k = (front - r.start) / Math.max(1e-6, r.end - r.start);
-  return Math.min(1, Math.max(0, direction === 'out' ? k : 1 - k));
+  return Math.min(1, Math.max(0, direction === "out" ? k : 1 - k));
 }
 
 /**
  * How far past a point the front is, metres (>0: the point is covered by the new look; no noise).
  * Used for reveals: an object starts appearing when this crosses 0.
  */
-export function passedBy(distance: number, front: number, direction: 'out' | 'in'): number {
-  return direction === 'out' ? front - distance : distance - front;
+export function passedBy(distance: number, front: number, direction: "out" | "in"): number {
+  return direction === "out" ? front - distance : distance - front;
 }
 
 /** The new look's weight at a point with no noise: 1 well inside, 0 well outside, smooth over +-edge. */
-export function maskAt(distance: number, front: number, edge: number, direction: 'out' | 'in'): number {
+export function maskAt(distance: number, front: number, edge: number, direction: "out" | "in"): number {
   const x = -passedBy(distance, front, direction);
   const e = Math.max(1e-4, edge);
   const t = Math.min(1, Math.max(0, (x + e) / (2 * e)));
@@ -142,7 +145,14 @@ export function maskAt(distance: number, front: number, edge: number, direction:
  * Reveal progress 0..1 of something at `distance` that takes `seconds` to appear once the front
  * passes it (after `delay` seconds), at the wave's mean `speed`.
  */
-export function revealAt(distance: number, front: number, direction: 'out' | 'in', speed: number, seconds: number, delay = 0): number {
+export function revealAt(
+  distance: number,
+  front: number,
+  direction: "out" | "in",
+  speed: number,
+  seconds: number,
+  delay = 0,
+): number {
   const passed = passedBy(distance, front, direction) - delay * speed;
   if (seconds <= 0) return passed > 0 ? 1 : 0;
   return Math.min(1, Math.max(0, passed / (speed * seconds)));

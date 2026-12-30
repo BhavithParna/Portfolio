@@ -26,7 +26,12 @@ const KEY_PREV = new Set(["ArrowLeft", "PageUp"]);
 
 /** matrix3d that takes a w x h box onto the quad tl, tr, br, bl (screen pixels). */
 function quadMatrix(w: number, h: number, q: [number, number][]): string | null {
-  const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = q as [[number, number], [number, number], [number, number], [number, number]];
+  const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = q as [
+    [number, number],
+    [number, number],
+    [number, number],
+    [number, number],
+  ];
   const dx1 = x1 - x2;
   const dx2 = x3 - x2;
   const dx3 = x0 - x1 + x2 - x3;
@@ -89,7 +94,12 @@ function RunText({ r }: { r: Run }) {
       {r.text}
     </Link>
   ) : (
-    <a className={cls} style={style} href={r.href} {...(r.href.startsWith("mailto:") ? {} : { target: "_blank", rel: "noopener" })}>
+    <a
+      className={cls}
+      style={style}
+      href={r.href}
+      {...(r.href.startsWith("mailto:") ? {} : { target: "_blank", rel: "noopener" })}
+    >
       {r.text}
     </a>
   );
@@ -101,9 +111,22 @@ function PageInk({ page, ox }: { page: Page; ox: number }) {
       {page.boxes.map((b, i) =>
         b.kind === "image" && b.src ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img key={i} className="reader-img" src={b.src} alt="" aria-hidden="true" draggable={false} style={{ left: u(b.x + ox), top: u(b.y), width: u(b.w), height: u(b.h) }} />
+          <img
+            key={i}
+            className="reader-img"
+            src={b.src}
+            alt=""
+            aria-hidden="true"
+            draggable={false}
+            style={{ left: u(b.x + ox), top: u(b.y), width: u(b.w), height: u(b.h) }}
+          />
         ) : (
-          <i key={i} className="reader-redact" aria-hidden="true" style={{ left: u(b.x + ox), top: u(b.y), width: u(b.w), height: u(b.h) }} />
+          <i
+            key={i}
+            className="reader-redact"
+            aria-hidden="true"
+            style={{ left: u(b.x + ox), top: u(b.y), width: u(b.w), height: u(b.h) }}
+          />
         ),
       )}
       {page.runs.map((r, i) => (
@@ -158,7 +181,11 @@ function DocText({ doc, tabbable }: { doc: ReadDoc; tabbable: boolean }) {
           <ul key={i} className="reader-doc-links">
             {b.items.map((l) => (
               <li key={l.href}>
-                <a href={l.href} tabIndex={tab} {...(l.href.startsWith("mailto:") ? {} : { target: "_blank", rel: "noopener" })}>
+                <a
+                  href={l.href}
+                  tabIndex={tab}
+                  {...(l.href.startsWith("mailto:") ? {} : { target: "_blank", rel: "noopener" })}
+                >
                   {l.label}: {l.value}
                 </a>
               </li>
@@ -226,7 +253,12 @@ function Face({ face, view, edge, canPrev, canNext, onTurn, register }: FaceProp
         <PageInk key={`${view}-${i}`} page={p} ox={i * colW} />
       ))}
       {(edge === "prev" || edge === "both") && canPrev && (
-        <button type="button" className="reader-edge reader-edge-prev" aria-label="Previous page" onClick={() => onTurn(-1)}>
+        <button
+          type="button"
+          className="reader-edge reader-edge-prev"
+          aria-label="Previous page"
+          onClick={() => onTurn(-1)}
+        >
           <span aria-hidden="true">‹</span>
         </button>
       )}
@@ -331,10 +363,11 @@ export default function Sheet({ core, hostRef }: { core: RoomCore; hostRef: RefO
       if (showing) {
         let x = -Infinity;
         let y = -Infinity;
-        for (const f of faces) for (const [cx, cy] of f.corners) {
-          x = Math.max(x, cx);
-          y = Math.max(y, cy);
-        }
+        for (const f of faces)
+          for (const [cx, cy] of f.corners) {
+            x = Math.max(x, cx);
+            y = Math.max(y, cy);
+          }
         corner = [x, y];
       }
       if (cap) {
@@ -502,10 +535,20 @@ export default function Sheet({ core, hostRef }: { core: RoomCore; hostRef: RefO
           <div className="reader-doc-bar">
             {st.views > 1 && (
               <span className="reader-doc-turn">
-                <button type="button" onClick={() => onTurn(-1)} disabled={!canPrev} aria-label="Previous page on the object">
+                <button
+                  type="button"
+                  onClick={() => onTurn(-1)}
+                  disabled={!canPrev}
+                  aria-label="Previous page on the object"
+                >
                   ‹
                 </button>
-                <button type="button" onClick={() => onTurn(1)} disabled={!canNext} aria-label="Next page on the object">
+                <button
+                  type="button"
+                  onClick={() => onTurn(1)}
+                  disabled={!canNext}
+                  aria-label="Next page on the object"
+                >
                   ›
                 </button>
               </span>

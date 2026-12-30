@@ -1,5 +1,5 @@
 /**
- * Footsteps (plan/reviews/reference-felix.md S5). Pure: the engine feeds it the camera's floor
+ * Footsteps (docs/reviews/reference-felix.md S5). Pure: the engine feeds it the camera's floor
  * position each frame while the visitor walks under their own steam (WASD, or a click on the floor),
  * and it says when a foot lands, on what, and whether that board creaks.
  *
@@ -7,7 +7,7 @@
  * it, and the camera may bob in time with it.
  */
 
-export type Surface = 'wood' | 'rug';
+export type Surface = "wood" | "rug";
 
 export interface StepEvent {
   surface: Surface;
@@ -43,8 +43,8 @@ export interface StepperOptions {
 export const STRIDE = 0.65;
 
 export function surfaceAt(x: number, z: number, rug: FloorRect | null | undefined): Surface {
-  if (rug && x >= rug.minX && x <= rug.maxX && z >= rug.minZ && z <= rug.maxZ) return 'rug';
-  return 'wood';
+  if (rug && x >= rug.minX && x <= rug.maxX && z >= rug.minZ && z <= rug.maxZ) return "rug";
+  return "wood";
 }
 
 export class Stepper {
@@ -121,7 +121,7 @@ export class Stepper {
       }
     }
     const surface = surfaceAt(x, z, this.rug);
-    if (on >= 0 && on !== this.creaked && surface === 'wood') creak = true;
+    if (on >= 0 && on !== this.creaked && surface === "wood") creak = true;
     this.creaked = on;
     if (last) this.travelled = 0;
     return { surface, x, z, foot: this.foot, creak, last, speed };

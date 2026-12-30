@@ -8,7 +8,8 @@ import RoomMount from "@/components/room/RoomMount";
 
 export const metadata: Metadata = {
   title: "Bhavith Parna — Biomedical Engineer",
-  description: "Portfolio of Bhavith Parna — Biomedical Engineer, neurotech researcher, and hardware builder from Hyderabad.",
+  description:
+    "Portfolio of Bhavith Parna — Biomedical Engineer, neurotech researcher, and hardware builder from Hyderabad.",
 };
 
 /* width/initial-scale come from Next's default viewport tag; zoom stays
@@ -22,7 +23,12 @@ const geist = Geist({ subsets: ["latin"], variable: "--font-geist-sans", display
 const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono", display: "swap" });
 // special-purpose faces kept for the horror gate and the typewriter letter
 const anton = Anton({ subsets: ["latin"], weight: "400", variable: "--font-anton-face", display: "swap" });
-const specialElite = Special_Elite({ subsets: ["latin"], weight: "400", variable: "--font-typewriter", display: "swap" });
+const specialElite = Special_Elite({
+  subsets: ["latin"],
+  weight: "400",
+  variable: "--font-typewriter",
+  display: "swap",
+});
 // display face: headings, the name, the outlined numerals
 const playfair = Playfair_Display({
   subsets: ["latin"],
@@ -61,7 +67,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     // data-scroll-behavior: Next 16 only resets the CSS smooth scroll for route
     // changes when asked to, so a new page starts at the top instantly
-    <html lang="en" className={`h-full ${geist.variable} ${geistMono.variable} ${newsreader.variable} ${anton.variable} ${specialElite.variable} ${playfair.variable} ${martian.variable}`} data-scroll-behavior="smooth">
+    <html
+      lang="en"
+      className={`h-full ${geist.variable} ${geistMono.variable} ${newsreader.variable} ${anton.variable} ${specialElite.variable} ${playfair.variable} ${martian.variable}`}
+      data-scroll-behavior="smooth"
+    >
       {/* `relative` as a class, not an inline style: GSAP's ScrollTrigger pokes
           body.style while it registers (before hydration), which rewrote a
           server style attribute and tripped React's hydration warning. */}
@@ -69,9 +79,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <AnimatedBackground />
         {/* the 3D room: created the first time the visitor is on "/", fixed behind the pages */}
         <RoomMount />
-        <div style={{ position: "relative", zIndex: 1 }}>
-          {children}
-        </div>
+        <div style={{ position: "relative", zIndex: 1 }}>{children}</div>
         <Masthead />
       </body>
     </html>

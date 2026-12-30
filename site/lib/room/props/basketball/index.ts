@@ -1,12 +1,12 @@
-import { Box3, Quaternion, Vector3 } from 'three';
-import { defineProp, type PropModule } from '../types';
+import { Box3, Quaternion, Vector3 } from "three";
+import { defineProp, type PropModule } from "../types";
 
 const DURATION = 1.7; // seconds until it is exactly at rest
 const HOP = 0.055; // metres
 const ROLL = 0.9; // radians of roll at the start
 
 export default defineProp({
-  ids: ['basketball'],
+  ids: ["basketball"],
   create(ctx): PropModule {
     const node = ctx.nodes[0] ?? null;
     const basePos = new Vector3();
@@ -42,11 +42,11 @@ export default defineProp({
         node.quaternion.copy(spin).multiply(baseQuat);
       },
       pointer(e) {
-        if (e.type === 'click' && node && !ctx.reducedMotion) {
+        if (e.type === "click" && node && !ctx.reducedMotion) {
           age = 0;
           // a nudge, then the small hop lands at 0.91 s (|sin(2 pi 1.1 t)| = 0)
-          ctx.audio.play('bounce', { volume: 0.55 });
-          ctx.audio.play('bounce', { volume: 0.25, delay: 0.91 });
+          ctx.audio.play("bounce", { volume: 0.55 });
+          ctx.audio.play("bounce", { volume: 0.25, delay: 0.91 });
         }
       },
       focus() {},

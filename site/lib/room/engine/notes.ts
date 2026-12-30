@@ -1,5 +1,5 @@
-import { Box3, PerspectiveCamera, Raycaster, Vector3, type Mesh, type Object3D } from 'three';
-import { effectiveFov, type CameraFrame, type Vec3 } from './camera';
+import { Box3, PerspectiveCamera, Raycaster, Vector3, type Mesh, type Object3D } from "three";
+import { effectiveFov, type CameraFrame, type Vec3 } from "./camera";
 
 /**
  * Where a prop's note goes, and where the camera may stand to read it.
@@ -28,7 +28,7 @@ export interface Placement {
   normal: Vector3;
   up: Vector3;
   right: Vector3;
-  mount: 'wall' | 'desk' | 'air';
+  mount: "wall" | "desk" | "air";
   /** +1: the note is on the object's right as the reader sees it; -1 on its left. */
   side: 1 | -1;
 }
@@ -92,11 +92,11 @@ export function clearSight(probe: Probe, eye: Vector3, p: Vector3, own: Set<Obje
 /** Why a camera frame fails, or null when it is good. */
 export function frameFault(frame: CameraFrame, aspect: number, sight: Sight, probe: Probe): string | null {
   const C = new Vector3(...frame.position);
-  if (!probe.isFree(C.x, C.y, C.z, CAMERA_CLEARANCE)) return 'camera inside or against geometry';
+  if (!probe.isFree(C.x, C.y, C.z, CAMERA_CLEARANCE)) return "camera inside or against geometry";
   // nothing right in front of the lens
   const look = new Vector3(...frame.target).sub(C).normalize();
   const near = firstHit(probe, C, look, 0.18);
-  if (near && !sight.own.has(near.object)) return 'geometry right in front of the camera';
+  if (near && !sight.own.has(near.object)) return "geometry right in front of the camera";
   probeCam.position.copy(C);
   probeCam.fov = effectiveFov(frame.fov, aspect);
   probeCam.aspect = aspect;
@@ -113,7 +113,7 @@ export function frameFault(frame: CameraFrame, aspect: number, sight: Sight, pro
       // the floor or desk may come close along the bottom edge; nothing else may
       ray.far = ny < 0 ? 0.22 : 0.42;
       const hit = ray.intersectObjects(probe.solids, false)[0];
-      if (hit && !sight.own.has(hit.object)) return 'geometry looming in the picture';
+      if (hit && !sight.own.has(hit.object)) return "geometry looming in the picture";
     }
   }
   let ok = 0;
@@ -122,17 +122,25 @@ export function frameFault(frame: CameraFrame, aspect: number, sight: Sight, pro
     if (s.z > 1 || Math.abs(s.x) > 0.97 || Math.abs(s.y) > 0.97) continue;
     if (clearSight(probe, C, p, sight.own)) ok++;
   }
-  if (ok < Math.ceil(sight.points.length * sight.need)) return `target hidden or off screen (${ok}/${sight.points.length} points seen)`;
+  if (ok < Math.ceil(sight.points.length * sight.need))
+    return `target hidden or off screen (${ok}/${sight.points.length} points seen)`;
   for (const p of sight.all ?? []) {
     const s = _v.copy(p).project(probeCam);
-    if (s.z > 1 || Math.abs(s.x) > 0.95 || Math.abs(s.y) > 0.9) return 'note off screen';
-    if (!clearSight(probe, C, p, sight.own, 0.006)) return 'note hidden';
+    if (s.z > 1 || Math.abs(s.x) > 0.95 || Math.abs(s.y) > 0.9) return "note off screen";
+    if (!clearSight(probe, C, p, sight.own, 0.006)) return "note hidden";
   }
   return null;
 }
 
 /** A frame `d` from `centre` along `dir` (unit, toward the camera); `shift` moves the centre up the picture. */
-export function frameAt(centre: Vector3, dir: Vector3, d: number, aspect: number, fov: number, shift: number): CameraFrame {
+export function frameAt(
+  centre: Vector3,
+  dir: Vector3,
+  d: number,
+  aspect: number,
+  fov: number,
+  shift: number,
+): CameraFrame {
   const vfov = (effectiveFov(fov, aspect) * Math.PI) / 180;
   const tv = Math.tan(vfov / 2);
   const right = new Vector3().crossVectors(UP, dir);
@@ -178,7 +186,7 @@ export function solveFrame(
         const f = make(rotateDir(dir0, yaw, pitch), scale);
         const fault = frameFault(f, aspect, sight(f), probe);
         if (!fault) return f;
-        const k = fault.replace(/ \(.*/, '');
+        const k = fault.replace(/ \(.*/, "");
         solveLog[k] = (solveLog[k] ?? 0) + 1;
       }
     }
@@ -200,8 +208,18 @@ export function boxPoints(box: Box3): Vector3[] {
 /** The four corners and the middle of a rectangle, drawn a little in. */
 export function rectPoints(p: Placement, w: number, h: number): Vector3[] {
   const out = [p.centre.clone()];
-  for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) {
-    out.push(p.centre.clone().addScaledVector(p.right, a * w * 0.42).addScaledVector(p.up, b * h * 0.42));
+  for (const [a, b] of [
+    [-1, -1],
+    [1, -1],
+    [1, 1],
+    [-1, 1],
+  ] as const) {
+    out.push(
+      p.centre
+        .clone()
+        .addScaledVector(p.right, a * w * 0.42)
+        .addScaledVector(p.up, b * h * 0.42),
+    );
   }
   return out;
 }
@@ -210,7 +228,14 @@ export function rectPoints(p: Placement, w: number, h: number): Vector3[] {
 export function rectGrid(p: Placement, w: number, h: number, n = 3): Vector3[] {
   const out: Vector3[] = [];
   const steps = Array.from({ length: n }, (_, i) => (n === 1 ? 0 : -0.45 + (0.9 * i) / (n - 1)));
-  for (const a of steps) for (const b of steps) out.push(p.centre.clone().addScaledVector(p.right, a * w).addScaledVector(p.up, b * h));
+  for (const a of steps)
+    for (const b of steps)
+      out.push(
+        p.centre
+          .clone()
+          .addScaledVector(p.right, a * w)
+          .addScaledVector(p.up, b * h),
+      );
   return out;
 }
 
@@ -249,7 +274,9 @@ export function placeNote(
   const good = (p: Placement): boolean => {
     if (rectBox(p, w, h).intersectsBox(objectZone)) return why(`${p.mount}: over the object`);
     // in sight of the reader
-    for (const q of rectGrid(p, w, h)) if (!clearSight(probe, eye, q.clone().addScaledVector(p.normal, 0.004), new Set())) return why(`${p.mount}: hidden from the reader`);
+    for (const q of rectGrid(p, w, h))
+      if (!clearSight(probe, eye, q.clone().addScaledVector(p.normal, 0.004), new Set()))
+        return why(`${p.mount}: hidden from the reader`);
     return true;
   };
 
@@ -263,7 +290,9 @@ export function placeNote(
     ray.near = 0;
     ray.far = halfDeep * 1.3 + 0.5;
     ray.firstHitOnly = false;
-    const back = ray.intersectObjects(object.meshes, false).filter((h) => h.face && Math.abs(h.face.normal.clone().transformDirection(h.object.matrixWorld).y) < 0.25);
+    const back = ray
+      .intersectObjects(object.meshes, false)
+      .filter((h) => h.face && Math.abs(h.face.normal.clone().transformDirection(h.object.matrixWorld).y) < 0.25);
     ray.firstHitOnly = true;
     if (back.length && size.y > 0.05 && Math.min(size.x, size.z) < 0.06) {
       wallHit = back[back.length - 1]!;
@@ -271,8 +300,8 @@ export function placeNote(
     }
   }
   const wallN = wallHit?.face ? wallHit.face.normal.clone().transformDirection(wallHit.object.matrixWorld) : null;
-  if (!wallHit) why('wall: none behind');
-  else if (!wallN || Math.abs(wallN.y) >= 0.25) why('wall: not upright');
+  if (!wallHit) why("wall: none behind");
+  else if (!wallN || Math.abs(wallN.y) >= 0.25) why("wall: not upright");
   if (wallHit && wallN && Math.abs(wallN.y) < 0.25) {
     if (wallN.dot(look) > 0) wallN.negate();
     const n = wallN.setY(0).normalize();
@@ -282,7 +311,11 @@ export function placeNote(
       // the wall is the back of the object's box
       let behind = 0;
       for (let i = 0; i < 8; i++) {
-        const c = new Vector3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z);
+        const c = new Vector3(
+          i & 1 ? box.max.x : box.min.x,
+          i & 2 ? box.max.y : box.min.y,
+          i & 4 ? box.max.z : box.min.z,
+        );
         behind = Math.max(behind, -c.sub(plane).dot(n));
       }
       plane.addScaledVector(n, -behind);
@@ -291,9 +324,9 @@ export function placeNote(
     const flush = (pl: Placement): boolean => {
       for (const q of rectGrid(pl, w, h, 6)) {
         const hit = firstHit(probe, q.clone().addScaledVector(n, 0.05), n.clone().negate(), 0.09);
-        if (!hit) return why('wall: no wall under a corner');
+        if (!hit) return why("wall: no wall under a corner");
         const hn = hit.face ? hit.face.normal.clone().transformDirection(hit.object.matrixWorld) : n;
-        if (Math.abs(hit.distance - 0.05) > 0.012 || Math.abs(hn.dot(n)) < 0.85) return why('wall: not flush');
+        if (Math.abs(hit.distance - 0.05) > 0.012 || Math.abs(hn.dot(n)) < 0.85) return why("wall: not flush");
       }
       return true;
     };
@@ -302,13 +335,25 @@ export function placeNote(
       for (const side of [1, -1] as const) {
         for (const extra of [0.03, 0.07, 0.12]) {
           const across = halfAcross + w / 2 + extra;
-          const c = onWall(centre.clone().addScaledVector(wr, side * across)).setY(y).addScaledVector(n, 0.003);
+          const c = onWall(centre.clone().addScaledVector(wr, side * across))
+            .setY(y)
+            .addScaledVector(n, 0.003);
           // above the object: centred over it, nudged to the side only if it must
-          if (y > box.max.y) c.copy(onWall(centre.clone().addScaledVector(wr, side * (extra - 0.03)))).setY(y).addScaledVector(n, 0.003);
-          const pl: Placement = { centre: c, normal: n.clone(), up: UP.clone(), right: wr.clone(), mount: 'wall', side };
+          if (y > box.max.y)
+            c.copy(onWall(centre.clone().addScaledVector(wr, side * (extra - 0.03))))
+              .setY(y)
+              .addScaledVector(n, 0.003);
+          const pl: Placement = {
+            centre: c,
+            normal: n.clone(),
+            up: UP.clone(),
+            right: wr.clone(),
+            mount: "wall",
+            side,
+          };
           if (flush(pl) && good(pl)) {
             if (accept(pl)) return pl;
-            why('wall: no camera sees it');
+            why("wall: no camera sees it");
           }
         }
       }
@@ -320,35 +365,48 @@ export function placeNote(
   for (const side of [1, -1] as const) {
     for (const extra of [0.03, 0.07, 0.12]) {
       for (const fwd of [0, 0.04, -0.03]) {
-        const base = centre.clone().addScaledVector(right, side * (halfAcross + w / 2 + extra)).addScaledVector(look, -fwd);
+        const base = centre
+          .clone()
+          .addScaledVector(right, side * (halfAcross + w / 2 + extra))
+          .addScaledVector(look, -fwd);
         base.y = box.min.y + 0.25;
         const down = firstHit(probe, base, new Vector3(0, -1, 0), 0.6);
         if (!down?.face) {
-          why('desk: nothing below');
+          why("desk: nothing below");
           continue;
         }
         const dn = down.face.normal.clone().transformDirection(down.object.matrixWorld);
         if (dn.y < 0.9 || Math.abs(down.point.y - box.min.y) > 0.05) {
-          why(dn.y < 0.9 ? 'desk: not level' : `desk: surface at ${down.point.y.toFixed(2)}, object foot ${box.min.y.toFixed(2)}`);
+          why(
+            dn.y < 0.9
+              ? "desk: not level"
+              : `desk: surface at ${down.point.y.toFixed(2)}, object foot ${box.min.y.toFixed(2)}`,
+          );
           continue;
         }
         // level under all of its foot
         let level = true;
         for (const a of [-1, 1]) {
-          const q = down.point.clone().addScaledVector(right, a * w * 0.45).setY(down.point.y + 0.1);
+          const q = down.point
+            .clone()
+            .addScaledVector(right, a * w * 0.45)
+            .setY(down.point.y + 0.1);
           const d2 = firstHit(probe, q, new Vector3(0, -1, 0), 0.2);
           if (!d2 || Math.abs(d2.point.y - down.point.y) > 0.008) level = false;
         }
         if (!level) {
-          why('desk: uneven');
+          why("desk: uneven");
           continue;
         }
         const toEye = eye.clone().sub(down.point).setY(0).normalize();
         const n = toEye.clone().multiplyScalar(Math.cos(lean)).addScaledVector(UP, Math.sin(lean)).normalize();
         const r = new Vector3().crossVectors(UP, n).normalize();
         const u = new Vector3().crossVectors(n, r).normalize();
-        const c = down.point.clone().addScaledVector(u, h / 2 + 0.002).addScaledVector(n, 0.002);
-        const pl: Placement = { centre: c, normal: n, up: u, right: r, mount: 'desk', side };
+        const c = down.point
+          .clone()
+          .addScaledVector(u, h / 2 + 0.002)
+          .addScaledVector(n, 0.002);
+        const pl: Placement = { centre: c, normal: n, up: u, right: r, mount: "desk", side };
         // nothing where it stands: across its face and just behind it
         let clear = true;
         for (const q of rectGrid(pl, w, h, 5)) {
@@ -356,13 +414,16 @@ export function placeNote(
         }
         // and nothing standing just in front of its foot
         for (const a of [-0.45, 0, 0.45]) {
-          const f = down.point.clone().addScaledVector(r, a * w).setY(down.point.y + 0.015);
+          const f = down.point
+            .clone()
+            .addScaledVector(r, a * w)
+            .setY(down.point.y + 0.015);
           if (firstHit(probe, f, toEye, 0.12)) clear = false;
         }
-        if (!clear) why('desk: something there');
+        if (!clear) why("desk: something there");
         else if (good(pl)) {
           if (accept(pl)) return pl;
-          why('desk: no camera sees it');
+          why("desk: no camera sees it");
         }
       }
     }
@@ -371,33 +432,43 @@ export function placeNote(
   for (const side of [1, -1] as const) {
     for (const extra of [0.04, 0.1, 0.18]) {
       for (const y of [centre.y, box.max.y - h / 2, box.max.y + 0.03 + h / 2]) {
-        const from2 = centre.clone().addScaledVector(right, side * (halfAcross + w / 2 + extra)).setY(y);
+        const from2 = centre
+          .clone()
+          .addScaledVector(right, side * (halfAcross + w / 2 + extra))
+          .setY(y);
         const hit = firstHit(probe, from2, look, 0.9, own);
         const hn = hit?.face ? hit.face.normal.clone().transformDirection(hit.object.matrixWorld) : null;
         if (!hit || !hn || Math.abs(hn.y) > 0.2) {
-          why('side wall: none');
+          why("side wall: none");
           continue;
         }
         if (hn.dot(look) > 0) hn.negate();
         const n = hn.setY(0).normalize();
         if (n.dot(look) > -0.5) {
-          why('side wall: turned away');
+          why("side wall: turned away");
           continue;
         }
         const wr = new Vector3().crossVectors(UP, n).normalize();
-        const pl: Placement = { centre: hit.point.clone().addScaledVector(n, 0.003), normal: n, up: UP.clone(), right: wr, mount: 'wall', side };
+        const pl: Placement = {
+          centre: hit.point.clone().addScaledVector(n, 0.003),
+          normal: n,
+          up: UP.clone(),
+          right: wr,
+          mount: "wall",
+          side,
+        };
         let flush = true;
         for (const q of rectGrid(pl, w, h, 6)) {
           const f = firstHit(probe, q.clone().addScaledVector(n, 0.05), n.clone().negate(), 0.09);
           if (!f || Math.abs(f.distance - 0.053) > 0.006) flush = false;
         }
         if (!flush) {
-          why('side wall: not flush');
+          why("side wall: not flush");
           continue;
         }
         if (good(pl)) {
           if (accept(pl)) return pl;
-          why('side wall: no camera sees it');
+          why("side wall: no camera sees it");
         }
       }
     }
@@ -421,7 +492,14 @@ export function placeNote(
       for (const fx of [0.32, -0.32]) {
         const c = front.point.clone().setY(centre.y + fy * size.y);
         c.addScaledVector(fr, fx * 2 * halfW).addScaledVector(n, 0.002);
-        const pl: Placement = { centre: c, normal: n.clone(), up: UP.clone(), right: fr.clone(), mount: 'wall', side: fx > 0 ? 1 : -1 };
+        const pl: Placement = {
+          centre: c,
+          normal: n.clone(),
+          up: UP.clone(),
+          right: fr.clone(),
+          mount: "wall",
+          side: fx > 0 ? 1 : -1,
+        };
         // flat under all of it: no handle, plate or lock through the paper
         let flush = true;
         for (const q of rectGrid(pl, w * 1.08, h * 1.08, 8)) {
@@ -429,13 +507,14 @@ export function placeNote(
           if (!hit || !own.has(hit.object) || Math.abs(hit.distance - 0.042) > 0.004) flush = false;
         }
         if (!flush) {
-          why('front: not flush');
+          why("front: not flush");
           continue;
         }
         let seen = true;
-        for (const q of rectGrid(pl, w, h)) if (!clearSight(probe, eye, q.clone().addScaledVector(n, 0.004), new Set())) seen = false;
+        for (const q of rectGrid(pl, w, h))
+          if (!clearSight(probe, eye, q.clone().addScaledVector(n, 0.004), new Set())) seen = false;
         if (seen && accept(pl)) return pl;
-        why('front: hidden from the reader');
+        why("front: hidden from the reader");
       }
     }
   }

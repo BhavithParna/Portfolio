@@ -37,13 +37,17 @@
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(130% 55% at 50% 112%,
+    radial-gradient(
+      130% 55% at 50% 112%,
       color-mix(in oklab, var(--ct-ember) 40%, transparent) 0%,
       color-mix(in oklab, #b0566a 26%, transparent) 38%,
-      transparent 72%),
-    linear-gradient(transparent 35%,
+      transparent 72%
+    ),
+    linear-gradient(
+      transparent 35%,
       color-mix(in oklab, #3a2b4d 45%, transparent) 72%,
-      color-mix(in oklab, #6e4050 50%, transparent) 100%);
+      color-mix(in oklab, #6e4050 50%, transparent) 100%
+    );
 }
 
 .ct-body {
@@ -76,9 +80,15 @@
   outline: none;
   border-radius: 2px;
 }
-.ct-mail[data-rolling] { overflow: hidden; }
-.ct-mail:focus-visible { box-shadow: 0 0 0 2px var(--ct-ember); }
-.ct-mail-roll { will-change: transform; }
+.ct-mail[data-rolling] {
+  overflow: hidden;
+}
+.ct-mail:focus-visible {
+  box-shadow: 0 0 0 2px var(--ct-ember);
+}
+.ct-mail-roll {
+  will-change: transform;
+}
 .ct-mail-text {
   margin: 0;
   font: inherit;
@@ -104,7 +114,9 @@
   text-decoration-thickness: 1px;
   text-underline-offset: 0.2em;
   text-decoration-color: color-mix(in oklab, var(--ct-cream) 45%, transparent);
-  transition: color 0.35s var(--ed-ease-out, ease), text-decoration-color 0.35s var(--ed-ease-out, ease);
+  transition:
+    color 0.35s var(--ed-ease-out, ease),
+    text-decoration-color 0.35s var(--ed-ease-out, ease);
 }
 .ct-arrow {
   width: 0.55em;
@@ -117,10 +129,20 @@
   stroke-linejoin: round;
   transition: transform 0.35s var(--ed-ease-out, ease);
 }
-.ct-links a:hover { color: var(--ct-ember); text-decoration-color: var(--ct-ember); }
-.ct-links a:hover .ct-arrow { transform: translate(0.12em, -0.12em); }
-.ct-links a[download]:hover .ct-arrow { transform: translateY(0.14em); }
-.ct-links a:focus-visible { outline: 2px solid var(--ct-ember); outline-offset: 4px; }
+.ct-links a:hover {
+  color: var(--ct-ember);
+  text-decoration-color: var(--ct-ember);
+}
+.ct-links a:hover .ct-arrow {
+  transform: translate(0.12em, -0.12em);
+}
+.ct-links a[download]:hover .ct-arrow {
+  transform: translateY(0.14em);
+}
+.ct-links a:focus-visible {
+  outline: 2px solid var(--ct-ember);
+  outline-offset: 4px;
+}
 
 .ct-colophon a {
   color: inherit;
@@ -130,8 +152,13 @@
   text-decoration-color: color-mix(in oklab, currentColor 40%, transparent);
   transition: text-decoration-color 0.35s var(--ed-ease-out, ease);
 }
-.ct-colophon a:hover { text-decoration-color: var(--ct-ember); }
-.ct-colophon a:focus-visible { outline: 2px solid var(--ct-ember); outline-offset: 3px; }
+.ct-colophon a:hover {
+  text-decoration-color: var(--ct-ember);
+}
+.ct-colophon a:focus-visible {
+  outline: 2px solid var(--ct-ember);
+  outline-offset: 3px;
+}
 
 /* colophon: the printer's note at the end of the issue */
 .ct-colophon {
@@ -147,7 +174,9 @@
   line-height: 1.5;
   color: var(--ct-dim);
 }
-.ct-colophon p { margin: 0; }
+.ct-colophon p {
+  margin: 0;
+}
 .ct-colophon-h {
   margin: 0;
   font-family: var(--ct-display);
@@ -156,13 +185,22 @@
   font-size: 1rem;
   color: var(--ct-cream);
 }
-.ct-room { color: var(--ct-cream) !important; }
+.ct-room {
+  color: var(--ct-cream) !important;
+}
 
 @media (max-width: 899px) {
-  .ct-mail { font-size: 7.4vw; }
-  .ct-colophon { grid-template-columns: 1fr; justify-content: start; }
+  .ct-mail {
+    font-size: 7.4vw;
+  }
+  .ct-colophon {
+    grid-template-columns: 1fr;
+    justify-content: start;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ct-mail-roll { will-change: auto; }
+  .ct-mail-roll {
+    will-change: auto;
+  }
 }

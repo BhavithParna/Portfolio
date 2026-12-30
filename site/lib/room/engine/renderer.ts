@@ -9,14 +9,22 @@ import {
   type Material,
   type PerspectiveCamera,
   type Scene,
-} from 'three';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { Pass } from 'three/addons/postprocessing/Pass.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { GRADE, GRADE_LOW, HALATION_TINTS, grainSeed, gradeUniforms, gradedOutputShader, type GradeUniforms } from './grade';
+} from "three";
+import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+import { Pass } from "three/addons/postprocessing/Pass.js";
+import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import { SMAAPass } from "three/addons/postprocessing/SMAAPass.js";
+import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+import {
+  GRADE,
+  GRADE_LOW,
+  HALATION_TINTS,
+  grainSeed,
+  gradeUniforms,
+  gradedOutputShader,
+  type GradeUniforms,
+} from "./grade";
 
 export interface BloomOptions {
   strength: number;
@@ -97,12 +105,7 @@ export class RoomRenderer {
    * is ever drawn straight to the canvas (the scene's useFrame has a render priority, so R3F's own
    * render is off), so setting AgX on the shared renderer cannot tone-map twice.
    */
-  constructor(
-    renderer: WebGLRenderer,
-    scene: Scene,
-    camera: PerspectiveCamera,
-    opts: RendererOptions = {},
-  ) {
+  constructor(renderer: WebGLRenderer, scene: Scene, camera: PerspectiveCamera, opts: RendererOptions = {}) {
     this.renderer = renderer;
     const r = this.renderer;
     r.toneMapping = AgXToneMapping;
@@ -110,10 +113,10 @@ export class RoomRenderer {
     r.outputColorSpace = SRGBColorSpace;
     r.info.autoReset = false;
     // Black, because AgX lifts any dark clear colour into a visible steel blue.
-    r.setClearColor(new Color(opts.background ?? '#000000'), 1);
+    r.setClearColor(new Color(opts.background ?? "#000000"), 1);
 
     const target = new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: this.samples });
-    target.texture.name = 'room.scene';
+    target.texture.name = "room.scene";
     this.composer = new EffectComposer(r, target);
 
     const bloomOpts = { ...DEFAULT_BLOOM, ...opts.bloom };
@@ -170,8 +173,14 @@ export class RoomRenderer {
   /** The window hand-off's colour match, 0..1 (grade.ts SKY_MATCH); tooling may swap the matrices. */
   setSkyMatch(k: number, linear?: readonly number[], square?: readonly number[], offset?: readonly number[]): void {
     this.grade.uSkyMatch.value = k;
-    if (linear) this.grade.uSkyLin.value.set(...(linear as [number, number, number, number, number, number, number, number, number]));
-    if (square) this.grade.uSkySq.value.set(...(square as [number, number, number, number, number, number, number, number, number]));
+    if (linear)
+      this.grade.uSkyLin.value.set(
+        ...(linear as [number, number, number, number, number, number, number, number, number]),
+      );
+    if (square)
+      this.grade.uSkySq.value.set(
+        ...(square as [number, number, number, number, number, number, number, number, number]),
+      );
     if (offset) this.grade.uSkyOff.value.set(...(offset as [number, number, number]));
   }
 
@@ -226,7 +235,8 @@ export class RoomRenderer {
 
   /** True once the material's program has linked (or cannot be asked: lost context, no program). */
   programReady(material: Material): boolean {
-    const program = (this.renderer.properties.get(material) as { currentProgram?: { isReady(): boolean } }).currentProgram;
+    const program = (this.renderer.properties.get(material) as { currentProgram?: { isReady(): boolean } })
+      .currentProgram;
     return !program || program.isReady();
   }
 

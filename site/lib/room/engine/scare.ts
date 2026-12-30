@@ -1,11 +1,30 @@
-import type { CameraFrame } from './camera';
-import { Raycaster, Vector3, type Mesh, type Object3D, type PerspectiveCamera, type Scene, type WebGLRenderer } from 'three';
-import { BEATS, cardAlpha, doorGlow, feetAt, figureLag, headTurn, occupantsAt, roomLight, screenAt, smooth } from '../horror/beats';
-import { disposeFigure, figureSeenBy, lightFigure, loadFigure, type Figure } from '../horror/figure';
-import { DoorGap } from '../horror/linger';
-import { TapeUi } from '../horror/ui';
-import { TapeScreen } from '../horror/screen';
-import { TapeSound, type HorrorBus } from '../horror/sound';
+import type { CameraFrame } from "./camera";
+import {
+  Raycaster,
+  Vector3,
+  type Mesh,
+  type Object3D,
+  type PerspectiveCamera,
+  type Scene,
+  type WebGLRenderer,
+} from "three";
+import {
+  BEATS,
+  cardAlpha,
+  doorGlow,
+  feetAt,
+  figureLag,
+  headTurn,
+  occupantsAt,
+  roomLight,
+  screenAt,
+  smooth,
+} from "../horror/beats";
+import { disposeFigure, figureSeenBy, lightFigure, loadFigure, type Figure } from "../horror/figure";
+import { DoorGap } from "../horror/linger";
+import { TapeUi } from "../horror/ui";
+import { TapeScreen } from "../horror/screen";
+import { TapeSound, type HorrorBus } from "../horror/sound";
 
 /**
  * The TV event: a tape, "Occupants". The first click on the TV puts a tape in (a VCR prompt on the
@@ -18,11 +37,11 @@ import { TapeSound, type HorrorBus } from '../horror/sound';
  * where they stand, moving when they move, until it stops. There is no jump scare and no face: the
  * fear is in the holds, in what the visitor finds for themselves, and in the room itself (the light
  * under the door behind them, which stays out). The beat sheet and every number is
- * in lib/room/horror/beats.ts; the research behind it in plan/reviews/horror-research.md.
+ * in lib/room/horror/beats.ts; the research behind it in docs/reviews/horror-research.md.
  *
  * Assets (the figure, one sound) are fetched on the first click and let go when the tape ends.
  * What it leaves changed in the room stays until the page is reloaded (lib/room/horror/linger.ts).
- * Sources and licences: plan/LICENSES.md.
+ * Sources and licences: docs/LICENSES.md.
  *
  * Tooling (dev only): `?tape=<seconds>` in the URL makes the second click start the tape that many
  * seconds in (every earlier beat applied), and `window.__roomScare` drives it.
@@ -55,7 +74,7 @@ export interface ScareDeps {
   seat?(frame: CameraFrame | null, seconds?: number): void;
 }
 
-export type ScarePhase = 'idle' | 'armed' | 'on' | 'leaving';
+export type ScarePhase = "idle" | "armed" | "on" | "leaving";
 
 /** How long the second click waits for the tape's files before playing without what is missing. */
 const LOAD_WAIT = 6;
@@ -84,7 +103,7 @@ const _v = new Vector3();
 const _w = new Vector3();
 
 export class Scare {
-  phase: ScarePhase = 'idle';
+  phase: ScarePhase = "idle";
   /** Red level now: always 0 (the old tape's; the engine still reads it). */
   red = 0;
   private light = 1;
@@ -123,16 +142,16 @@ export class Scare {
 
   constructor(private readonly deps: ScareDeps) {
     // tooling: headless captures drive and inspect the tape; never in production
-    if (process.env.NODE_ENV !== 'production' && typeof window !== 'undefined') {
+    if (process.env.NODE_ENV !== "production" && typeof window !== "undefined") {
       (window as unknown as { __roomScare?: Scare }).__roomScare = this;
-      const q = Number(new URLSearchParams(window.location.search).get('tape'));
+      const q = Number(new URLSearchParams(window.location.search).get("tape"));
       if (Number.isFinite(q) && q > 0) this.startAt = Math.min(q, BEATS.end - 0.5);
     }
   }
 
   /** The prompt is up or the tape is playing (Escape ends it; the TV follows it). */
   get active(): boolean {
-    return this.phase === 'armed' || this.phase === 'on';
+    return this.phase === "armed" || this.phase === "on";
   }
 
   /** Tape seconds (tooling). */
@@ -142,7 +161,7 @@ export class Scare {
 
   /** Tooling: jump the running tape to `t` seconds (beats before it are applied). */
   jump(t: number): void {
-    if (this.phase !== 'on' || this.waiting) return;
+    if (this.phase !== "on" || this.waiting) return;
     this.t = Math.max(0, Math.min(t, BEATS.end - 0.05));
     this.fire(this.t);
   }
@@ -152,43 +171,43 @@ export class Scare {
    * `origin` is the middle of the screen, `forward` points out of it into the room.
    */
   start(origin: Vector3, forward: Vector3): void {
-    if (this.phase === 'on' || this.phase === 'leaving') return;
+    if (this.phase === "on" || this.phase === "leaving") return;
     this.origin.copy(origin);
     this.forward.copy(forward).normalize();
-    if (this.phase === 'idle') this.arm();
+    if (this.phase === "idle") this.arm();
     else this.play();
   }
 
   /** Escape (or a click on the TV while it plays): eject at the prompt, switch off while playing. */
   end(): void {
-    if (this.phase === 'armed' || (this.phase === 'on' && this.waiting)) {
+    if (this.phase === "armed" || (this.phase === "on" && this.waiting)) {
       this.finish();
       return;
     }
-    if (this.phase !== 'on') return;
-    this.phase = 'leaving';
+    if (this.phase !== "on") return;
+    this.phase = "leaving";
     this.leaveT = 0;
     this.sound?.power(false);
     this.sound?.song((m) => m.duck(0, 0.15));
   }
 
   toggle(origin: Vector3, forward: Vector3): void {
-    if (this.phase === 'on') this.end();
+    if (this.phase === "on") this.end();
     else this.start(origin, forward);
   }
 
   update(dt: number): void {
-    if (this.phase === 'idle') return;
+    if (this.phase === "idle") return;
     const reduced = this.deps.reducedMotion;
     this.wall += dt;
-    if (this.phase === 'armed') {
+    if (this.phase === "armed") {
       this.armT += dt;
       this.screen?.set({ time: this.armT, gain: 0.55, feed: 0, tear: 0, snow: 0.04, off: 0, roll: reduced ? 0 : 1 });
-      this.screen?.drawOsd({ mode: 'armed', t: this.armT, reduced }, dt);
+      this.screen?.drawOsd({ mode: "armed", t: this.armT, reduced }, dt);
       if (this.armT >= BEATS.armTimeout) this.finish();
       return;
     }
-    if (this.phase === 'leaving') {
+    if (this.phase === "leaving") {
       // Escape: the set goes off fast, the room's light comes back with it
       this.leaveT += dt;
       const k = Math.min(1, this.leaveT / BEATS.skipFor);
@@ -199,7 +218,7 @@ export class Scare {
     }
     if (this.waiting) {
       this.waitT += dt;
-      this.screen?.drawOsd({ mode: 'loading', t: this.waitT, reduced }, dt);
+      this.screen?.drawOsd({ mode: "loading", t: this.waitT, reduced }, dt);
       if (this.loaded || this.waitT >= LOAD_WAIT) this.begin();
       return;
     }
@@ -220,7 +239,7 @@ export class Scare {
   // --- the prompt --------------------------------------------------------------------------
 
   private arm(): void {
-    this.phase = 'armed';
+    this.phase = "armed";
     this.armT = 0;
     this.makeScreen();
     this.screen?.install();
@@ -235,7 +254,7 @@ export class Scare {
     if (this.loading) return;
     const ac = new AbortController();
     this.ac = ac;
-    const base = this.deps.assetBase ?? '/room/';
+    const base = this.deps.assetBase ?? "/room/";
     this.sound = new TapeSound(`${base}horror/sfx/`);
     const bus = this.deps.audio?.() ?? null;
     const jobs: Array<Promise<unknown>> = [
@@ -255,10 +274,10 @@ export class Scare {
           } catch {
             /* compiles on first draw instead */
           }
-          figureSeenBy(f, 'none');
+          figureSeenBy(f, "none");
         })
         .catch((err: unknown) => {
-          if (!ac.signal.aborted) console.warn('[horror] figure did not load', err);
+          if (!ac.signal.aborted) console.warn("[horror] figure did not load", err);
         }),
     ];
     this.loading = Promise.all(jobs).then(() => {
@@ -289,13 +308,18 @@ export class Scare {
     }
     const aspect = (span.r1 - span.r0) / Math.max(1e-3, span.u1 - span.u0);
     this.screenW = span.r1 - span.r0;
-    this.screen = new TapeScreen(meshes, Number.isFinite(aspect) ? Math.max(1, Math.min(2, aspect)) : 4 / 3, this.origin, this.forward);
+    this.screen = new TapeScreen(
+      meshes,
+      Number.isFinite(aspect) ? Math.max(1, Math.min(2, aspect)) : 4 / 3,
+      this.origin,
+      this.forward,
+    );
   }
 
   // --- the tape ------------------------------------------------------------------------------
 
   private play(): void {
-    this.phase = 'on';
+    this.phase = "on";
     this.waitT = 0;
     this.waiting = !this.loaded;
     if (!this.waiting) this.begin();
@@ -327,25 +351,34 @@ export class Scare {
 
   /** The beats that happen once, in order. */
   private readonly beats: ReadonlyArray<readonly [number, (s: Scare) => void]> = [
-    [0, (s) => {
-      s.sound?.power(true);
-      // the song goes into the next room, and a little slow
-      s.sound?.song((m) => {
-        m.setLowpass(850, 4);
-        m.duck(0.6, 4);
-        m.setRate(0.97, 6);
-      });
-    }],
+    [
+      0,
+      (s) => {
+        s.sound?.power(true);
+        // the song goes into the next room, and a little slow
+        s.sound?.song((m) => {
+          m.setLowpass(850, 4);
+          m.duck(0.6, 4);
+          m.setRate(0.97, 6);
+        });
+      },
+    ],
     [BEATS.card3, (s) => s.sound?.song((m) => m.setRate(0.93, 14))],
     [BEATS.feedOn, (s) => s.sound?.song((m) => m.setLowpass(600, 10))],
-    [BEATS.creak, (s) => {
-      s.sound?.playCreak();
-      s.sound?.song((m) => m.duck(0.32, 3));
-    }],
+    [
+      BEATS.creak,
+      (s) => {
+        s.sound?.playCreak();
+        s.sound?.song((m) => m.duck(0.32, 3));
+      },
+    ],
     [BEATS.doorDark, (s) => (s.lingering.doorOut = true)],
-    [BEATS.figureOn, (s) => {
-      s.sound?.song((m) => m.duck(0.2, 4));
-    }],
+    [
+      BEATS.figureOn,
+      (s) => {
+        s.sound?.song((m) => m.duck(0.2, 4));
+      },
+    ],
     [BEATS.turn[0], (s) => s.sound?.song((m) => m.setRate(0.86, 6))],
     [BEATS.silence, (s) => s.sound?.song((m) => m.duck(0, 0.4))],
     [BEATS.tvOff, (s) => s.sound?.power(false)],
@@ -358,7 +391,7 @@ export class Scare {
       try {
         fn(this);
       } catch (err) {
-        console.warn('[horror] beat failed', err);
+        console.warn("[horror] beat failed", err);
       }
     }
   }
@@ -381,22 +414,26 @@ export class Scare {
     if (scr) {
       const st = screenAt(T);
       const camDist = this.deps.camera.position.distanceTo(this.origin);
-      const close = st.kind === 'feed' && T >= BEATS.figureOn ? smooth((TOO_CLOSE - camDist) / 0.3) : 0;
-      if (st.kind === 'card') scr.drawOsd({ mode: 'card', t: T, card: st.card, alpha: cardAlpha(T, st.since, st.until, reduced), reduced }, dt);
-      else if (st.kind === 'feed') scr.drawOsd({ mode: 'feed', t: T, count: occupantsAt(T), reduced }, dt);
-      else scr.drawOsd({ mode: 'black', t: T, reduced }, dt);
+      const close = st.kind === "feed" && T >= BEATS.figureOn ? smooth((TOO_CLOSE - camDist) / 0.3) : 0;
+      if (st.kind === "card")
+        scr.drawOsd(
+          { mode: "card", t: T, card: st.card, alpha: cardAlpha(T, st.since, st.until, reduced), reduced },
+          dt,
+        );
+      else if (st.kind === "feed") scr.drawOsd({ mode: "feed", t: T, count: occupantsAt(T), reduced }, dt);
+      else scr.drawOsd({ mode: "black", t: T, reduced }, dt);
       scr.set({
-        feed: st.kind === 'feed' ? 1 : 0,
+        feed: st.kind === "feed" ? 1 : 0,
         time: this.wall,
         // the screen holds its brightness as the room sinks (the eye is on it)
         gain: 0.5 / Math.max(0.3, this.light),
         feedGain: 2.8,
         tear: reduced ? 0 : close,
         snow: reduced ? 0.035 : 0.05 + 0.08 * close,
-        off: st.kind === 'off' ? (reduced ? 0.6 + 0.4 * st.k : st.k) : 0,
+        off: st.kind === "off" ? (reduced ? 0.6 + 0.4 * st.k : st.k) : 0,
         roll: reduced ? 0 : 1,
       });
-      if (st.kind === 'feed' && this.deps.gl) scr.renderFeed(this.deps.gl, this.deps.scene, dt, FEED_FPS);
+      if (st.kind === "feed" && this.deps.gl) scr.renderFeed(this.deps.gl, this.deps.scene, dt, FEED_FPS);
     }
     this.poseFigure(T);
   }
@@ -413,7 +450,11 @@ export class Scare {
     // horizontal half-angle that makes the screen SEAT.fill of the width, as a vertical FOV at 16:9
     const tanH = this.screenW / (2 * dist * SEAT.fill);
     const fov = (2 * Math.atan(tanH / (16 / 9)) * 180) / Math.PI;
-    const frame: CameraFrame = { position: [eye.x, eye.y, eye.z], target: [this.origin.x, this.origin.y, this.origin.z], fov };
+    const frame: CameraFrame = {
+      position: [eye.x, eye.y, eye.z],
+      target: [this.origin.x, this.origin.y, this.origin.z],
+      fov,
+    };
     this.seated = true;
     this.deps.seat(frame, SEAT.in);
   }
@@ -422,7 +463,13 @@ export class Scare {
   private record(): void {
     const cam = this.deps.camera;
     const d = cam.getWorldDirection(_w);
-    this.poses.push({ t: this.t, x: cam.position.x, z: cam.position.z, yaw: Math.atan2(d.x, d.z), pitch: Math.asin(Math.max(-1, Math.min(1, d.y))) });
+    this.poses.push({
+      t: this.t,
+      x: cam.position.x,
+      z: cam.position.z,
+      yaw: Math.atan2(d.x, d.z),
+      pitch: Math.asin(Math.max(-1, Math.min(1, d.y))),
+    });
     while (this.poses.length > 2 && this.poses[0]!.t < this.t - HISTORY) this.poses.shift();
   }
 
@@ -436,8 +483,8 @@ export class Scare {
   private poseFigure(T: number): void {
     const f = this.figure;
     if (!f) return;
-    if (screenAt(T).kind !== 'feed') {
-      figureSeenBy(f, 'none');
+    if (screenAt(T).kind !== "feed") {
+      figureSeenBy(f, "none");
       return;
     }
     const [c0, c1] = BEATS.corner;
@@ -446,7 +493,7 @@ export class Scare {
       return;
     }
     if (T < BEATS.figureOn) {
-      figureSeenBy(f, 'none');
+      figureSeenBy(f, "none");
       return;
     }
     const reduced = this.deps.reducedMotion;
@@ -462,13 +509,17 @@ export class Scare {
     if (!pose) return;
     // reduced motion: a still every couple of seconds, never continuous movement
     if (reduced) {
-      if (!this.still || T - this.lastStill >= BEATS.stillEvery || !Number.isFinite(lag) && this.still !== this.held) {
+      if (
+        !this.still ||
+        T - this.lastStill >= BEATS.stillEvery ||
+        (!Number.isFinite(lag) && this.still !== this.held)
+      ) {
         this.still = pose;
         this.lastStill = T;
       }
       pose = this.still;
     }
-    figureSeenBy(f, 'tape');
+    figureSeenBy(f, "tape");
     const r = f.root;
     r.position.set(pose.x, this.floorY, pose.z);
     // the body turns after the head, slowly; the head turns with the view
@@ -482,11 +533,19 @@ export class Scare {
     if (turn > 0) {
       // toward the door (behind and to one side of the visitor, as the TV sees it)
       const toDoor = this.doorYaw(pose);
-      const want = Math.max(-1.25, Math.min(1.25, Math.atan2(Math.sin(toDoor - this.bodyYaw), Math.cos(toDoor - this.bodyYaw))));
+      const want = Math.max(
+        -1.25,
+        Math.min(1.25, Math.atan2(Math.sin(toDoor - this.bodyYaw), Math.cos(toDoor - this.bodyYaw))),
+      );
       headYaw += (want - headYaw) * turn;
     }
     // the head node's own front is +X (the model's root turns it to +Z): yaw about Y, then a nod about Z
-    f.head.rotation.set(0, Math.max(-1.25, Math.min(1.25, headYaw)), Math.max(-0.12, Math.min(0.12, pose.pitch * 0.25)) * (1 - turn), 'YXZ');
+    f.head.rotation.set(
+      0,
+      Math.max(-1.25, Math.min(1.25, headYaw)),
+      Math.max(-0.12, Math.min(0.12, pose.pitch * 0.25)) * (1 - turn),
+      "YXZ",
+    );
     r.updateMatrixWorld(true);
     // lit by the TV's glow in front of it and the lamp behind it; dim, like the room on the tape
     lightFigure(f, _v.copy(this.origin).addScaledVector(this.forward, 0.2), LAMP, 0.75);
@@ -497,21 +556,21 @@ export class Scare {
    * the TV, head a little down. Only on the tape.
    */
   private poseCorner(f: Figure): void {
-    const glow = this.deps.room?.()?.getObjectByName('door__gap_glow');
-    if (!glow) return void figureSeenBy(f, 'none');
+    const glow = this.deps.room?.()?.getObjectByName("door__gap_glow");
+    if (!glow) return void figureSeenBy(f, "none");
     glow.getWorldPosition(_v);
     const r = f.root;
     r.position.set(_v.x + CORNER[0], this.floorY, _v.z + CORNER[1]);
     r.rotation.set(0, Math.atan2(this.origin.x - r.position.x, this.origin.z - r.position.z), 0);
-    f.head.rotation.set(0, 0.12, -0.32, 'YXZ');
+    f.head.rotation.set(0, 0.12, -0.32, "YXZ");
     r.updateMatrixWorld(true);
-    figureSeenBy(f, 'tape');
+    figureSeenBy(f, "tape");
     lightFigure(f, _w.copy(this.origin).addScaledVector(this.forward, 0.2), LAMP, 0.55);
   }
 
   /** Yaw from the figure toward the door (the light under it), or straight back from the TV. */
   private doorYaw(pose: Pose): number {
-    const glow = this.deps.room?.()?.getObjectByName('door__gap_glow');
+    const glow = this.deps.room?.()?.getObjectByName("door__gap_glow");
     if (glow) {
       glow.getWorldPosition(_v);
       return Math.atan2(_v.x - pose.x, _v.z - pose.z);
@@ -546,7 +605,7 @@ export class Scare {
   private finish(): void {
     const was = this.phase;
     const played = this.t;
-    this.phase = 'idle';
+    this.phase = "idle";
     this.waiting = false;
     this.ac?.abort();
     this.ac = null;
@@ -556,13 +615,13 @@ export class Scare {
     this.ui = null;
     if (this.seated) {
       this.seated = false;
-      this.deps.seat?.(null, was === 'leaving' ? SEAT.backQuick : SEAT.back);
+      this.deps.seat?.(null, was === "leaving" ? SEAT.backQuick : SEAT.back);
     }
     if (this.figure) disposeFigure(this.figure);
     this.figure = null;
     this.screen?.dispose();
     this.screen = null;
-    this.sound?.dispose(was === 'leaving' ? 1.5 : 6);
+    this.sound?.dispose(was === "leaving" ? 1.5 : 6);
     this.sound = null;
     // the light under the door: out for good once the tape got that far, else as it was
     if (this.door) {
@@ -580,6 +639,6 @@ export class Scare {
       this.red = 0;
       this.deps.setRed(0);
     }
-    if (was !== 'idle') this.deps.onChange(false);
+    if (was !== "idle") this.deps.onChange(false);
   }
 }

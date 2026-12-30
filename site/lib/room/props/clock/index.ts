@@ -1,17 +1,17 @@
-import { Quaternion, Vector3, type Object3D } from 'three';
-import { findPart } from '../_shared/parts';
-import { defineProp, type PropModule } from '../types';
+import { Quaternion, Vector3, type Object3D } from "three";
+import { findPart } from "../_shared/parts";
+import { defineProp, type PropModule } from "../types";
 
-const ZONE = 'Asia/Kolkata';
+const ZONE = "Asia/Kolkata";
 const TICK = 0.16; // seconds the second hand takes to step
 const AXIS = new Vector3(0, 0, 1); // contract: the outward axis of the face (glTF +Z)
 
-const fmt = new Intl.DateTimeFormat('en-GB', {
+const fmt = new Intl.DateTimeFormat("en-GB", {
   timeZone: ZONE,
-  hour: 'numeric',
-  minute: 'numeric',
-  second: 'numeric',
-  hourCycle: 'h23',
+  hour: "numeric",
+  minute: "numeric",
+  second: "numeric",
+  hourCycle: "h23",
 });
 
 export interface ClockTime {
@@ -26,9 +26,9 @@ export function timeInZone(ms: number): ClockTime {
   let m = 0;
   let s = 0;
   for (const p of fmt.formatToParts(ms)) {
-    if (p.type === 'hour') h = Number(p.value);
-    else if (p.type === 'minute') m = Number(p.value);
-    else if (p.type === 'second') s = Number(p.value);
+    if (p.type === "hour") h = Number(p.value);
+    else if (p.type === "minute") m = Number(p.value);
+    else if (p.type === "second") s = Number(p.value);
   }
   return { h: h % 24, m, s };
 }
@@ -36,7 +36,7 @@ export function timeInZone(ms: number): ClockTime {
 const easeOutCubic = (x: number) => 1 - Math.pow(1 - x, 3);
 
 export default defineProp({
-  ids: ['clock'],
+  ids: ["clock"],
   create(ctx): PropModule {
     const hands: Array<{ node: Object3D; base: Quaternion } | null> = [];
     const rot = new Quaternion();
@@ -76,7 +76,7 @@ export default defineProp({
 
     return {
       mount() {
-        for (const name of ['clock__hour', 'clock__minute', 'clock__second']) {
+        for (const name of ["clock__hour", "clock__minute", "clock__second"]) {
           const node = findPart(ctx, name);
           if (!node) console.warn(`[room] clock: missing part ${name}`);
           hands.push(node ? { node, base: node.quaternion.clone() } : null);

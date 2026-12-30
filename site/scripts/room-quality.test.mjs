@@ -1,6 +1,6 @@
 // Unit test for the Auto quality governor (step down, freeze, climb back, no oscillation).
 //   node --experimental-strip-types scripts/room/quality.test.mjs
-import assert from 'node:assert/strict';
+import assert from "node:assert/strict";
 import {
   AUTO_STEPS,
   CLIMB_WINDOWS,
@@ -9,7 +9,7 @@ import {
   STEP_WINDOWS,
   SUSTAIN_WINDOWS,
   resetQualitySession,
-} from '../lib/room/engine/quality.ts';
+} from "../lib/room/engine/quality.ts";
 
 let n = 0;
 const test = (name, fn) => {
@@ -22,7 +22,11 @@ const test = (name, fn) => {
 /** A governor on a screen where every cap gives min(cap, dpr) (no area limit). */
 function rig(dpr = 1) {
   const changes = [];
-  const q = new QualityGovernor('auto', (s) => changes.push(s), (cap) => Math.min(cap, dpr));
+  const q = new QualityGovernor(
+    "auto",
+    (s) => changes.push(s),
+    (cap) => Math.min(cap, dpr),
+  );
   const clock = { t: 10 };
   /** Feed `seconds` of frames at `ms` each. */
   const run = (seconds, ms) => {
@@ -36,22 +40,22 @@ function rig(dpr = 1) {
   return { q, changes, clock, run, cap };
 }
 
-test('DPR 1: the first step drops MSAA at pixel ratio 1, then below 1 only after a sustained run', () => {
+test("DPR 1: the first step drops MSAA at pixel ratio 1, then below 1 only after a sustained run", () => {
   const { q, run, cap } = rig(1);
   assert.equal(cap(), 1.5);
   assert.equal(q.settings().samples, 4);
   run(STEP_WINDOWS - 0.5, 40);
-  assert.equal(cap(), 1.5, 'one slow window is not enough');
+  assert.equal(cap(), 1.5, "one slow window is not enough");
   run(1.2, 40);
-  assert.equal(cap(), 1, 'caps 1.5 and 1.25 render the same at DPR 1: step to 1 (MSAA off)');
+  assert.equal(cap(), 1, "caps 1.5 and 1.25 render the same at DPR 1: step to 1 (MSAA off)");
   assert.equal(q.settings().samples, 0);
   run(1 + SUSTAIN_WINDOWS - 0.5, 40); // 1 s step hold + all but the last window
-  assert.equal(cap(), 1, 'below 1 needs SUSTAIN_WINDOWS slow windows');
+  assert.equal(cap(), 1, "below 1 needs SUSTAIN_WINDOWS slow windows");
   run(1, 40);
   assert.equal(cap(), 0.85);
 });
 
-test('a freeze (lamp cross-fade) blocks sampling and steps, then holds briefly', () => {
+test("a freeze (lamp cross-fade) blocks sampling and steps, then holds briefly", () => {
   const { q, run, cap, clock } = rig(1);
   q.setFrozen(true, clock.t);
   run(30, 200); // a very slow fade: nothing happens
@@ -60,22 +64,22 @@ test('a freeze (lamp cross-fade) blocks sampling and steps, then holds briefly',
   run(0.4, 200); // thaw hold
   assert.equal(cap(), 1.5);
   run(2.5, 16.7);
-  assert.equal(cap(), 1.5, 'good frames after the fade change nothing at the top');
+  assert.equal(cap(), 1.5, "good frames after the fade change nothing at the top");
 });
 
-test('Auto climbs back after sustained good frames', () => {
+test("Auto climbs back after sustained good frames", () => {
   const { run, cap } = rig(2);
   run(3.5, 40);
   assert.equal(cap(), 1.25);
   run(3.5, 40);
   assert.equal(cap(), 1);
   run(1 + CLIMB_WINDOWS + 0.2, 16.7);
-  assert.equal(cap(), 1.25, 'one step up after ~2 s of vsync frames');
+  assert.equal(cap(), 1.25, "one step up after ~2 s of vsync frames");
   run(1 + CLIMB_WINDOWS + 0.2, 16.7);
-  assert.equal(cap(), 1.5, 'and up again');
+  assert.equal(cap(), 1.5, "and up again");
 });
 
-test('frames that are not slow but not clearly good neither drop nor climb', () => {
+test("frames that are not slow but not clearly good neither drop nor climb", () => {
   const { run, cap } = rig(2);
   run(3.5, 40);
   assert.equal(cap(), 1.25);
@@ -83,7 +87,7 @@ test('frames that are not slow but not clearly good neither drop nor climb', () 
   assert.equal(cap(), 1.25);
 });
 
-test('a window with dropped frames (p90 over the slow line) is not good', () => {
+test("a window with dropped frames (p90 over the slow line) is not good", () => {
   const { q, clock, cap, run } = rig(2);
   run(3.5, 40);
   assert.equal(cap(), 1.25);
@@ -96,7 +100,7 @@ test('a window with dropped frames (p90 over the slow line) is not good', () => 
   assert.equal(cap(), 1.25);
 });
 
-test('a failed climb sets a ceiling: no oscillation', () => {
+test("a failed climb sets a ceiling: no oscillation", () => {
   const { q, run, cap } = rig(2);
   run(3.5, 40); // 1.5 -> 1.25
   assert.equal(cap(), 1.25);
@@ -110,12 +114,12 @@ test('a failed climb sets a ceiling: no oscillation', () => {
       last = cap();
     }
   }
-  assert.equal(cap(), 1.25, 'settles below the level that failed');
+  assert.equal(cap(), 1.25, "settles below the level that failed");
   assert.ok(steps <= 2, `at most one climb and one fall back, saw ${steps} changes`);
   assert.equal(q.autoStep.ceiling, AUTO_STEPS.indexOf(1.25));
 });
 
-test('a step down long after a climb does not set a ceiling', () => {
+test("a step down long after a climb does not set a ceiling", () => {
   const { q, run, cap } = rig(2);
   run(3.5, 40);
   run(1 + CLIMB_WINDOWS + 0.2, 16.7);
@@ -128,11 +132,15 @@ test('a step down long after a climb does not set a ceiling', () => {
   assert.equal(cap(), 1.5);
 });
 
-test('Full and Smooth never step', () => {
-  for (const tier of ['full', 'smooth']) {
+test("Full and Smooth never step", () => {
+  for (const tier of ["full", "smooth"]) {
     resetQualitySession();
     const changes = [];
-    const q = new QualityGovernor(tier, (s) => changes.push(s), (cap) => cap);
+    const q = new QualityGovernor(
+      tier,
+      (s) => changes.push(s),
+      (cap) => cap,
+    );
     let t = 0;
     for (let i = 0; i < 1000; i++) q.sample(60, (t += 0.06));
     assert.equal(changes.length, 0);

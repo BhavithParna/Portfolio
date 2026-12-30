@@ -8,9 +8,9 @@ import {
   Vector4,
   type ColorSpace,
   type Material,
-} from 'three';
-import { addShaderPatch, injectAfter } from './shaderPatch';
-import { fetchBytes, isAbortError, mimeFromUrl, type BytesCallback } from './net';
+} from "three";
+import { addShaderPatch, injectAfter } from "./shaderPatch";
+import { fetchBytes, isAbortError, mimeFromUrl, type BytesCallback } from "./net";
 
 /**
  * Baked light maps (asset contract: public/room/bake/manifest.json).
@@ -20,8 +20,8 @@ import { fetchBytes, isAbortError, mimeFromUrl, type BytesCallback } from './net
  *   slot B = state 'off' (our `lightMapB` uniform), loaded lazily.
  */
 
-export type LightState = 'on' | 'off';
-export const LIGHT_STATES: readonly LightState[] = ['on', 'off'];
+export type LightState = "on" | "off";
+export const LIGHT_STATES: readonly LightState[] = ["on", "off"];
 
 export interface LightMapEncoding {
   name: string;
@@ -49,7 +49,7 @@ export interface LightMapDecoder {
   intensity: number;
 }
 
-const KNOWN_ENCODINGS = ['linear', 'identity', 'srgb', 'rgbm', 'log2-rgb8', 'log2'];
+const KNOWN_ENCODINGS = ["linear", "identity", "srgb", "rgbm", "log2-rgb8", "log2"];
 
 /**
  * ===== THE light-map decode swap point =====
@@ -67,42 +67,42 @@ export function lightMapDecoder(encoding: LightMapEncoding): LightMapDecoder {
     console.warn(`[room] unknown light-map encoding "${encoding.name}", decoding as linear`);
   }
   switch (encoding.name) {
-    case 'srgb':
+    case "srgb":
       // 8-bit sRGB image holding linear light in 0..1; the GPU linearises it.
       return {
-        key: 'srgb',
+        key: "srgb",
         colorSpace: SRGBColorSpace,
         intensity,
         pack: () => [0, 0, 0, 0],
-        glsl: 'vec3 decodeLightMap( vec4 texel, vec4 p ) { return texel.rgb; }',
+        glsl: "vec3 decodeLightMap( vec4 texel, vec4 p ) { return texel.rgb; }",
       };
-    case 'rgbm':
+    case "rgbm":
       // RGBM: L = rgb * a * range. Texels are data.
       return {
-        key: 'rgbm',
+        key: "rgbm",
         colorSpace: NoColorSpace,
         intensity,
         pack: (q) => [q.range ?? 6, 0, 0, 0],
-        glsl: 'vec3 decodeLightMap( vec4 texel, vec4 p ) { return texel.rgb * texel.a * p.x; }',
+        glsl: "vec3 decodeLightMap( vec4 texel, vec4 p ) { return texel.rgb * texel.a * p.x; }",
       };
-    case 'log2-rgb8':
-    case 'log2':
+    case "log2-rgb8":
+    case "log2":
       // Bake pipeline (public/room/bake/*.manifest.json): L = exp2(lo + v * (hi - lo)), v = texel.rgb.
       return {
-        key: 'log2',
+        key: "log2",
         colorSpace: NoColorSpace,
         intensity,
         pack: (q) => [q.lo ?? -10, q.hi ?? 6, 0, 0],
-        glsl: 'vec3 decodeLightMap( vec4 texel, vec4 p ) { return exp2( mix( vec3( p.x ), vec3( p.y ), texel.rgb ) ); }',
+        glsl: "vec3 decodeLightMap( vec4 texel, vec4 p ) { return exp2( mix( vec3( p.x ), vec3( p.y ), texel.rgb ) ); }",
       };
     default:
       // 'linear' / 'identity': texels are linear light, used as-is.
       return {
-        key: 'linear',
+        key: "linear",
         colorSpace: NoColorSpace,
         intensity,
         pack: () => [0, 0, 0, 0],
-        glsl: 'vec3 decodeLightMap( vec4 texel, vec4 p ) { return texel.rgb; }',
+        glsl: "vec3 decodeLightMap( vec4 texel, vec4 p ) { return texel.rgb; }",
       };
   }
 }
@@ -127,41 +127,42 @@ export interface BakeAtlasDef {
 }
 
 type Json = Record<string, unknown>;
-const isObj = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v);
+const isObj = (v: unknown): v is Json => typeof v === "object" && v !== null && !Array.isArray(v);
 
 function normalizeEncoding(raw: unknown, fallback: LightMapEncoding): LightMapEncoding {
-  if (typeof raw === 'string') return { name: raw, params: {} };
+  if (typeof raw === "string") return { name: raw, params: {} };
   if (!isObj(raw)) return fallback;
   const params: Record<string, number> = {};
   const collect = (src: Json) => {
-    for (const [k, v] of Object.entries(src)) if (typeof v === 'number') params[k] = v;
+    for (const [k, v] of Object.entries(src)) if (typeof v === "number") params[k] = v;
   };
   collect(raw);
   if (isObj(raw.params)) collect(raw.params);
-  return { name: typeof raw.name === 'string' ? raw.name : fallback.name, params };
+  return { name: typeof raw.name === "string" ? raw.name : fallback.name, params };
 }
 
 function normalizeSize(raw: unknown): [number, number] | null {
-  if (typeof raw === 'number') return [raw, raw];
-  if (Array.isArray(raw) && typeof raw[0] === 'number') return [raw[0], typeof raw[1] === 'number' ? raw[1] : raw[0]];
-  if (isObj(raw) && typeof raw.width === 'number') return [raw.width, typeof raw.height === 'number' ? raw.height : raw.width];
+  if (typeof raw === "number") return [raw, raw];
+  if (Array.isArray(raw) && typeof raw[0] === "number") return [raw[0], typeof raw[1] === "number" ? raw[1] : raw[0]];
+  if (isObj(raw) && typeof raw.width === "number")
+    return [raw.width, typeof raw.height === "number" ? raw.height : raw.width];
   return null;
 }
 
 function numbers(raw: unknown): Record<string, number> {
   const out: Record<string, number> = {};
-  if (isObj(raw)) for (const [k, v] of Object.entries(raw)) if (typeof v === 'number') out[k] = v;
+  if (isObj(raw)) for (const [k, v] of Object.entries(raw)) if (typeof v === "number") out[k] = v;
   return out;
 }
 
 /** One state's entry: "a.avif" | ["a.avif", "a.jpg"] | {url, params, urls?} | [{url, params}, ...] */
 function normalizeFileEntry(v: unknown): LightMapFile[] {
-  if (typeof v === 'string') return [{ url: v, params: {} }];
+  if (typeof v === "string") return [{ url: v, params: {} }];
   if (Array.isArray(v)) return v.flatMap(normalizeFileEntry);
   if (!isObj(v)) return [];
   const params = numbers(v.params);
   const urls = [v.url, v.file, v.src, ...(Array.isArray(v.urls) ? v.urls : [])].filter(
-    (s): s is string => typeof s === 'string',
+    (s): s is string => typeof s === "string",
   );
   return urls.map((url) => ({ url, params }));
 }
@@ -183,7 +184,7 @@ function normalizeFiles(raw: unknown, id: string): Partial<Record<LightState, Li
 /** Accepts `{atlases: [...]}` or `{atlases: {id: {...}}}`, with an optional top-level `encoding`. */
 export function normalizeBakeManifest(json: unknown): BakeAtlasDef[] {
   if (!isObj(json)) return [];
-  const globalEncoding = normalizeEncoding(json.encoding, { name: 'linear', params: {} });
+  const globalEncoding = normalizeEncoding(json.encoding, { name: "linear", params: {} });
   const list: Array<[string | undefined, unknown]> = Array.isArray(json.atlases)
     ? json.atlases.map((a) => [undefined, a])
     : isObj(json.atlases)
@@ -192,7 +193,7 @@ export function normalizeBakeManifest(json: unknown): BakeAtlasDef[] {
   const out: BakeAtlasDef[] = [];
   for (const [key, raw] of list) {
     if (!isObj(raw)) continue;
-    const id = typeof raw.id === 'string' ? raw.id : key;
+    const id = typeof raw.id === "string" ? raw.id : key;
     if (!id) continue;
     out.push({
       id,
@@ -229,11 +230,11 @@ export interface AtlasDescriptor {
 async function textureFromFile(url: string, flipY: boolean, ctx: AtlasLoadContext): Promise<Texture | null> {
   const got = await fetchBytes(url, { signal: ctx.signal, onProgress: ctx.onBytes });
   if (!got) return null;
-  const mime = got.contentType.startsWith('image/') ? got.contentType.split(';')[0]! : mimeFromUrl(url);
+  const mime = got.contentType.startsWith("image/") ? got.contentType.split(";")[0]! : mimeFromUrl(url);
   const bitmap = await createImageBitmap(new Blob([got.buffer], { type: mime }), {
-    premultiplyAlpha: 'none',
-    colorSpaceConversion: 'none',
-    imageOrientation: flipY ? 'flipY' : 'from-image',
+    premultiplyAlpha: "none",
+    colorSpaceConversion: "none",
+    imageOrientation: flipY ? "flipY" : "from-image",
   });
   const tex = new Texture(bitmap);
   tex.name = url;
@@ -282,11 +283,11 @@ interface AtlasRecord {
 type LightMapped = Material & { lightMap: Texture | null; lightMapIntensity: number };
 
 export function supportsLightMap(material: Material): material is LightMapped {
-  return 'lightMap' in material && 'lightMapIntensity' in material;
+  return "lightMap" in material && "lightMapIntensity" in material;
 }
 
 export interface LightMapsHooks {
-  onState(state: LightState, phase: 'start' | 'end'): void;
+  onState(state: LightState, phase: "start" | "end"): void;
   /** Uploads a freshly decoded light map to the GPU now (renderer.initTexture), not mid-fade. */
   upload?(texture: Texture): void;
   /** Other per-state work the fade waits for (the engine's reflection environment). */
@@ -302,12 +303,12 @@ export const FADE_SECONDS: Readonly<Record<LightState, number>> = { on: 0.48, of
 
 /** Lamp on: ease in-out (a filament warming). Lamp off: ease out (the light dies, then a tail). */
 function fadeEase(t: number, to: LightState): number {
-  if (to === 'off') return 1 - (1 - t) * (1 - t) * (1 - t);
+  if (to === "off") return 1 - (1 - t) * (1 - t) * (1 - t);
   return t * t * (3 - 2 * t);
 }
 
 /** The red event: red light as a fraction of the baked light's brightness (GLSL float literal). */
-const RED_LEVEL = '0.62';
+const RED_LEVEL = "0.62";
 
 export class LightMaps {
   /** 0 = state 'on' (slot A), 1 = state 'off' (slot B). Shared by every patched material. */
@@ -318,12 +319,12 @@ export class LightMaps {
    */
   readonly red = { value: 0 };
   private atlases = new Map<string, AtlasRecord>();
-  private stateValue: LightState = 'on';
+  private stateValue: LightState = "on";
   private fadeFrom = 0;
   private fadeTo = 0;
   private fadeT = 1;
   private fadeSeconds = FADE_SECONDS.on;
-  private fadeState: LightState = 'on';
+  private fadeState: LightState = "on";
   /** Wall-clock ms (performance.now()) when the fade was armed. */
   private fadeStart = 0;
   /** setState() calls still loading or preparing. */
@@ -370,7 +371,10 @@ export class LightMaps {
   }
 
   /** Loads one state of every atlas (deduplicated). Missing files are skipped with a warning. */
-  async loadState(state: LightState, onBytes?: (atlasId: string, loaded: number, total: number | null) => void): Promise<void> {
+  async loadState(
+    state: LightState,
+    onBytes?: (atlasId: string, loaded: number, total: number | null) => void,
+  ): Promise<void> {
     await Promise.all([...this.atlases.values()].map((rec) => this.loadOne(rec, state, onBytes)));
   }
 
@@ -412,7 +416,7 @@ export class LightMaps {
           console.warn(`[room] light map "${rec.desc.id}" ${state}: early upload failed`, err);
         }
         rec.textures[state] = tex;
-        if (state === 'on') {
+        if (state === "on") {
           rec.paramsA.value.set(...packed);
           if (!rec.hasB) {
             // Slot B mirrors 'on' until 'off' arrives, so the cross-fade is a no-op.
@@ -463,20 +467,28 @@ export class LightMaps {
         let vs = shader.vertexShader;
         vs = injectAfter(
           vs,
-          '#include <uv_pars_vertex>',
-          '#ifdef USE_LIGHTMAP\ncentroid varying vec2 vRoomLightMapUv;\n#endif',
-          'lightmap',
+          "#include <uv_pars_vertex>",
+          "#ifdef USE_LIGHTMAP\ncentroid varying vec2 vRoomLightMapUv;\n#endif",
+          "lightmap",
         );
-        vs = injectAfter(vs, '#include <uv_vertex>', '#ifdef USE_LIGHTMAP\nvRoomLightMapUv = vLightMapUv;\n#endif', 'lightmap');
+        vs = injectAfter(
+          vs,
+          "#include <uv_vertex>",
+          "#ifdef USE_LIGHTMAP\nvRoomLightMapUv = vLightMapUv;\n#endif",
+          "lightmap",
+        );
         shader.vertexShader = vs;
         let fs = shader.fragmentShader;
-        fs = fs.replace('#include <lights_fragment_maps>', ShaderChunk.lights_fragment_maps);
+        fs = fs.replace("#include <lights_fragment_maps>", ShaderChunk.lights_fragment_maps);
         // The bake already holds all diffuse light (direct + bounced); the environment map is
         // there for reflections only, so it must not add its diffuse irradiance on top.
-        fs = fs.replace('iblIrradiance += getIBLIrradiance( geometryNormal );', '/* room: light map replaces env diffuse */');
+        fs = fs.replace(
+          "iblIrradiance += getIBLIrradiance( geometryNormal );",
+          "/* room: light map replaces env diffuse */",
+        );
         fs = injectAfter(
           fs,
-          '#include <lightmap_pars_fragment>',
+          "#include <lightmap_pars_fragment>",
           `#ifdef USE_LIGHTMAP
 centroid varying vec2 vRoomLightMapUv;
 uniform sampler2D lightMapB;
@@ -509,11 +521,11 @@ vec4 roomLightMap( const in vec2 lmUv ) {
   return vec4( lm, 1.0 );
 }
 #endif`,
-          'lightmap',
+          "lightmap",
         );
         const before = fs;
-        fs = fs.replaceAll('texture2D( lightMap, vLightMapUv )', 'roomLightMap( vRoomLightMapUv )');
-        if (fs === before) console.warn('[room] light-map sample site not found; decode not applied');
+        fs = fs.replaceAll("texture2D( lightMap, vLightMapUv )", "roomLightMap( vRoomLightMapUv )");
+        if (fs === before) console.warn("[room] light-map sample site not found; decode not applied");
         shader.fragmentShader = fs;
       },
     });
@@ -547,21 +559,21 @@ vec4 roomLightMap( const in vec2 lmUv ) {
     this.stateValue = state;
     this.pendingSets += 1;
     try {
-      this.hooks.onState(state, 'start');
-      await Promise.all([state === 'off' ? this.loadState('off') : null, this.hooks.prepare?.(state)]);
+      this.hooks.onState(state, "start");
+      await Promise.all([state === "off" ? this.loadState("off") : null, this.hooks.prepare?.(state)]);
     } finally {
       this.pendingSets -= 1;
     }
     if (this.disposed || this.stateValue !== state) return;
     this.fadeFrom = this.mix.value;
-    this.fadeTo = state === 'off' ? 1 : 0;
+    this.fadeTo = state === "off" ? 1 : 0;
     this.fadeSeconds = FADE_SECONDS[state];
     this.fadeState = state;
     // the clock starts when everything is ready, not at the next frame: on a slow device the
     // first frame after this one may already be past the end, and the fade must not wait for it
     this.fadeStart = performance.now();
     this.fadeT = this.fadeFrom === this.fadeTo ? 1 : 0;
-    if (this.fadeT === 1) this.hooks.onState(state, 'end');
+    if (this.fadeT === 1) this.hooks.onState(state, "end");
   }
 
   /**
@@ -576,7 +588,7 @@ vec4 roomLightMap( const in vec2 lmUv ) {
     this.mix.value = this.fadeFrom + (this.fadeTo - this.fadeFrom) * s;
     if (t >= 1) {
       this.mix.value = this.fadeTo;
-      this.hooks.onState(this.fadeState, 'end');
+      this.hooks.onState(this.fadeState, "end");
     }
   }
 

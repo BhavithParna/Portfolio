@@ -1,6 +1,6 @@
-import { Matrix4, PerspectiveCamera, Quaternion, Vector3, type BufferAttribute, type Mesh, type Object3D } from 'three';
-import { effectiveFov, type CameraFrame } from './camera';
-import { fitSkyToHero } from './skyfit';
+import { Matrix4, PerspectiveCamera, Quaternion, Vector3, type BufferAttribute, type Mesh, type Object3D } from "three";
+import { effectiveFov, type CameraFrame } from "./camera";
+import { fitSkyToHero } from "./skyfit";
 
 /**
  * The window (direction 2): the camera goes to the `window` frame, pushes on through the glass
@@ -42,7 +42,7 @@ export const OUTSIDE = {
   heroInSky: { u: [261 / 2560, 2301 / 2560], v: [194 / 1747, 1554 / 1747] },
 } as const;
 
-export type OutsidePhase = 'start' | 'cover' | 'arrived' | 'return' | 'inside';
+export type OutsidePhase = "start" | "cover" | "arrived" | "return" | "inside";
 
 interface Pose {
   p: Vector3;
@@ -83,8 +83,8 @@ function lookPose(position: Vector3, target: Vector3, up: Vector3, fov: number, 
 
 /** The photo's rectangle on the backdrop (uv 0..1) in world space, from the quad's own vertices. */
 export function photoRect(mesh: Mesh): { centre: Vector3; u: Vector3; v: Vector3 } | null {
-  const pos = mesh.geometry.getAttribute('position') as BufferAttribute | undefined;
-  const uv = mesh.geometry.getAttribute('uv') as BufferAttribute | undefined;
+  const pos = mesh.geometry.getAttribute("position") as BufferAttribute | undefined;
+  const uv = mesh.geometry.getAttribute("uv") as BufferAttribute | undefined;
   if (!pos || !uv || pos.count < 3) return null;
   mesh.updateWorldMatrix(true, false);
   const P = (i: number) => new Vector3().fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
@@ -94,7 +94,9 @@ export function photoRect(mesh: Mesh): { centre: Vector3; u: Vector3; v: Vector3
   const tris = index ? index.count / 3 : Math.floor(pos.count / 3);
   let best: { centre: Vector3; u: Vector3; v: Vector3 } | null = null;
   for (let t = 0; t < tris; t++) {
-    const [i0, i1, i2] = index ? [index.getX(t * 3), index.getX(t * 3 + 1), index.getX(t * 3 + 2)] : [t * 3, t * 3 + 1, t * 3 + 2];
+    const [i0, i1, i2] = index
+      ? [index.getX(t * 3), index.getX(t * 3 + 1), index.getX(t * 3 + 2)]
+      : [t * 3, t * 3 + 1, t * 3 + 2];
     const u0 = uv.getX(i0);
     const v0 = uv.getY(i0);
     const a = uv.getX(i1) - u0;
@@ -112,9 +114,22 @@ export function photoRect(mesh: Mesh): { centre: Vector3; u: Vector3; v: Vector3
     const e1 = P(i1).sub(p0);
     const e2 = P(i2).sub(p0);
     // world change per unit u and per unit v
-    const U = e1.clone().multiplyScalar(d / det).addScaledVector(e2, -b / det);
-    const V = e2.clone().multiplyScalar(a / det).addScaledVector(e1, -c / det);
-    best = { centre: p0.clone().addScaledVector(U, 0.5 - u0).addScaledVector(V, 0.5 - v0), u: U, v: V };
+    const U = e1
+      .clone()
+      .multiplyScalar(d / det)
+      .addScaledVector(e2, -b / det);
+    const V = e2
+      .clone()
+      .multiplyScalar(a / det)
+      .addScaledVector(e1, -c / det);
+    best = {
+      centre: p0
+        .clone()
+        .addScaledVector(U, 0.5 - u0)
+        .addScaledVector(V, 0.5 - v0),
+      u: U,
+      v: V,
+    };
     if (inside) return best;
   }
   return best;
@@ -136,12 +151,16 @@ export function fallbackRect(sky: Mesh, glass: Object3D | null): { centre: Vecto
   out.normalize();
   const width = 3;
   const sideways = new Vector3(-out.z, 0, out.x).multiplyScalar(width);
-  return { centre: from.clone().addScaledVector(out, 1.6), u: sideways, v: new Vector3(0, width / OUTSIDE.photoAspect, 0) };
+  return {
+    centre: from.clone().addScaledVector(out, 1.6),
+    u: sideways,
+    v: new Vector3(0, width / OUTSIDE.photoAspect, 0),
+  };
 }
 
 export class Outside {
   /** 'going' / 'returning' while the camera is on its way; 'out' once the sky covers the room. */
-  state: 'room' | 'going' | 'out' | 'returning' = 'room';
+  state: "room" | "going" | "out" | "returning" = "room";
   private t = 0;
   private covered = false;
   private from: Pose | null = null;
@@ -156,7 +175,7 @@ export class Outside {
 
   /** True while this owns the camera. */
   get driving(): boolean {
-    return this.state !== 'room';
+    return this.state !== "room";
   }
 
   /** Can the move be made at all (there is a sky to fly into)? */
@@ -165,37 +184,37 @@ export class Outside {
   }
 
   go(): boolean {
-    if (this.state !== 'room') return false;
+    if (this.state !== "room") return false;
     const cam = this.deps.camera;
     this.from = { p: cam.position.clone(), q: cam.quaternion.clone(), fov: cam.fov, aspect: cam.aspect };
     if (!this.plan()) return false;
-    this.state = 'going';
+    this.state = "going";
     this.t = 0;
     this.covered = false;
-    this.deps.emit('start', OUTSIDE.moveSeconds + OUTSIDE.fadeSeconds * (1 - OUTSIDE.coverAt));
+    this.deps.emit("start", OUTSIDE.moveSeconds + OUTSIDE.fadeSeconds * (1 - OUTSIDE.coverAt));
     if (this.deps.reducedMotion) {
       // a plain cross-fade: the camera stays where it is
       this.covered = true;
-      this.deps.emit('cover', OUTSIDE.fadeSeconds);
+      this.deps.emit("cover", OUTSIDE.fadeSeconds);
     }
     return true;
   }
 
   back(): boolean {
-    if (this.state !== 'out' && this.state !== 'going') return false;
+    if (this.state !== "out" && this.state !== "going") return false;
     // from part-way out, come back from wherever the camera has got to
-    const k = this.state === 'out' ? 0 : 1 - this.progress();
-    this.state = 'returning';
+    const k = this.state === "out" ? 0 : 1 - this.progress();
+    this.state = "returning";
     this.t = k * OUTSIDE.returnSeconds;
-    this.deps.emit('return', OUTSIDE.returnSeconds - this.t);
+    this.deps.emit("return", OUTSIDE.returnSeconds - this.t);
     return true;
   }
 
   update(dt: number): void {
-    if (this.state === 'room' || this.state === 'out') return;
+    if (this.state === "room" || this.state === "out") return;
     this.t += dt;
     const reduced = this.deps.reducedMotion;
-    if (this.state === 'going') {
+    if (this.state === "going") {
       if (reduced) {
         if (this.t >= OUTSIDE.fadeSeconds) this.arrive();
         return;
@@ -204,7 +223,7 @@ export class Outside {
       this.apply(u);
       if (!this.covered && u >= OUTSIDE.coverAt) {
         this.covered = true;
-        this.deps.emit('cover', OUTSIDE.fadeSeconds);
+        this.deps.emit("cover", OUTSIDE.fadeSeconds);
       }
       if (this.t >= OUTSIDE.moveSeconds * OUTSIDE.coverAt + OUTSIDE.fadeSeconds && u >= 1) this.arrive();
     } else {
@@ -220,15 +239,15 @@ export class Outside {
         cam.aspect = f.aspect;
         cam.updateProjectionMatrix();
         this.deps.skyMatch(0);
-        this.state = 'room';
-        this.deps.emit('inside', 0);
+        this.state = "room";
+        this.deps.emit("inside", 0);
       }
     }
   }
 
   /** Drops the move at once and gives the camera back as it was taken (a page restored from the back cache). */
   reset(): void {
-    if (this.state === 'room') return;
+    if (this.state === "room") return;
     const f = this.from;
     if (f) {
       const cam = this.deps.camera;
@@ -239,8 +258,8 @@ export class Outside {
       cam.updateProjectionMatrix();
     }
     this.deps.skyMatch(0);
-    this.state = 'room';
-    this.deps.emit('inside', 0);
+    this.state = "room";
+    this.deps.emit("inside", 0);
   }
 
   private progress(): number {
@@ -248,8 +267,8 @@ export class Outside {
   }
 
   private arrive(): void {
-    this.state = 'out';
-    this.deps.emit('arrived', 0);
+    this.state = "out";
+    this.deps.emit("arrived", 0);
   }
 
   /** The camera `u` of the way out (0 = where the visitor was, 1 = the sky filling the picture). */
@@ -280,7 +299,11 @@ export class Outside {
     else {
       // out through the pane first (a curve by way of `via`), not through the wall beside it
       const m = 1 - k;
-      cam.position.copy(x.p).multiplyScalar(m * m).addScaledVector(this.via, 2 * m * k).addScaledVector(y.p, k * k);
+      cam.position
+        .copy(x.p)
+        .multiplyScalar(m * m)
+        .addScaledVector(this.via, 2 * m * k)
+        .addScaledVector(y.p, k * k);
     }
     cam.quaternion.slerpQuaternions(x.q, y.q, k);
     const fov = x.fov + (y.fov - x.fov) * k;
@@ -309,9 +332,21 @@ export class Outside {
     const glassAt = glass ? glass.getWorldPosition(new Vector3()) : rect.centre.clone().addScaledVector(normal, 1.3);
     let mid: Pose;
     if (frame) {
-      mid = lookPose(new Vector3(...frame.position), new Vector3(...frame.target), new Vector3(0, 1, 0), effectiveFov(frame.fov, cam.aspect), cam.aspect);
+      mid = lookPose(
+        new Vector3(...frame.position),
+        new Vector3(...frame.target),
+        new Vector3(0, 1, 0),
+        effectiveFov(frame.fov, cam.aspect),
+        cam.aspect,
+      );
     } else {
-      mid = lookPose(glassAt.clone().addScaledVector(normal, 1.55), glassAt, new Vector3(0, 1, 0), effectiveFov(36, cam.aspect), cam.aspect);
+      mid = lookPose(
+        glassAt.clone().addScaledVector(normal, 1.55),
+        glassAt,
+        new Vector3(0, 1, 0),
+        effectiveFov(36, cam.aspect),
+        cam.aspect,
+      );
     }
 
     // the hero's crop of the sky photo (OUTSIDE.heroInSky): its centre and its u / v extents
@@ -339,7 +374,16 @@ export class Outside {
     // field of view and the sky's anamorphic aspect, solved on the mesh's own uv). The plane-based
     // pose above is only the fallback for a backdrop that cannot be fitted.
     try {
-      const fit = sky ? fitSkyToHero(sky, { aspect: cam.aspect, crop: OUTSIDE.heroInSky, photoAspect: OUTSIDE.photoAspect, focusY: OUTSIDE.focusY, anchor: 0.05, minZ: glassAt.z + OUTSIDE.clearOutside }) : null;
+      const fit = sky
+        ? fitSkyToHero(sky, {
+            aspect: cam.aspect,
+            crop: OUTSIDE.heroInSky,
+            photoAspect: OUTSIDE.photoAspect,
+            focusY: OUTSIDE.focusY,
+            anchor: 0.05,
+            minZ: glassAt.z + OUTSIDE.clearOutside,
+          })
+        : null;
       if (fit && fit.maxErrorPx < 20) {
         this.to = { p: fit.position, q: fit.quaternion, fov: fit.fov, aspect: fit.aspect };
         this.fitError = fit.maxErrorPx;

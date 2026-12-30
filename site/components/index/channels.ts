@@ -33,7 +33,8 @@ const PHOTO_AT: Record<string, { x?: number; y?: number }> = {
 const work: Channel[] = projects.map((p) => {
   const photos = (p.log?.photos ?? []).map((ph) => ({ src: ph.src, ...PHOTO_AT[p.slug] }));
   // the drone is the project; the headset photo follows it
-  const pics = p.slug === "bci-drone-controller" ? [still(p.slug), ...photos] : photos.length ? photos : [still(p.slug)];
+  const pics =
+    p.slug === "bci-drone-controller" ? [still(p.slug), ...photos] : photos.length ? photos : [still(p.slug)];
   return {
     slug: p.slug,
     title: p.title,
@@ -51,10 +52,26 @@ const life: Channel[] = [
   { slug: "reading", title: "Reading", kind: "backrooms", thumb: thumb("reading"), pics: [still("reading")] },
   { slug: "music", title: "The Soundtrack", kind: "music", thumb: thumb("music"), pics: [still("music")] },
   {
-    slug: "luca", title: "Luca", kind: "luca", thumb: thumb("luca"),
-    pics: [luca("056", 0.6, 0.4), luca("019", 0.5, 0.35), luca("094"), luca("028", 0.3), luca("104"), luca("041", 0.45)],
+    slug: "luca",
+    title: "Luca",
+    kind: "luca",
+    thumb: thumb("luca"),
+    pics: [
+      luca("056", 0.6, 0.4),
+      luca("019", 0.5, 0.35),
+      luca("094"),
+      luca("028", 0.3),
+      luca("104"),
+      luca("041", 0.45),
+    ],
   },
-  { slug: "horror", title: "Horror", kind: "horror", thumb: thumb("horror"), pics: [{ src: "/images/index/horror.webp" }] },
+  {
+    slug: "horror",
+    title: "Horror",
+    kind: "horror",
+    thumb: thumb("horror"),
+    pics: [{ src: "/images/index/horror.webp" }],
+  },
   { slug: "stare", title: "Something to Stare At", kind: "stare", thumb: thumb("stare"), pics: [] },
   { slug: "recipes", title: "Recipes", kind: "backrooms", thumb: thumb("recipes"), pics: [still("recipes")] },
   { slug: "food", title: "Food", kind: "backrooms", thumb: thumb("food"), pics: [still("food")] },

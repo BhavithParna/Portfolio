@@ -23,41 +23,65 @@ import {
   type Object3D,
   type Scene,
   type WebGLRenderer,
-} from 'three';
-import { acceleratedRaycast, computeBoundsTree, disposeBoundsTree } from 'three-mesh-bvh';
-import { ZONES, fliesOnSelect, frameIdFor, manifest as defaultManifest, type Manifest, type Zone } from '../manifest';
-import { registerAllProps } from '../props';
-import { propDefinitionFor, type PropContext, type PropModule, type PropPointerEvent } from '../props/types';
-import { RoomAudio } from './audio';
-import { Stepper } from '../sound/steps';
-import { floorPlan } from '../sound/floor';
-import { createAmbient, type Ambient } from './ambient';
-import { createVisuals, type VisualLevel, type Visuals } from '../visual';
-import { Bookshelf, tagBooks } from './books';
-import { Reading } from './reading';
-import { TourNote } from './tour-note';
-import { HOME_FRAME, defaultHomeFor, effectiveFov, frameAround, normalizeCameras, type CameraFrame, type CamerasFile, type Vec3 } from './camera';
-import { buildOccupancy } from './clearance';
-import { FALLBACK_COLLISION, normalizeCollision, type CollisionMap } from './collision';
-import { EventBus, type LoadStage, type RoomEventMap, type RoomEvents } from './events';
-import { planPath, type FreeTest, type Occupancy, type PathPlan, type V3 } from './flight';
-import { focusOrder, type FocusItem } from './focus-order';
-import { gradeEnabledFromUrl } from './grade';
-import { LIGHT_STATES, LightMaps, fileAtlas, normalizeBakeManifest, type LightMapsHooks, type LightState } from './lightmap';
-import { Lattice, clipSkyToWindow, dissolveWalls, latticeConfigFromUrl, openShell, shellFrom, type LatticeLevel } from './lattice';
-import { disposeObject3D, loadGLB, prepareRoom, releaseBitmaps, type PreparedRoom } from './loader';
-import { fetchBytes, fetchJSON, isAbortError, mimeFromUrl } from './net';
-import { Outside } from './outside';
-import { HoverFx, Picker, resolvePropId, type PickResult } from './picking';
-import { AUTO_STEPS, QualityGovernor, cappedPixelRatio, readStoredTier, type QualityTier } from './quality';
-import { RoomRenderer, type RenderStats } from './renderer';
-import { Scare } from './scare';
-import { TAPE_DECK_FRAME, TAPE_DECK_ID, addTapeDeck, loadTapeDeck } from './tape-deck-load';
-import { addShaderPatch } from './shaderPatch';
-import { WalkRig, type Rest } from './walk';
-import { createSkinController, type SkinController } from '../skins/runtime/controller';
-import { skinForTape } from '../skins';
-import type { MusicState } from '../sound/music';
+} from "three";
+import { acceleratedRaycast, computeBoundsTree, disposeBoundsTree } from "three-mesh-bvh";
+import { ZONES, fliesOnSelect, frameIdFor, manifest as defaultManifest, type Manifest, type Zone } from "../manifest";
+import { registerAllProps } from "../props";
+import { propDefinitionFor, type PropContext, type PropModule, type PropPointerEvent } from "../props/types";
+import { RoomAudio } from "./audio";
+import { Stepper } from "../sound/steps";
+import { floorPlan } from "../sound/floor";
+import { createAmbient, type Ambient } from "./ambient";
+import { createVisuals, type VisualLevel, type Visuals } from "../visual";
+import { Bookshelf, tagBooks } from "./books";
+import { Reading } from "./reading";
+import { TourNote } from "./tour-note";
+import {
+  HOME_FRAME,
+  defaultHomeFor,
+  effectiveFov,
+  frameAround,
+  normalizeCameras,
+  type CameraFrame,
+  type CamerasFile,
+  type Vec3,
+} from "./camera";
+import { buildOccupancy } from "./clearance";
+import { FALLBACK_COLLISION, normalizeCollision, type CollisionMap } from "./collision";
+import { EventBus, type LoadStage, type RoomEventMap, type RoomEvents } from "./events";
+import { planPath, type FreeTest, type Occupancy, type PathPlan, type V3 } from "./flight";
+import { focusOrder, type FocusItem } from "./focus-order";
+import { gradeEnabledFromUrl } from "./grade";
+import {
+  LIGHT_STATES,
+  LightMaps,
+  fileAtlas,
+  normalizeBakeManifest,
+  type LightMapsHooks,
+  type LightState,
+} from "./lightmap";
+import {
+  Lattice,
+  clipSkyToWindow,
+  dissolveWalls,
+  latticeConfigFromUrl,
+  openShell,
+  shellFrom,
+  type LatticeLevel,
+} from "./lattice";
+import { disposeObject3D, loadGLB, prepareRoom, releaseBitmaps, type PreparedRoom } from "./loader";
+import { fetchBytes, fetchJSON, isAbortError, mimeFromUrl } from "./net";
+import { Outside } from "./outside";
+import { HoverFx, Picker, resolvePropId, type PickResult } from "./picking";
+import { AUTO_STEPS, QualityGovernor, cappedPixelRatio, readStoredTier, type QualityTier } from "./quality";
+import { RoomRenderer, type RenderStats } from "./renderer";
+import { Scare } from "./scare";
+import { TAPE_DECK_FRAME, TAPE_DECK_ID, addTapeDeck, loadTapeDeck } from "./tape-deck-load";
+import { addShaderPatch } from "./shaderPatch";
+import { WalkRig, type Rest } from "./walk";
+import { createSkinController, type SkinController } from "../skins/runtime/controller";
+import { skinForTape } from "../skins";
+import type { MusicState } from "../sound/music";
 
 /**
  * The room's engine, driven by React Three Fiber. Ported from the Vite build's engine.ts
@@ -150,7 +174,7 @@ export interface RoomCore {
   keySelect(propId: string, e: KeyboardEvent | MouseEvent): void;
   lookOutside(): boolean;
   comeInside(instant?: boolean): boolean;
-  readonly outsideState: 'room' | 'going' | 'out' | 'returning';
+  readonly outsideState: "room" | "going" | "out" | "returning";
   setQuality(tier: QualityTier): void;
   quality(): { tier: QualityTier; cap: number; pixelRatio: number; samples: number };
   stats(): RoomStats;
@@ -194,20 +218,34 @@ const SKIN_AFTER_TAPE_MS = 400;
 function liveGlass(original: Material): Material | undefined {
   const p = original as MeshPhysicalMaterial;
   if (!p.isMeshPhysicalMaterial || !(p.transmission > 0)) return undefined;
-  const g = new MeshStandardMaterial({ color: p.color, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.1, depthWrite: false });
+  const g = new MeshStandardMaterial({
+    color: p.color,
+    roughness: 0.04,
+    metalness: 0,
+    transparent: true,
+    opacity: 0.1,
+    depthWrite: false,
+  });
   g.name = original.name;
   return g;
 }
 
 /** Look pass 4: the lamp's glow skin, additive warm amber, faded with the light-map cross-fade. */
-const GLOW_MATERIAL = 'lamp_glow';
+const GLOW_MATERIAL = "lamp_glow";
 /** How much of its baked light the lamp shade keeps with the lamp off (the bake leaves it glowing). */
 const SHADE_OFF_LEVEL = 0.3;
 const GLOW_RADIANCE = new Color(5.2, 2.0, 0.62);
 
 function lampGlow(name: string): MeshBasicMaterial | undefined {
   if (name !== GLOW_MATERIAL) return undefined;
-  const m = new MeshBasicMaterial({ color: GLOW_RADIANCE, vertexColors: true, transparent: true, opacity: 1, blending: AdditiveBlending, depthWrite: false });
+  const m = new MeshBasicMaterial({
+    color: GLOW_RADIANCE,
+    vertexColors: true,
+    transparent: true,
+    opacity: 1,
+    blending: AdditiveBlending,
+    depthWrite: false,
+  });
   m.name = name;
   return m;
 }
@@ -235,17 +273,18 @@ function skyFill(material: MeshBasicMaterial, width: number, height: number): vo
     apply(shader) {
       shader.uniforms.skyAspect = aspect;
       const fs = shader.fragmentShader;
-      if (!fs.includes('#include <map_fragment>')) {
-        console.warn('[room] sky fill: map_fragment not found; the backdrop clamps without the soft fill');
+      if (!fs.includes("#include <map_fragment>")) {
+        console.warn("[room] sky fill: map_fragment not found; the backdrop clamps without the soft fill");
         return;
       }
       shader.fragmentShader =
-        `#define SKY_LOD_NEAR ${near}\n#define SKY_LOD_FAR ${far}\nuniform float skyAspect;\n` + fs.replace('#include <map_fragment>', SKY_FILL_GLSL);
+        `#define SKY_LOD_NEAR ${near}\n#define SKY_LOD_FAR ${far}\nuniform float skyAspect;\n` +
+        fs.replace("#include <map_fragment>", SKY_FILL_GLSL);
     },
   });
 }
 
-const WINDOW_PROP = 'window';
+const WINDOW_PROP = "window";
 const WINDOW_GLASS = /^window_+glass/;
 
 /** The window pane answers to the `window` prop even in a set exported before the contract named it. */
@@ -256,14 +295,18 @@ function tagWindow(root: Object3D): void {
   });
   if (tagged) return;
   root.traverse((o) => {
-    if (WINDOW_GLASS.test(o.name) && typeof o.userData.prop !== 'string') o.userData.prop = WINDOW_PROP;
+    if (WINDOW_GLASS.test(o.name) && typeof o.userData.prop !== "string") o.userData.prop = WINDOW_PROP;
   });
 }
 
 /** Raycasts through these meshes walk a bounding-volume tree (three-mesh-bvh, the one drei ships). */
 function addBvh(meshes: Iterable<Mesh>): void {
   for (const mesh of meshes) {
-    const g = mesh.geometry as BufferGeometry & { boundsTree?: unknown; computeBoundsTree?: typeof computeBoundsTree; disposeBoundsTree?: typeof disposeBoundsTree };
+    const g = mesh.geometry as BufferGeometry & {
+      boundsTree?: unknown;
+      computeBoundsTree?: typeof computeBoundsTree;
+      disposeBoundsTree?: typeof disposeBoundsTree;
+    };
     if (!g?.attributes?.position || g.boundsTree) continue;
     g.computeBoundsTree = computeBoundsTree;
     g.disposeBoundsTree = disposeBoundsTree;
@@ -276,7 +319,13 @@ function addBvh(meshes: Iterable<Mesh>): void {
   }
 }
 
-const STAGE_WEIGHTS: Record<LoadStage, number> = { manifest: 0.03, glb: 0.62, lightmaps: 0.2, compile: 0.1, 'first-frame': 0.05 };
+const STAGE_WEIGHTS: Record<LoadStage, number> = {
+  manifest: 0.03,
+  glb: 0.62,
+  lightmaps: 0.2,
+  compile: 0.1,
+  "first-frame": 0.05,
+};
 
 const FALLBACK_CAMERAS: CamerasFile = { home: { position: [3, 1.6, -3], target: [1, 1, -1], fov: 50 }, frames: {} };
 
@@ -285,12 +334,12 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
   const { gl, scene, camera } = opts;
   const canvas = gl.domElement;
   const manifest = opts.manifest ?? defaultManifest;
-  const base = opts.assetBase ?? '/room/';
+  const base = opts.assetBase ?? "/room/";
   const ac = new AbortController();
   const { signal } = ac;
   const events: RoomEvents = new EventBus<RoomEventMap>();
   const reducedMotion =
-    opts.reducedMotion ?? (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    opts.reducedMotion ?? (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches);
 
   let disposed = false;
   let active = true;
@@ -305,7 +354,7 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
   let collision: CollisionMap = FALLBACK_COLLISION;
   let activeProp: string | null = null;
   /** Where the visitor was before opening a prop: standing somewhere, or at a zone frame. */
-  let place: Rest = { kind: 'walk', pose: { position: [0, 0, 0], yaw: 0, pitch: 0, fov: 50 }, home: true };
+  let place: Rest = { kind: "walk", pose: { position: [0, 0, 0], yaw: 0, pitch: 0, fov: 50 }, home: true };
   /** The last place the visitor stood (a zone's Back goes there). */
   let standing: Rest | null = null;
   let zoneNow: string = HOME_FRAME;
@@ -314,7 +363,7 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
   /** Dust, live specular, detail, camera life (lib/room/visual); null until the room has loaded. */
   let visuals: Visuals | null = null;
   // footsteps from the sound (it emits `step` while walking): the head-bob lands a footfall on each
-  (events as unknown as { on(type: 'step', fn: () => void): () => void }).on('step', () => visuals?.step());
+  (events as unknown as { on(type: "step", fn: () => void): () => void }).on("step", () => visuals?.step());
   let focusItems: FocusItem[] = [];
   let veilShown = 0;
   let timeScale = 1;
@@ -332,7 +381,7 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
   let awakeUntil = 0;
   /** The lattice around and above the room (lattice.ts); null until the room has loaded. */
   let lattice: Lattice | null = null;
-  const latticeConfig = latticeConfigFromUrl(typeof location === 'undefined' ? '' : location.search);
+  const latticeConfig = latticeConfigFromUrl(typeof location === "undefined" ? "" : location.search);
   /** The window's glass in world space (the sky is clipped to it while the walls are open). */
   let windowRect: Box3 | null = null;
   const modules = new Map<string, PropModule>();
@@ -344,20 +393,20 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
     opts.invalidate();
   };
 
-  scene.name = 'room';
+  scene.name = "room";
   camera.near = 0.03;
   camera.far = 60;
   const rr = new RoomRenderer(gl, scene, camera, {
-    grade: gradeEnabledFromUrl(typeof location === 'undefined' ? '' : location.search),
+    grade: gradeEnabledFromUrl(typeof location === "undefined" ? "" : location.search),
     stillGrain: reducedMotion,
   });
-  const loseExt = gl.getContext().getExtension('WEBGL_lose_context');
+  const loseExt = gl.getContext().getExtension("WEBGL_lose_context");
 
   // --- hover, picking, camera ---------------------------------------------------
   const hoverFx = new HoverFx();
   const lightHooks: LightMapsHooks = {
     onState: (state, phase) => {
-      events.emit('lightstate', { state, phase });
+      events.emit("lightstate", { state, phase });
       wake();
     },
     upload: (tex) => {
@@ -368,25 +417,35 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
   const lightMaps = new LightMaps(signal, lightHooks);
 
   const pointerEvent = (
-    type: PropPointerEvent['type'],
+    type: PropPointerEvent["type"],
     propId: string,
     hit: PickResult | null,
-    source: PropPointerEvent['source'],
-    originalEvent: PropPointerEvent['originalEvent'],
-  ): PropPointerEvent => ({ type, propId, point: hit?.hit.point ?? null, uv: hit?.hit.uv ?? null, object: hit?.hit.object ?? null, source, originalEvent });
+    source: PropPointerEvent["source"],
+    originalEvent: PropPointerEvent["originalEvent"],
+  ): PropPointerEvent => ({
+    type,
+    propId,
+    point: hit?.hit.point ?? null,
+    uv: hit?.hit.uv ?? null,
+    object: hit?.hit.object ?? null,
+    source,
+    originalEvent,
+  });
 
   let hoverOwner: string | null = null;
   const picker = new Picker(camera, canvas, {
     hover(propId, hit) {
-      if (hoverOwner && hoverOwner !== propId) callModule(hoverOwner, (m) => m.pointer(pointerEvent('leave', hoverOwner!, null, 'pointer', null)));
+      if (hoverOwner && hoverOwner !== propId)
+        callModule(hoverOwner, (m) => m.pointer(pointerEvent("leave", hoverOwner!, null, "pointer", null)));
       hoverOwner = propId;
       if (propId) hoverFx.cancelSweep();
-      if (propId) callModule(propId, (m) => m.pointer(pointerEvent('enter', propId, hit, hit ? 'pointer' : 'keyboard', null)));
+      if (propId)
+        callModule(propId, (m) => m.pointer(pointerEvent("enter", propId, hit, hit ? "pointer" : "keyboard", null)));
       hoverFx.set(propId);
-      events.emit('hover', propId);
+      events.emit("hover", propId);
     },
     move(hit) {
-      callModule(hit.propId, (m) => m.pointer(pointerEvent('move', hit.propId, hit, 'pointer', null)));
+      callModule(hit.propId, (m) => m.pointer(pointerEvent("move", hit.propId, hit, "pointer", null)));
     },
   });
 
@@ -403,7 +462,8 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
     floorRay.setFromCamera(floorNdc, camera);
     const hit = floorRay.intersectObjects(prepared.occluders, false)[0];
     if (hit && hit.point.y < 2.2) return { x: hit.point.x, z: hit.point.z };
-    if (floorRay.ray.direction.y < -0.02 && floorRay.ray.intersectPlane(floorPlane, floorPoint)) return { x: floorPoint.x, z: floorPoint.z };
+    if (floorRay.ray.direction.y < -0.02 && floorRay.ray.intersectPlane(floorPlane, floorPoint))
+      return { x: floorPoint.x, z: floorPoint.z };
     return null;
   }
 
@@ -413,12 +473,12 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
     {
       reducedMotion,
       onFlight(phase, frameId, seconds, arrived) {
-        events.emit('flight', { phase, frameId, seconds, arrived });
+        events.emit("flight", { phase, frameId, seconds, arrived });
         wake(200);
       },
       onDragStart() {
         hoverFx.cancelSweep();
-        events.emit('drag', undefined);
+        events.emit("drag", undefined);
       },
       onTap(e, pressedAt) {
         wake();
@@ -427,7 +487,9 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
         if (result) {
           picker.setHovered(result.propId, result);
           const open = result.propId === activeProp;
-          callModule(result.propId, (m) => m.pointer({ ...pointerEvent('click', result.propId, result, 'pointer', e), pressedAt }));
+          callModule(result.propId, (m) =>
+            m.pointer({ ...pointerEvent("click", result.propId, result, "pointer", e), pressedAt }),
+          );
           if (!open) select(result.propId);
           return;
         }
@@ -476,7 +538,11 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
   const isFree: FreeTest = (x, y, z, r) => occupancy!.isFree(x, y, z, r);
   function safePoints(): V3[] {
     const { position: p, target: t } = cameras.home;
-    const at = (k: number, minY: number): V3 => [p[0] + (t[0] - p[0]) * k, Math.max(minY, p[1] + (t[1] - p[1]) * k), p[2] + (t[2] - p[2]) * k];
+    const at = (k: number, minY: number): V3 => [
+      p[0] + (t[0] - p[0]) * k,
+      Math.max(minY, p[1] + (t[1] - p[1]) * k),
+      p[2] + (t[2] - p[2]) * k,
+    ];
     return [at(0.42, 1.45), at(0.2, 1.5), [p[0], p[1], p[2]]];
   }
   const plan = (a: V3, b: V3): PathPlan => planPath(a, b, safePoints(), occupancy ? isFree : null);
@@ -506,14 +572,14 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
 
   function applySize(): void {
     const s = quality.settings();
-    const cap = movingStep && s.tier === 'auto' ? stepDownCap(s.cap) : s.cap;
+    const cap = movingStep && s.tier === "auto" ? stepDownCap(s.cap) : s.cap;
     const pr = cappedPixelRatio(view.w, view.h, cap);
     rr.setSamples(s.samples);
     rr.setSize(view.w, view.h, pr);
     pixelRatioNow = pr;
     opts.setPixelRatio(pr);
-    rr.setSmaa(pr < 0.999 || (s.tier === 'auto' && s.samples === 0));
-    rr.setGradeLow(s.tier === 'smooth' || pr < 0.999);
+    rr.setSmaa(pr < 0.999 || (s.tier === "auto" && s.samples === 0));
+    rr.setGradeLow(s.tier === "smooth" || pr < 0.999);
     rig.setAspect(view.w / view.h);
     lattice?.setLevel(latticeLevel(s.tier, cap));
     visuals?.setLevel(visualLevel(s.tier, pr));
@@ -522,23 +588,23 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
 
   /** Quality -> visual level: Smooth low; Auto below pixel ratio 1 reduced; else full. */
   function visualLevel(tier: QualityTier, pr: number): VisualLevel {
-    if (tier === 'smooth') return 'low';
-    return tier === 'auto' && pr < 0.999 ? 'reduced' : 'full';
+    if (tier === "smooth") return "low";
+    return tier === "auto" && pr < 0.999 ? "reduced" : "full";
   }
 
   /** Quality ladder -> lattice level: Full 2; Auto by its cap (1.25+ 2, 1 1, below 0); Smooth 0. */
   function latticeLevel(tier: QualityTier, cap: number): LatticeLevel {
-    if (tier === 'full') return 2;
-    if (tier === 'smooth') return 0;
+    if (tier === "full") return 2;
+    if (tier === "smooth") return 0;
     return cap >= 1.25 ? 2 : cap >= 0.999 ? 1 : 0;
   }
 
   // devicePixelRatio changes (zoom, another display) without a size change
-  window.addEventListener('resize', () => applySize(), { signal });
+  window.addEventListener("resize", () => applySize(), { signal });
 
   function emitQuality(): void {
     const s = quality.settings();
-    events.emit('quality', { tier: s.tier, cap: s.cap, pixelRatio: rr.stats().pixelRatio, samples: s.samples });
+    events.emit("quality", { tier: s.tier, cap: s.cap, pixelRatio: rr.stats().pixelRatio, samples: s.samples });
   }
 
   // --- modules --------------------------------------------------------------------------
@@ -606,7 +672,7 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
       const e = camera.matrixWorld.elements;
       return { position: [camera.position.x, camera.position.y, camera.position.z], right: [e[0]!, e[1]!, e[2]!] };
     },
-    lightOn: () => lightMaps.state === 'on',
+    lightOn: () => lightMaps.state === "on",
     reducedMotion,
   });
   frameListeners.add(() => audio.update());
@@ -618,22 +684,29 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
       floorOf = prepared.root;
       Object.assign(stepper, floorPlan(prepared.root, cameras));
     }
-    const s = stepper.update(camera.position.x, camera.position.z, Math.min(0.1, frameMs / 1000), rig.walking && !rig.flying);
-    if (s) events.emit('step', s);
+    const s = stepper.update(
+      camera.position.x,
+      camera.position.z,
+      Math.min(0.1, frameMs / 1000),
+      rig.walking && !rig.flying,
+    );
+    if (s) events.emit("step", s);
   });
-  function audioHook(propId: string): PropContext['audio'] {
+  function audioHook(propId: string): PropContext["audio"] {
     return {
       get unlocked() {
         return audio.running;
       },
-      play: (name, o) => events.emit('cue', { name, propId, volume: o?.volume, delay: o?.delay }),
+      play: (name, o) => events.emit("cue", { name, propId, volume: o?.volume, delay: o?.delay }),
       stop: () => undefined,
     };
   }
 
   function makeContext(propId: string, room: PreparedRoom): PropContext {
     const own = room.props.get(propId)!;
-    const screens = [...room.screens.entries()].filter(([, ms]) => ms.some((m) => resolvePropId(m) === propId)).map(([id]) => id);
+    const screens = [...room.screens.entries()]
+      .filter(([, ms]) => ms.some((m) => resolvePropId(m) === propId))
+      .map(([id]) => id);
     return {
       id: propId,
       entry: manifest[propId] ?? null,
@@ -663,7 +736,7 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
           return scare.active;
         },
         // first click arms the tape (a prompt), the second plays it; a click while it plays skips it
-        toggle: () => void (scare.phase === 'on' ? scare.end() : startScare()),
+        toggle: () => void (scare.phase === "on" ? scare.end() : startScare()),
       },
     };
   }
@@ -674,14 +747,14 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
   function setZone(zone: string | undefined): void {
     if (!zone || zone === zoneNow) return;
     zoneNow = zone;
-    events.emit('zone', { zone });
+    events.emit("zone", { zone });
   }
 
   /** Before a prop opens: note where the visitor is (or is heading), to come back to. */
   function rememberPlace(): void {
     const rest = rig.rest();
-    if (rest.kind === 'walk' || isZone(rest.frameId)) place = rest;
-    if (rest.kind === 'walk') standing = rest;
+    if (rest.kind === "walk" || isZone(rest.frameId)) place = rest;
+    if (rest.kind === "walk") standing = rest;
   }
 
   function closeActive(): void {
@@ -691,7 +764,7 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
     callModule(prev, (m) => m.blur());
     if (reading?.isOpen) reading.close();
     else if (bookshelf?.owns(prev)) bookshelf.close();
-    events.emit('close', { propId: prev });
+    events.emit("close", { propId: prev });
     wake();
   }
 
@@ -712,17 +785,17 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
     const isBook = !!bookshelf?.owns(propId);
     if (prev && prev !== propId) {
       callModule(prev, (m) => m.blur());
-      if (isBook) events.emit('close', { propId: prev });
+      if (isBook) events.emit("close", { propId: prev });
     }
     if (!isBook) callModule(propId, (m) => m.focus());
     const frame = reading.open(propId, readView(), () => {
-      if (isBook && !disposed && activeProp === propId) events.emit('select', propId);
+      if (isBook && !disposed && activeProp === propId) events.emit("select", propId);
     });
     if (!frame) return false;
     const frameId = `read:${propId}`;
     computedFrames.set(frameId, frame);
     setZone(manifest[propId]?.zone);
-    events.emit('frame', { frameId, propId });
+    events.emit("frame", { frameId, propId });
     void rig.flyToFrame(frameId);
     return true;
   }
@@ -739,7 +812,7 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
     }
     const frameId = frameIdFor(propId, manifest);
     setZone(manifest[propId]?.zone);
-    events.emit('frame', { frameId, propId });
+    events.emit("frame", { frameId, propId });
     void rig.flyToFrame(frameId);
   }
 
@@ -751,7 +824,7 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
       openReading(propId);
       return;
     }
-    events.emit('select', propId);
+    events.emit("select", propId);
     if (propId === WINDOW_PROP) lookOutside();
     else if (fliesOnSelect(manifest[propId]) && !openReading(propId)) focusProp(propId);
   }
@@ -769,9 +842,9 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
       scene.environmentIntensity = ENV_INTENSITY * (1 - 0.75 * k);
       rr.bloom.strength = bloomBase * (1 + 0.8 * k);
     },
-    cue: (name, volume) => events.emit('cue', { name, propId: 'tv', volume }),
+    cue: (name, volume) => events.emit("cue", { name, propId: "tv", volume }),
     onChange: (on) => {
-      events.emit('scare', { active: on });
+      events.emit("scare", { active: on });
       wake();
     },
     // the tape (lib/room/horror): the renderer for the TV's camera, the light, the screen, the room, sound
@@ -779,51 +852,52 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
     host: canvas.parentElement,
     assetBase: base,
     setLight: (k) => rr.setExposure(exposureBase * k),
-    screens: () => prepared?.screens.get('tv') ?? [],
+    screens: () => prepared?.screens.get("tv") ?? [],
     room: () => prepared?.root ?? null,
     audio: () => audio.horror(),
     // the tape's seat: closer to the TV, free to look round from (walk mode keeps the narrow view
     // until the visitor walks); null flies back to where they were
     seat: (frame, seconds) => {
       if (frame) {
-        tapeSeatBack ??= rig.mode === 'frame' && rig.frameId !== HOME_FRAME ? { frameId: rig.frameId } : { pose: rig.pose() };
+        tapeSeatBack ??=
+          rig.mode === "frame" && rig.frameId !== HOME_FRAME ? { frameId: rig.frameId } : { pose: rig.pose() };
         computedFrames.set(TAPE_SEAT, frame);
         void rig.flyToFrame(TAPE_SEAT, seconds).then((ok) => {
           if (ok && rig.frameId === TAPE_SEAT) {
-            rig.mode = 'walk';
-            rig.frameId = 'walk';
+            rig.mode = "walk";
+            rig.frameId = "walk";
           }
         });
       } else if (tapeSeatBack) {
         const back = tapeSeatBack;
         tapeSeatBack = null;
-        void ('frameId' in back ? rig.flyToFrame(back.frameId, seconds) : rig.flyToPose(back.pose));
+        void ("frameId" in back ? rig.flyToFrame(back.frameId, seconds) : rig.flyToPose(back.pose));
       }
       wake();
     },
   });
-  const TAPE_SEAT = 'tv:tape-seat';
+  const TAPE_SEAT = "tv:tape-seat";
   let tapeSeatBack: { frameId: string } | { pose: ReturnType<typeof rig.pose> } | null = null;
   const exposureBase = gl.toneMappingExposure;
 
   function startScare(): boolean {
     const room = prepared;
     if (!room) return false;
-    const screen = (room.screens.get('tv') ?? [])[0];
-    const empty = room.root.getObjectByName('tv__reach_origin');
+    const screen = (room.screens.get("tv") ?? [])[0];
+    const empty = room.root.getObjectByName("tv__reach_origin");
     if (!screen && !empty) return false;
     const origin = new Vector3();
     const forward = new Vector3(0, 0, 1);
     if (screen) {
       screen.geometry.boundingBox ?? screen.geometry.computeBoundingBox();
       screen.geometry.boundingBox!.getCenter(origin).applyMatrix4(screen.matrixWorld);
-      const n = screen.geometry.getAttribute('normal');
+      const n = screen.geometry.getAttribute("normal");
       if (n) forward.fromBufferAttribute(n, 0).transformDirection(screen.matrixWorld);
       if (forward.dot(camera.position.clone().sub(origin)) < 0) forward.negate();
     }
     if (empty) {
       empty.getWorldPosition(origin);
-      // tv__reach_origin: local +Z points out of the screen into the room (plan/contract.md)
+      // tv__reach_origin: local +Z points out of the screen into the room (docs/contract.md)
       if (!screen) forward.set(0, 0, 1).transformDirection(empty.matrixWorld);
     }
     scare.start(origin, forward);
@@ -839,19 +913,20 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
     backdrop() {
       let found: Mesh | null = null;
       prepared?.root.traverse((o) => {
-        if (!found && (o as Mesh).isMesh && o.name === 'sky_backdrop') found = o as Mesh;
+        if (!found && (o as Mesh).isMesh && o.name === "sky_backdrop") found = o as Mesh;
       });
       return found;
     },
-    glass: () => prepared?.root.getObjectByName('window__glass') ?? prepared?.root.getObjectByName('window_glass') ?? null,
+    glass: () =>
+      prepared?.root.getObjectByName("window__glass") ?? prepared?.root.getObjectByName("window_glass") ?? null,
     skyMatch: (k) => rr.setSkyMatch(k),
     emit(phase, seconds) {
-      events.emit('outside', { phase, seconds });
-      if (phase === 'arrived') {
+      events.emit("outside", { phase, seconds });
+      if (phase === "arrived") {
         // the portfolio covers the canvas now: stop drawing the room under it
         loopHeld = true;
-      } else if (phase === 'inside') {
-        canvas.style.pointerEvents = '';
+      } else if (phase === "inside") {
+        canvas.style.pointerEvents = "";
         rig.enabled = active;
       }
       wake(200);
@@ -863,7 +938,7 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
     closeActive();
     picker.setHovered(null, null);
     if (!outside.go()) return false;
-    canvas.style.pointerEvents = 'none';
+    canvas.style.pointerEvents = "none";
     rig.enabled = false;
     wake();
     return true;
@@ -874,10 +949,10 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
     loopHeld = false;
     if (instant) {
       outside.reset();
-      canvas.style.pointerEvents = '';
+      canvas.style.pointerEvents = "";
       rig.jumpHome();
       setZone(HOME_FRAME);
-      events.emit('home', undefined);
+      events.emit("home", undefined);
     } else if (!outside.back()) {
       return false;
     }
@@ -888,19 +963,23 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
   /** Fly to a rest (a standing pose or a zone), closing whatever is open. */
   function goRest(rest: Rest): Promise<boolean> {
     let flight: Promise<boolean>;
-    if (rest.kind === 'frame') flight = rig.flyToFrame(rest.frameId);
+    if (rest.kind === "frame") flight = rig.flyToFrame(rest.frameId);
     else if (rest.home) flight = rig.flyToFrame(HOME_FRAME);
     else flight = rig.flyToPose(rest.pose);
     closeActive();
-    const zone = rest.kind === 'frame' ? rest.frameId : HOME_FRAME;
+    const zone = rest.kind === "frame" ? rest.frameId : HOME_FRAME;
     setZone(zone);
-    if (rest.kind === 'walk' && rest.home) events.emit('home', undefined);
+    if (rest.kind === "walk" && rest.home) events.emit("home", undefined);
     wake();
     return flight;
   }
 
   function goHome(): Promise<boolean> {
-    place = { kind: 'walk', pose: { position: cameras.home.position, yaw: 0, pitch: 0, fov: cameras.home.fov }, home: true };
+    place = {
+      kind: "walk",
+      pose: { position: cameras.home.position, yaw: 0, pitch: 0, fov: cameras.home.fov },
+      home: true,
+    };
     return goRest(place);
   }
 
@@ -908,7 +987,7 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
   function back(): Promise<boolean> {
     if (activeProp) return goRest(place);
     const rest = rig.rest();
-    if (rest.kind === 'frame') return standing ? goRest(standing) : goHome();
+    if (rest.kind === "frame") return standing ? goRest(standing) : goHome();
     return Promise.resolve(false);
   }
 
@@ -928,7 +1007,13 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
         .filter((b) => !b.isEmpty());
       for (const b of parts) box.union(b);
       const size = (b: Box3) => b.getSize(new Vector3()).length();
-      const samples = [box.getCenter(new Vector3()), ...parts.sort((a, b) => size(b) - size(a)).slice(0, 5).map((b) => b.getCenter(new Vector3()))];
+      const samples = [
+        box.getCenter(new Vector3()),
+        ...parts
+          .sort((a, b) => size(b) - size(a))
+          .slice(0, 5)
+          .map((b) => b.getCenter(new Vector3())),
+      ];
       if (!box.isEmpty()) shape = { box, samples };
     }
     propShapes.set(propId, shape);
@@ -952,7 +1037,19 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
   }
 
   const VISIBILITY_GRID: ReadonlyArray<[number, number]> = [
-    [0.5, 0.5], [0.3, 0.5], [0.7, 0.5], [0.5, 0.3], [0.5, 0.7], [0.3, 0.3], [0.7, 0.3], [0.3, 0.7], [0.7, 0.7], [0.15, 0.5], [0.85, 0.5], [0.5, 0.15], [0.5, 0.85],
+    [0.5, 0.5],
+    [0.3, 0.5],
+    [0.7, 0.5],
+    [0.5, 0.3],
+    [0.5, 0.7],
+    [0.3, 0.3],
+    [0.7, 0.3],
+    [0.3, 0.7],
+    [0.7, 0.7],
+    [0.15, 0.5],
+    [0.85, 0.5],
+    [0.5, 0.15],
+    [0.5, 0.85],
   ];
   /** Can the prop be seen (on screen, clear of the chrome, not hidden) from this camera? */
   function visibleFromCamera(cam: PerspectiveCamera, propId: string): boolean {
@@ -987,7 +1084,11 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
       const hit = probeRay.intersectObjects(own as Mesh[], false)[0];
       if (!hit) continue;
       const p = hit.point;
-      if (occupancy?.segmentFree(eye.x, eye.y, eye.z, p.x, p.y, p.z, 0.16) || picker.pickNdc(nx, ny, cam)?.propId === propId) return true;
+      if (
+        occupancy?.segmentFree(eye.x, eye.y, eye.z, p.x, p.y, p.z, 0.16) ||
+        picker.pickNdc(nx, ny, cam)?.propId === propId
+      )
+        return true;
     }
     return false;
   }
@@ -1001,7 +1102,9 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
     let x1 = -Infinity;
     let y1 = -Infinity;
     for (let i = 0; i < 8; i++) {
-      probeV.set(i & 1 ? max.x : min.x, i & 2 ? max.y : min.y, i & 4 ? max.z : min.z).applyMatrix4(camera.matrixWorldInverse);
+      probeV
+        .set(i & 1 ? max.x : min.x, i & 2 ? max.y : min.y, i & 4 ? max.z : min.z)
+        .applyMatrix4(camera.matrixWorldInverse);
       if (probeV.z > -camera.near) return null;
       probeV.applyMatrix4(camera.projectionMatrix);
       const x = ((probeV.x + 1) / 2) * view.w;
@@ -1021,7 +1124,7 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
     closeActive();
     if (rig.flying) return;
     if (visibleFromCamera(camera, propId)) return;
-    if (rig.rest().kind === 'walk') standing = rig.rest();
+    if (rig.rest().kind === "walk") standing = rig.rest();
     const zone = manifest[propId]?.zone;
     // a zone that shows it, else the object's own frame
     if (zone && zone !== HOME_FRAME && rig.getFrame(zone)) {
@@ -1037,7 +1140,7 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
   }
 
   function keyFocus(propId: string | null): void {
-    events.emit('focus', propId);
+    events.emit("focus", propId);
     wake();
     if (!propId) {
       picker.setHovered(null, null);
@@ -1049,9 +1152,9 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
   }
 
   window.addEventListener(
-    'keydown',
+    "keydown",
     (e) => {
-      if (!active || e.key !== 'Escape' || !prepared || outside.driving) return;
+      if (!active || e.key !== "Escape" || !prepared || outside.driving) return;
       if (scare.active) scare.end();
       else void back();
       wake();
@@ -1072,11 +1175,11 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
     return (
       rig.busy ||
       rig.veil > 0 ||
-      outside.driving && outside.state !== 'out' ||
+      (outside.driving && outside.state !== "out") ||
       scare.active ||
-      scare.phase !== 'idle' ||
+      scare.phase !== "idle" ||
       lightMaps.busy ||
-      preloads > 0 && lightMaps.busy ||
+      (preloads > 0 && lightMaps.busy) ||
       hoverFx.animating ||
       // the lattice drifts: full rate while it is on screen, except at the landing view, where it is
       // only a strip along the top edge (latticeAtHome: LATTICE.homeFps)
@@ -1109,7 +1212,7 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
     scare.update(dt);
     if (rig.veil !== veilShown) {
       veilShown = rig.veil;
-      canvas.style.opacity = veilShown > 0 ? String(1 - veilShown) : '';
+      canvas.style.opacity = veilShown > 0 ? String(1 - veilShown) : "";
     }
     picker.update(elapsed, rig.flying || rig.dragging);
     hoverFx.update(dt);
@@ -1124,7 +1227,7 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
       red: lightMaps.red.value,
       heightPx: view.h * pixelRatioNow,
       life: {
-        free: !outside.driving && !rig.flying && rig.mode === 'walk' && !activeProp && !(reading?.isOpen ?? false),
+        free: !outside.driving && !rig.flying && rig.mode === "walk" && !activeProp && !(reading?.isOpen ?? false),
         moving: rig.busy || rig.dragging,
         walking: rig.walking,
       },
@@ -1138,7 +1241,7 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
     if (moving) {
       stillSince = -1;
       if (movingSince < 0) movingSince = t;
-      if (!movingStep && t - movingSince > 0.15 && quality.settings().tier === 'auto') {
+      if (!movingStep && t - movingSince > 0.15 && quality.settings().tier === "auto") {
         movingStep = true;
         applySize();
       }
@@ -1155,8 +1258,8 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
       rr.render(dt);
     } catch (err) {
       renderFailed = true;
-      console.error('[room] render failed; frame loop stopped', err);
-      events.emit('error', { message: 'render failed', error: err });
+      console.error("[room] render failed; frame loop stopped", err);
+      events.emit("error", { message: "render failed", error: err });
       awaitingFirstFrame = false;
       resolveFirstFrame(false);
       return false;
@@ -1167,9 +1270,9 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
     if (awaitingFirstFrame) {
       awaitingFirstFrame = false;
       readyFired = true;
-      progress('first-frame', 1, 1, 'items', true);
+      progress("first-frame", 1, 1, "items", true);
       quality.hold(realSeconds(), 2);
-      events.emit('ready', { source: 'glb', at: performance.now() });
+      events.emit("ready", { source: "glb", at: performance.now() });
       resolveFirstFrame(true);
       firstFrameDone = true;
       if (enteredFlag) scheduleIdlePreload();
@@ -1186,29 +1289,29 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
   }
 
   canvas.addEventListener(
-    'webglcontextlost',
+    "webglcontextlost",
     (e) => {
       e.preventDefault();
       contextLost = true;
-      events.emit('contextlost', undefined);
+      events.emit("contextlost", undefined);
     },
     { signal },
   );
   canvas.addEventListener(
-    'webglcontextrestored',
+    "webglcontextrestored",
     () => {
       contextLost = false;
       contextRestored = true;
       lattice?.resetQuery();
       applySize();
       quality.hold(realSeconds(), 2);
-      events.emit('contextrestored', undefined);
+      events.emit("contextrestored", undefined);
       for (const s of LIGHT_STATES) delete envTextures[s];
       for (const s of LIGHT_STATES) delete envLoads[s];
       envShown = null;
       pmrem = null;
       scene.environment = null;
-      const want: LightState = lightMaps.mix.value > 0.5 ? 'off' : 'on';
+      const want: LightState = lightMaps.mix.value > 0.5 ? "off" : "on";
       void loadEnv(want).then(() => {
         updateEnv();
         wake();
@@ -1218,23 +1321,29 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
   );
 
   // --- progress ------------------------------------------------------------------------------
-  const stageFrac: Record<LoadStage, number> = { manifest: 0, glb: 0, lightmaps: 0, compile: 0, 'first-frame': 0 };
-  function progress(stage: LoadStage, loaded: number, total: number | null, unit: 'bytes' | 'items', done = false): void {
+  const stageFrac: Record<LoadStage, number> = { manifest: 0, glb: 0, lightmaps: 0, compile: 0, "first-frame": 0 };
+  function progress(
+    stage: LoadStage,
+    loaded: number,
+    total: number | null,
+    unit: "bytes" | "items",
+    done = false,
+  ): void {
     if (disposed) return;
     stageFrac[stage] = done ? 1 : total ? Math.min(1, loaded / total) : stageFrac[stage];
     let overall = 0;
     for (const k of Object.keys(stageFrac) as LoadStage[]) overall += stageFrac[k] * STAGE_WEIGHTS[k];
-    events.emit('progress', { stage, loaded, total, unit, done, overall: Math.min(1, overall), at: performance.now() });
+    events.emit("progress", { stage, loaded, total, unit, done, overall: Math.min(1, overall), at: performance.now() });
   }
 
   const aborted = new Promise<never>((_, reject) =>
-    signal.addEventListener('abort', () => reject(new DOMException('Room disposed', 'AbortError')), { once: true }),
+    signal.addEventListener("abort", () => reject(new DOMException("Room disposed", "AbortError")), { once: true }),
   );
   aborted.catch(() => undefined);
 
   // --- load ------------------------------------------------------------------------------------
   async function load(): Promise<boolean> {
-    progress('manifest', 0, 3, 'items');
+    progress("manifest", 0, 3, "items");
     const [camerasJson, bakeJson, collisionJson, tapeDeck] = await Promise.all([
       fetchJSON(`${base}gl/cameras.json`, signal),
       fetchJSON(`${base}bake/manifest.json`, signal),
@@ -1243,19 +1352,19 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
       // the cassette deck by the TV (tape-deck-load.ts): its own model and light-map atlas
       loadTapeDeck(base, signal),
     ]);
-    progress('manifest', 3, 3, 'items', true);
+    progress("manifest", 3, 3, "items", true);
     collision = normalizeCollision(collisionJson) ?? FALLBACK_COLLISION;
     rig.setCollision(collision);
 
-    const envOn = loadEnv('on');
+    const envOn = loadEnv("on");
     const sky = loadSkyBitmap();
 
     for (const def of normalizeBakeManifest(bakeJson)) lightMaps.add(fileAtlas(def, `${base}bake/`));
     for (const def of tapeDeck?.atlases ?? []) lightMaps.add(fileAtlas(def, tapeDeck!.base));
     const atlasBytes = new Map<string, { loaded: number; total: number | null }>();
     const [root] = await Promise.all([
-      loadGLB(`${base}gl/room.glb`, { signal, onProgress: (l, t) => progress('glb', l, t, 'bytes') }),
-      lightMaps.loadState('on', (id, loaded, total) => {
+      loadGLB(`${base}gl/room.glb`, { signal, onProgress: (l, t) => progress("glb", l, t, "bytes") }),
+      lightMaps.loadState("on", (id, loaded, total) => {
         atlasBytes.set(id, { loaded, total });
         let l = 0;
         let t: number | null = 0;
@@ -1263,16 +1372,16 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
           l += v.loaded;
           t = t === null || v.total === null ? null : t + v.total;
         }
-        progress('lightmaps', l, t, 'bytes');
+        progress("lightmaps", l, t, "bytes");
       }),
     ]);
     if (!root) {
       void sky.then((b) => b?.close());
-      throw new Error('the room file is missing');
+      throw new Error("the room file is missing");
     }
     cameras = normalizeCameras(camerasJson) ?? cameras;
     if (tapeDeck) cameras.frames[TAPE_DECK_ID] ??= TAPE_DECK_FRAME;
-    progress('lightmaps', 1, 1, 'items', true);
+    progress("lightmaps", 1, 1, "items", true);
 
     if (disposed) {
       disposeObject3D(root);
@@ -1286,11 +1395,15 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
     // the lattice: ceiling out, the walls' own material (before merging), the glass's rectangle
     const shellInfo = latticeConfig.enabled ? openShell(root, latticeConfig) : null;
     windowRect = null;
-    for (const name of ['window', 'window__glass', 'window_glass']) {
+    for (const name of ["window", "window__glass", "window_glass"]) {
       const o = root.getObjectByName(name);
       if (o) (windowRect ??= new Box3()).union(new Box3().setFromObject(o));
     }
-    prepared = prepareRoom(root, { lightMaps, hover: hoverFx, liveMaterial: (name, m) => liveGlass(m) ?? lampGlow(name) });
+    prepared = prepareRoom(root, {
+      lightMaps,
+      hover: hoverFx,
+      liveMaterial: (name, m) => liveGlass(m) ?? lampGlow(name),
+    });
     const room = prepared;
     addBvh(room.pickables);
     addBvh(room.occluders);
@@ -1300,7 +1413,8 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
       const mesh = o as Mesh;
       if (!mesh.isMesh || !/^lamp__shade/.test(mesh.name)) return;
       for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
-        if ((m as MeshStandardMaterial).isMeshStandardMaterial && !shadeMaterials.includes(m as MeshStandardMaterial)) shadeMaterials.push(m as MeshStandardMaterial);
+        if ((m as MeshStandardMaterial).isMeshStandardMaterial && !shadeMaterials.includes(m as MeshStandardMaterial))
+          shadeMaterials.push(m as MeshStandardMaterial);
       }
     });
     collectStateParts(room.live);
@@ -1321,18 +1435,19 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
         }
       }
     });
-    if (room.stats.atlasMissing.length) console.warn(`[room] light maps missing for atlas: ${room.stats.atlasMissing.join(', ')}`);
+    if (room.stats.atlasMissing.length)
+      console.warn(`[room] light maps missing for atlas: ${room.stats.atlasMissing.join(", ")}`);
     if (room.stats.plainLit) console.warn(`[room] ${room.stats.plainLit} meshes have no light map and are lit plainly`);
     if (room.stats.lightMapped === 0 && room.stats.plainLit === 0) {
-      console.warn('[room] no light maps attached; adding a fallback hemisphere light');
-      scene.add(new HemisphereLight(new Color('#c9d4ff'), new Color('#2a1e18'), 1.2));
+      console.warn("[room] no light maps attached; adding a fallback hemisphere light");
+      scene.add(new HemisphereLight(new Color("#c9d4ff"), new Color("#2a1e18"), 1.2));
     }
     scene.add(room.root);
     if (shellInfo) {
       const shell = shellFrom(shellInfo);
       lattice = new Lattice({ scene, shell, reducedMotion, config: latticeConfig });
       dissolveWalls(room.root, shell, lattice.dissolve);
-      const sky = room.root.getObjectByName('sky_backdrop');
+      const sky = room.root.getObjectByName("sky_backdrop");
       lattice.setWindow(windowRect, sky ? new Box3().setFromObject(sky) : null);
       applySize();
     }
@@ -1340,7 +1455,7 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
       root: room.root,
       reducedMotion,
       roomPoint: new Vector3(...cameras.home.position),
-      cue: (name, propId, volume) => events.emit('cue', { name, propId, volume }),
+      cue: (name, propId, volume) => events.emit("cue", { name, propId, volume }),
     });
     if (!bookshelf.size) bookshelf = null;
     reading?.dispose();
@@ -1360,14 +1475,17 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
       reducedMotion,
       flying: () => rig.flying,
       viewport: () => ({ w: view.w, h: view.h }),
-      cue: (name, propId, volume) => events.emit('cue', { name, propId, volume }),
+      cue: (name, propId, volume) => events.emit("cue", { name, propId, volume }),
       wake: () => wake(),
     });
     tourNote?.dispose();
     tourNote = new TourNote({
       scene,
       camera,
-      probe: { solids: [...room.occluders, ...room.pickables], isFree: (x, y, z, r) => (occupancy ? occupancy.isFree(x, y, z, r) : true) },
+      probe: {
+        solids: [...room.occluders, ...room.pickables],
+        isFree: (x, y, z, r) => (occupancy ? occupancy.isFree(x, y, z, r) : true),
+      },
       object: (id) => {
         const meshes = room.props.get(id)?.meshes ?? [];
         const shape = propShape(id);
@@ -1421,13 +1539,13 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
     aimProbe(cameras.home, 16 / 9);
     focusItems = [];
     for (const [id, entry] of Object.entries(manifest)) {
-      const shape = entry.kind === 'none' ? null : propShape(id);
+      const shape = entry.kind === "none" ? null : propShape(id);
       if (!shape) continue;
       probeV.copy(shape.samples[0]!).project(probe);
       const inView = Math.abs(probeV.x) < 1 && Math.abs(probeV.y) < 1 && probeV.z < 1;
-      focusItems.push({ id, zone: inView ? 'room' : 'beyond', x: (probeV.x + 1) / 2, y: (1 - probeV.y) / 2 });
+      focusItems.push({ id, zone: inView ? "room" : "beyond", x: (probeV.x + 1) / 2, y: (1 - probeV.y) / 2 });
     }
-    focusItems = focusOrder(focusItems, ['room', 'beyond'], 1, 0.06);
+    focusItems = focusOrder(focusItems, ["room", "beyond"], 1, 0.06);
     const bookItems = focusItems.filter((i) => bookshelf?.owns(i.id));
     if (bookItems.length > 1) {
       const at = focusItems.findIndex((i) => bookshelf?.owns(i.id));
@@ -1442,10 +1560,10 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
     updateEnv();
     createSkins(room);
 
-    progress('compile', 0, 1, 'items');
+    progress("compile", 0, 1, "items");
     // Compile for the composer's target and wait for the programs to link before the first draw.
     const compiling = rr.compile(scene, camera);
-    if (gl.extensions.has('KHR_parallel_shader_compile')) {
+    if (gl.extensions.has("KHR_parallel_shader_compile")) {
       const giveUp = performance.now() + 15000;
       while (!disposed && !contextLost && performance.now() < giveUp) {
         for (const m of compiling) if (rr.programReady(m)) compiling.delete(m);
@@ -1454,7 +1572,7 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
       }
     }
     if (disposed) return false;
-    progress('compile', 1, 1, 'items', true);
+    progress("compile", 1, 1, "items", true);
 
     awaitingFirstFrame = true;
     loadHeld = false;
@@ -1471,9 +1589,9 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
     // the room's extent without the sky backdrop (it stands outside, far behind the window)
     const roomBox = new Box3();
     room.root.traverse((o) => {
-      if ((o as Mesh).isMesh && o.name !== 'sky_backdrop') roomBox.expandByObject(o);
+      if ((o as Mesh).isMesh && o.name !== "sky_backdrop") roomBox.expandByObject(o);
     });
-    const lampBulb = room.root.getObjectByName('lamp__bulb');
+    const lampBulb = room.root.getObjectByName("lamp__bulb");
     const grade = rr.grade;
     skins = createSkinController({
       scene,
@@ -1497,10 +1615,10 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
       wake: () => wake(),
       viewHeight: () => (view.h * pixelRatioNow) / (2 * Math.tan((camera.fov * Math.PI) / 360)),
       preloadOff: () => {
-        void preloadLightState('off').catch(() => undefined);
+        void preloadLightState("off").catch(() => undefined);
       },
-      isOffLoaded: () => lightMaps.ids().some((id) => lightMaps.isLoaded(id, 'off')),
-      forceWave: devTools() && new URLSearchParams(location.search).has('skinwave'),
+      isOffLoaded: () => lightMaps.ids().some((id) => lightMaps.isLoaded(id, "off")),
+      forceWave: devTools() && new URLSearchParams(location.search).has("skinwave"),
     });
     // the tape in the deck decides the skin (the skin follows the tape, not the sound)
     const music = audio.music;
@@ -1554,12 +1672,12 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
     else tapeTimer = window.setTimeout(() => skins?.request(id), SKIN_AFTER_TAPE_MS);
   }
   // the TV's tape: the skin recedes to the normal room while it plays, and returns after
-  events.on('scare', ({ active }) => skins?.suspend(active));
+  events.on("scare", ({ active }) => skins?.suspend(active));
 
   function devTools(): boolean {
-    if (process.env.NODE_ENV !== 'production') return true;
+    if (process.env.NODE_ENV !== "production") return true;
     try {
-      return new URLSearchParams(location.search).has('roomdebug');
+      return new URLSearchParams(location.search).has("roomdebug");
     } catch {
       return false;
     }
@@ -1567,7 +1685,7 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
   function devSkinQuery(): string | null {
     if (!devTools()) return null;
     try {
-      return new URLSearchParams(location.search).get('skin');
+      return new URLSearchParams(location.search).get("skin");
     } catch {
       return null;
     }
@@ -1579,7 +1697,7 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
     skinHold = true;
     try {
       const compiling = rr.compile(scene, camera);
-      if (gl.extensions.has('KHR_parallel_shader_compile')) {
+      if (gl.extensions.has("KHR_parallel_shader_compile")) {
         const giveUp = performance.now() + 8000;
         while (!disposed && !contextLost && performance.now() < giveUp) {
           for (const m of compiling) if (rr.programReady(m)) compiling.delete(m);
@@ -1588,7 +1706,7 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
         }
       }
     } catch (err) {
-      console.warn('[skin] compile failed', err);
+      console.warn("[skin] compile failed", err);
     } finally {
       skinHold = false;
       wake();
@@ -1619,18 +1737,18 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
     if (preloadScheduled) return;
     preloadScheduled = true;
     const conn = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
-    if (conn?.saveData || /(^|-)2g$/.test(conn?.effectiveType ?? '')) return;
+    if (conn?.saveData || /(^|-)2g$/.test(conn?.effectiveType ?? "")) return;
     const run = () => {
       if (disposed || contextLost) return;
-      preloadLightState('off').catch((err: unknown) => {
-        if (!isAbortError(err)) console.warn('[room] idle preload of the off state failed', err);
+      preloadLightState("off").catch((err: unknown) => {
+        if (!isAbortError(err)) console.warn("[room] idle preload of the off state failed", err);
       });
     };
     const timer = window.setTimeout(() => {
-      if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(run, { timeout: 2000 });
+      if (typeof window.requestIdleCallback === "function") window.requestIdleCallback(run, { timeout: 2000 });
       else run();
     }, IDLE_PRELOAD_DELAY_MS);
-    signal.addEventListener('abort', () => window.clearTimeout(timer), { once: true });
+    signal.addEventListener("abort", () => window.clearTimeout(timer), { once: true });
   }
 
   function scheduleClearance(): void {
@@ -1656,7 +1774,9 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
         const url = `${base}tex/env.${state}.jpg`;
         const got = await fetchBytes(url, { signal });
         if (!got || disposed) return;
-        const bitmap = await createImageBitmap(new Blob([got.buffer], { type: mimeFromUrl(url) }), { imageOrientation: 'flipY' });
+        const bitmap = await createImageBitmap(new Blob([got.buffer], { type: mimeFromUrl(url) }), {
+          imageOrientation: "flipY",
+        });
         if (disposed) {
           bitmap.close();
           return;
@@ -1684,7 +1804,7 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
     stateParts = [];
     for (const mesh of live) {
       const states = (mesh.userData.room as { states?: string[] } | undefined)?.states;
-      if (states) stateParts.push({ mesh, on: states.includes('on'), off: states.includes('off') });
+      if (states) stateParts.push({ mesh, on: states.includes("on"), off: states.includes("off") });
     }
   }
   function updateStateParts(): void {
@@ -1711,7 +1831,7 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
   }
 
   function updateEnv(): void {
-    const want: LightState = lightMaps.mix.value > 0.5 ? 'off' : 'on';
+    const want: LightState = lightMaps.mix.value > 0.5 ? "off" : "on";
     if (want === envShown) return;
     const tex = envTextures[want];
     if (!tex) {
@@ -1735,7 +1855,7 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
       }
       return bitmap;
     } catch (err) {
-      if (!isAbortError(err)) console.warn('[room] sky backdrop failed', err);
+      if (!isAbortError(err)) console.warn("[room] sky backdrop failed", err);
       return null;
     }
   }
@@ -1743,7 +1863,7 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
   function applySkyBackdrop(root: Object3D, bitmap: ImageBitmap): void {
     const targets: Mesh[] = [];
     root.traverse((o) => {
-      if (o.name === 'sky_backdrop' || o.userData?.name === 'sky_backdrop') {
+      if (o.name === "sky_backdrop" || o.userData?.name === "sky_backdrop") {
         o.traverse((c) => {
           if ((c as Mesh).isMesh) targets.push(c as Mesh);
         });
@@ -1755,7 +1875,8 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
     }
     let strength = 1;
     const m0 = targets[0]!.material as MeshStandardMaterial;
-    if (m0?.emissive) strength = Math.max(m0.emissive.r, m0.emissive.g, m0.emissive.b) * (m0.emissiveIntensity ?? 1) || 1;
+    if (m0?.emissive)
+      strength = Math.max(m0.emissive.r, m0.emissive.g, m0.emissive.b) * (m0.emissiveIntensity ?? 1) || 1;
     const tex = new Texture(bitmap);
     tex.flipY = false;
     tex.colorSpace = SRGBColorSpace;
@@ -1766,7 +1887,7 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
     tex.needsUpdate = true;
     tex.userData.bitmap = bitmap;
     const mat = new MeshBasicMaterial({ map: tex, color: new Color(strength, strength, strength) });
-    mat.name = 'sky_backdrop';
+    mat.name = "sky_backdrop";
     skyFill(mat, bitmap.width, bitmap.height);
     if (lattice && windowRect && !windowRect.isEmpty()) clipSkyToWindow(mat, windowRect);
     for (const m of targets) {
@@ -1780,8 +1901,8 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
     .then(load)
     .catch((err: unknown) => {
       if (disposed || isAbortError(err)) return false;
-      console.error('[room] load failed', err);
-      events.emit('error', { message: err instanceof Error ? err.message : String(err), error: err });
+      console.error("[room] load failed", err);
+      events.emit("error", { message: err instanceof Error ? err.message : String(err), error: err });
       return false;
     });
 
@@ -1802,7 +1923,7 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
       try {
         m.dispose();
       } catch (err) {
-        console.error('[room] prop dispose failed', err);
+        console.error("[room] prop dispose failed", err);
       }
     }
     modules.clear();
@@ -1816,7 +1937,8 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
     lattice?.dispose();
     if (prepared) {
       for (const list of [prepared.pickables, prepared.occluders]) {
-        for (const mesh of list) (mesh.geometry as BufferGeometry & { disposeBoundsTree?: () => void }).disposeBoundsTree?.();
+        for (const mesh of list)
+          (mesh.geometry as BufferGeometry & { disposeBoundsTree?: () => void }).disposeBoundsTree?.();
       }
     }
     if (contextRestored) {
@@ -1831,8 +1953,8 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
     scene.environment = null;
     scene.clear();
     rr.dispose({ resources: !contextRestored });
-    canvas.style.opacity = '';
-    canvas.style.pointerEvents = '';
+    canvas.style.opacity = "";
+    canvas.style.pointerEvents = "";
     frameListeners.clear();
     events.clear();
   }
@@ -1871,10 +1993,10 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
     home: goHome,
     back,
     flyToZone(zone) {
-      if (zone === 'home') return goHome();
+      if (zone === "home") return goHome();
       if (rig.getFrame(zone)) {
         if (!activeProp) rememberPlace();
-        const rest: Rest = { kind: 'frame', frameId: zone };
+        const rest: Rest = { kind: "frame", frameId: zone };
         place = rest;
         return goRest(rest);
       }
@@ -1907,15 +2029,20 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
         // a computed view (the tour's card beside its object): flown to like any frame
         computedFrames.set(frameId, at.frame);
         setZone(manifest[at.propId]?.zone);
-        events.emit('frame', { frameId, propId: at.propId });
+        events.emit("frame", { frameId, propId: at.propId });
         wake();
         return rig.flyToFrame(frameId, seconds);
       }
       const home = frameId === HOME_FRAME;
-      if (home) place = { kind: 'walk', pose: { position: cameras.home.position, yaw: 0, pitch: 0, fov: cameras.home.fov }, home: true };
+      if (home)
+        place = {
+          kind: "walk",
+          pose: { position: cameras.home.position, yaw: 0, pitch: 0, fov: cameras.home.fov },
+          home: true,
+        };
       setZone(home || isZone(frameId) ? frameId : manifest[frameId]?.zone);
-      if (home) events.emit('home', undefined);
-      else events.emit('frame', { frameId, propId: manifest[frameId] ? frameId : null });
+      if (home) events.emit("home", undefined);
+      else events.emit("frame", { frameId, propId: manifest[frameId] ? frameId : null });
       wake();
       return rig.flyToFrame(frameId, seconds);
     },
@@ -1929,7 +2056,7 @@ export function createRoomCore(opts: CoreOptions): RoomCore {
     focusOrder: () => focusItems.map((i) => i.id),
     keyFocus,
     keySelect(id, e) {
-      callModule(id, (m) => m.pointer(pointerEvent('click', id, null, 'keyboard', e)));
+      callModule(id, (m) => m.pointer(pointerEvent("click", id, null, "keyboard", e)));
       select(id);
     },
     lookOutside,

@@ -46,9 +46,16 @@ const EXIT_END = 0.5;
 const IMG = "/images/hero-bg.jpg";
 
 /** Cut the cloud masks out of the photo: red is high in the clouds, low in the navy sky. */
-function cloudMasks(
-  img: HTMLImageElement,
-): { sky: string; back: string; front: string; veil: string; tops: Float32Array; band: number; top: string; low: string } | null {
+function cloudMasks(img: HTMLImageElement): {
+  sky: string;
+  back: string;
+  front: string;
+  veil: string;
+  tops: Float32Array;
+  band: number;
+  top: string;
+  low: string;
+} | null {
   const w = 480;
   const h = Math.round((w * img.naturalHeight) / img.naturalWidth) || 320;
   const c = document.createElement("canvas");
@@ -89,7 +96,8 @@ function cloudMasks(
       }
     }
   }
-  const rgb = (b: number[], fb: string) => (b[3] ? `rgb(${Math.round(b[0] / b[3])} ${Math.round(b[1] / b[3])} ${Math.round(b[2] / b[3])})` : fb);
+  const rgb = (b: number[], fb: string) =>
+    b[3] ? `rgb(${Math.round(b[0] / b[3])} ${Math.round(b[1] / b[3])} ${Math.round(b[2] / b[3])})` : fb;
   // the veil the name goes behind: the cloud mass's top line, per column,
   // smoothed sideways and filled solid below with a soft edge, so the
   // letters slip behind a cloud-shaped line rather than through holes
@@ -186,7 +194,11 @@ export default function Hero() {
         paint();
         layers.style.background = `linear-gradient(180deg, ${m.top} 0%, ${m.low} 45%, #0f2240 100%)`;
         layers.dataset.ready = "1";
-        for (const [el, url] of [[sky, m.sky], [back, m.back], [front, m.front]] as const) {
+        for (const [el, url] of [
+          [sky, m.sky],
+          [back, m.back],
+          [front, m.front],
+        ] as const) {
           el.style.backgroundImage = `url(${IMG})`;
           el.style.maskImage = `url(${url})`;
           el.style.webkitMaskImage = `url(${url})`;
@@ -287,7 +299,16 @@ export default function Hero() {
             delete host.dataset.exit;
             gsap.set(name, { clearProps: "transform" });
             name.style.removeProperty("--hs-spread");
-            for (const k of ["mask-image", "mask-size", "mask-position", "mask-repeat", "mask-composite", "mask-origin", "mask-clip"]) name.style.removeProperty(k);
+            for (const k of [
+              "mask-image",
+              "mask-size",
+              "mask-position",
+              "mask-repeat",
+              "mask-composite",
+              "mask-origin",
+              "mask-clip",
+            ])
+              name.style.removeProperty(k);
           }
         } else {
           if (!on) {
@@ -310,7 +331,10 @@ export default function Hero() {
               name.style.setProperty("mask-clip", "border-box");
             }
             name.style.setProperty("mask-size", `100% 100%, ${(geo.iw * s).toFixed(1)}px ${(geo.ih * s).toFixed(1)}px`);
-            name.style.setProperty("mask-position", `0 0, ${(x - geo.hx).toFixed(1)}px ${(y - geo.hy - ty).toFixed(1)}px`);
+            name.style.setProperty(
+              "mask-position",
+              `0 0, ${(x - geo.hx).toFixed(1)}px ${(y - geo.hy - ty).toFixed(1)}px`,
+            );
           }
         }
       }
@@ -351,12 +375,28 @@ export default function Hero() {
         <div className="hs-content">
           <h1 className="hs-name" aria-label="Bhavith Parna">
             <span className="hs-name-row">
-              <Echo as="span" layers={4} rest={1} restOpacity={0.55} delay={0.35} className="hs-word hs-word-first hero-item" style={{ animationDelay: "0.25s" }}>
+              <Echo
+                as="span"
+                layers={4}
+                rest={1}
+                restOpacity={0.55}
+                delay={0.35}
+                className="hs-word hs-word-first hero-item"
+                style={{ animationDelay: "0.25s" }}
+              >
                 BHAVITH
               </Echo>
             </span>
             <span className="hs-name-row">
-              <Echo as="span" layers={4} rest={1} restOpacity={0.55} delay={0.45} className="hs-word hs-word-last hero-item" style={{ animationDelay: "0.35s" }}>
+              <Echo
+                as="span"
+                layers={4}
+                rest={1}
+                restOpacity={0.55}
+                delay={0.45}
+                className="hs-word hs-word-last hero-item"
+                style={{ animationDelay: "0.35s" }}
+              >
                 Parna
               </Echo>
             </span>

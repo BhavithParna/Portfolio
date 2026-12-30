@@ -39,12 +39,16 @@ const KEYS: Exclude<Key, "none">[] = ["who", "field", "roll", "once"];
 
 function slotKey(phase: PhaseId, step: number): Key {
   switch (phase) {
-    case "who": return "who";
-    case "range": return step < 0 ? "field" : "roll";
+    case "who":
+      return "who";
+    case "range":
+      return step < 0 ? "field" : "roll";
     // the fact phase keeps the at-once line: the cluster holds with it until the hand-off
     case "atOnce":
-    case "fact": return "once";
-    default: return "none";
+    case "fact":
+      return "once";
+    default:
+      return "none";
   }
 }
 
@@ -109,11 +113,15 @@ export default function About() {
              in-app return to /home, and never on Back (a page restored from the
              back/forward cache drops the saved value). */
           const onHide = () => {
-            try { sessionStorage.setItem(RESTORE_KEY, String(Math.round(window.scrollY))); } catch {}
+            try {
+              sessionStorage.setItem(RESTORE_KEY, String(Math.round(window.scrollY)));
+            } catch {}
           };
           const onShow = (e: PageTransitionEvent) => {
             if (!e.persisted) return;
-            try { sessionStorage.removeItem(RESTORE_KEY); } catch {}
+            try {
+              sessionStorage.removeItem(RESTORE_KEY);
+            } catch {}
           };
           window.addEventListener("pagehide", onHide);
           window.addEventListener("pageshow", onShow);
@@ -124,7 +132,13 @@ export default function About() {
             sessionStorage.removeItem(RESTORE_KEY);
             const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
             const top = el.getBoundingClientRect().top + window.scrollY;
-            if (first && nav?.type === "reload" && saved >= top && saved < top + el.offsetHeight && window.scrollY < saved - 2) {
+            if (
+              first &&
+              nav?.type === "reload" &&
+              saved >= top &&
+              saved < top + el.offsetHeight &&
+              window.scrollY < saved - 2
+            ) {
               window.scrollTo({ top: saved, behavior: "instant" });
             }
           } catch {}
@@ -241,7 +255,12 @@ export default function About() {
             cur.head = on;
             gsap.killTweensOf(head);
             if (!animate) gsap.set(head, { opacity: on ? 1 : 0, yPercent: 0 });
-            else if (on) gsap.fromTo(head, { opacity: 0, yPercent: 30 }, { opacity: 1, yPercent: 0, duration: 0.9, ease: "power4.out", delay: 0.12 });
+            else if (on)
+              gsap.fromTo(
+                head,
+                { opacity: 0, yPercent: 30 },
+                { opacity: 1, yPercent: 0, duration: 0.9, ease: "power4.out", delay: 0.12 },
+              );
             else gsap.to(head, { opacity: 0, yPercent: -30, duration: 0.45, ease: "power2.in" });
           };
           const showLib = (on: boolean, animate: boolean) => {
@@ -261,14 +280,18 @@ export default function About() {
             if (on) {
               gsap.set(hand, { opacity: 1 });
               gsap.set(rule, { scaleX: 0, transformOrigin: "0% 50%" });
-              gsap.fromTo(handLines, { yPercent: 105 }, {
-                yPercent: 0,
-                ...IN,
-                delay: 0.22,
-                onComplete: () => {
-                  if (cur.lib) hand.dataset.open = "1";
+              gsap.fromTo(
+                handLines,
+                { yPercent: 105 },
+                {
+                  yPercent: 0,
+                  ...IN,
+                  delay: 0.22,
+                  onComplete: () => {
+                    if (cur.lib) hand.dataset.open = "1";
+                  },
                 },
-              });
+              );
               gsap.to(rule, { scaleX: 1, duration: 0.8, ease: "power3.inOut", delay: 0.75 });
             } else {
               gsap.to(handLines, { yPercent: -105, ...OUT });
@@ -280,7 +303,8 @@ export default function About() {
           const apply = (phase: PhaseId, step: number, animate: boolean) => {
             const key = slotKey(phase, step);
             if (key !== cur.key) swap(key, animate);
-            if (key === "roll" || cur.word < 0) roll(Math.max(0, step), animate && key === "roll" && cur.phase === "range" && step !== cur.step);
+            if (key === "roll" || cur.word < 0)
+              roll(Math.max(0, step), animate && key === "roll" && cur.phase === "range" && step !== cur.step);
             if (animate && step !== cur.step && !Number.isNaN(cur.step)) smear.current?.kick(0.6);
             showHead(phase !== "handoff", animate);
             showLib(phase === "handoff", animate);
@@ -442,12 +466,18 @@ export default function About() {
 
         <div className="ab-text">
           <div className="ab-head">
-            <Echo as="h2" layers={4} className="ab-title" id="about-title">Bhavith.</Echo>
+            <Echo as="h2" layers={4} className="ab-title" id="about-title">
+              Bhavith.
+            </Echo>
           </div>
 
           <div className="ab-slot">
-            <p className="ab-line" data-line="who"><span className="ab-split">Biomedical engineer.</span></p>
-            <p className="ab-line" data-line="field"><span className="ab-split">I don&rsquo;t stay in one field.</span></p>
+            <p className="ab-line" data-line="who">
+              <span className="ab-split">Biomedical engineer.</span>
+            </p>
+            <p className="ab-line" data-line="field">
+              <span className="ab-split">I don&rsquo;t stay in one field.</span>
+            </p>
             <p className="ab-line" data-line="roll">
               <span className="ab-mask">
                 <span className="ab-mask-in">
@@ -455,16 +485,22 @@ export default function About() {
                   <span className="ab-roll" aria-hidden="true">
                     <span className="ab-roll-col">
                       {FIELDS.map((f) => (
-                        <span key={f} className="ab-word">{f}</span>
+                        <span key={f} className="ab-word">
+                          {f}
+                        </span>
                       ))}
                     </span>
                   </span>
-                  <span className="ab-roll-stop" aria-hidden="true">.</span>
+                  <span className="ab-roll-stop" aria-hidden="true">
+                    .
+                  </span>
                   <span className="ab-roll-plain">devices, wearables, BCIs, software, research and dashboards.</span>
                 </span>
               </span>
             </p>
-            <p className="ab-line" data-line="once"><span className="ab-split">Usually more than one thing at once.</span></p>
+            <p className="ab-line" data-line="once">
+              <span className="ab-split">Usually more than one thing at once.</span>
+            </p>
           </div>
         </div>
 
@@ -478,11 +514,14 @@ export default function About() {
         </div>
 
         <p className="ab-hand">
-          <span className="ab-mask"><span className="ab-mask-in">The work is in</span></span>{" "}
+          <span className="ab-mask">
+            <span className="ab-mask-in">The work is in</span>
+          </span>{" "}
           <span className="ab-mask">
             <span className="ab-mask-in">
               <Link href="/channels" className="ab-link">
-                the Index<span className="ab-rule" aria-hidden="true" />
+                the Index
+                <span className="ab-rule" aria-hidden="true" />
               </Link>
               .
             </span>

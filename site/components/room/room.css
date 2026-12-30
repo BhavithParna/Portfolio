@@ -1,4 +1,3 @@
-
 /* Room overlay UI. Typography first: Playfair display with an outline echo,
    JetBrains Mono caps for labels, EB Garamond for reading. Hairlines and
    + registration marks; no pills, no badges, no eyebrows. */
@@ -99,7 +98,7 @@
 }
 
 .room-host .bar-link::after {
-  content: '';
+  content: "";
   position: absolute;
   left: 13px;
   right: 13px;
@@ -113,18 +112,17 @@
 
 .room-host .bar-link:hover,
 .room-host .bar-link:focus-visible,
-.room-host .bar-link[aria-current='true'] {
+.room-host .bar-link[aria-current="true"] {
   opacity: 1;
 }
 
 .room-host .bar-link:hover::after,
 .room-host .bar-link:focus-visible::after,
-.room-host .bar-link[aria-current='true']::after {
+.room-host .bar-link[aria-current="true"]::after {
   transform: scaleX(1);
 }
 
-.room-host :is(button,
-.room-host a):focus-visible {
+.room-host :is(button, .room-host a):focus-visible {
   outline: 1px solid var(--ember);
   outline-offset: 3px;
 }
@@ -142,7 +140,7 @@
   will-change: transform;
 }
 
-.room-host .caption[data-on='1'] {
+.room-host .caption[data-on="1"] {
   opacity: 1;
 }
 
@@ -170,7 +168,7 @@
   transition: opacity 0.2s;
 }
 
-.room-host .focus-mark[data-on='1'] {
+.room-host .focus-mark[data-on="1"] {
   opacity: 1;
 }
 
@@ -272,7 +270,7 @@
 }
 
 /* sound off reads as off: the same text, a step down */
-.room-host .foot .sound-switch[aria-pressed='false'] {
+.room-host .foot .sound-switch[aria-pressed="false"] {
   color: rgba(244, 236, 216, 0.72);
 }
 
@@ -317,7 +315,7 @@
   transition: opacity 0.9s;
 }
 
-.room-host .hint[data-on='1'] {
+.room-host .hint[data-on="1"] {
   opacity: 0.9;
 }
 
@@ -376,7 +374,7 @@
 /* + registration marks on the frame corners */
 .room-host .sheet-frame::before,
 .room-host .sheet-frame::after {
-  content: '+';
+  content: "+";
   position: absolute;
   font: 500 15px/1 var(--font-ui);
   color: var(--ember);
@@ -542,7 +540,9 @@
   text-decoration: none;
   font-family: var(--font-display);
   font-size: 26px;
-  transition: color 0.2s, padding 0.35s var(--ease-out);
+  transition:
+    color 0.2s,
+    padding 0.35s var(--ease-out);
 }
 
 .room-host .sheet-links a span {
@@ -594,11 +594,13 @@
   cursor: pointer;
   text-decoration: none;
   border-bottom: 1px solid transparent;
-  transition: border-color 0.2s, color 0.2s;
+  transition:
+    border-color 0.2s,
+    color 0.2s;
 }
 
 .room-host .sheet-foot a::after {
-  content: ' \2197';
+  content: " \2197";
   color: #b9501f;
 }
 
@@ -621,11 +623,11 @@
   transition: opacity 1.1s ease;
 }
 
-.room-host .loader[data-state='ready'] {
+.room-host .loader[data-state="ready"] {
   cursor: pointer;
 }
 
-.room-host .loader[data-state='leaving'] {
+.room-host .loader[data-state="leaving"] {
   opacity: 0;
   pointer-events: none;
 }
@@ -640,7 +642,7 @@
 }
 
 .room-host .loader::after {
-  content: '';
+  content: "";
   position: absolute;
   inset: 0;
   background: linear-gradient(to top, rgba(6, 13, 24, 0.9), rgba(6, 13, 24, 0.1) 46%, rgba(6, 13, 24, 0.35));
@@ -721,14 +723,14 @@
 }
 
 .room-host .loader-enter::after {
-  content: ' \2192';
+  content: " \2192";
   color: var(--ember);
   display: inline-block;
   margin-left: 0.25em;
   transition: transform 0.4s var(--ease-out);
 }
 
-.room-host .loader[data-state='ready']:hover .loader-enter::after {
+.room-host .loader[data-state="ready"]:hover .loader-enter::after {
   transform: translateX(8px);
 }
 
@@ -742,22 +744,22 @@
 }
 
 /* while a sheet is open or the loader is up, quiet the chrome */
-.room-host[data-loading='1'] .bar,
-.room-host[data-loading='1'] .foot {
+.room-host[data-loading="1"] .bar,
+.room-host[data-loading="1"] .foot {
   opacity: 0;
   pointer-events: none;
 }
 @media (max-width: 860px) {
-.room-host .bar {
+  .room-host .bar {
     padding: 0 16px;
     height: 56px;
   }
 
-.room-host .bar-name {
+  .room-host .bar-name {
     font-size: 18px;
   }
 
-.room-host .bar-nav {
+  .room-host .bar-nav {
     position: fixed;
     left: 0;
     right: 0;
@@ -766,19 +768,19 @@
     padding: 0 6px;
   }
 
-.room-host .bar-link {
+  .room-host .bar-link {
     padding: 12px 8px;
     font-size: 11px;
     letter-spacing: 0.02em;
   }
 
-.room-host .bar-link::after {
+  .room-host .bar-link::after {
     left: 8px;
     right: 8px;
     bottom: 7px;
   }
 
-.room-host .foot {
+  .room-host .foot {
     left: 12px;
     right: 12px;
     bottom: 10px;
@@ -787,17 +789,17 @@
     gap: 6px;
   }
 
-.room-host .foot-controls button {
+  .room-host .foot-controls button {
     padding: 0 12px;
   }
 
-/* a sheet covers the screen here and the foot's words (sound / detail / sky credit) would sit over
+  /* a sheet covers the screen here and the foot's words (sound / detail / sky credit) would sit over
    the scene beside it: out of the way while a sheet is open (sound is back as soon as it closes) */
-.room-host[data-sheet] .foot {
+  .room-host[data-sheet] .foot {
     display: none;
   }
 
-.room-host .hint {
+  .room-host .hint {
     bottom: 96px;
     width: calc(100% - 32px);
     text-align: center;
@@ -807,7 +809,7 @@
     line-height: 1.8;
   }
 
-.room-host .sheet {
+  .room-host .sheet {
     top: auto;
     left: 0;
     right: 0;
@@ -816,31 +818,27 @@
     max-height: 68svh;
   }
 
-.room-host .sheet-scroll {
+  .room-host .sheet-scroll {
     padding: 34px 30px 16px;
   }
 
-.room-host .sheet-foot {
+  .room-host .sheet-foot {
     margin: 0 30px;
     padding-bottom: 28px;
   }
 
-.room-host .loader-body {
+  .room-host .loader-body {
     left: 16px;
     right: 16px;
     bottom: 20px;
   }
-
 }
 @media (prefers-reduced-motion: reduce) {
-.room-host *,
-.room-host *::after {
+  .room-host *,
+  .room-host *::after {
     transition-duration: 0.01ms !important;
   }
-
 }
-
-
 
 /* ── the host: fixed behind the page content (app/layout.tsx), the canvas filling it ── */
 .room-host {
@@ -853,11 +851,11 @@
   font-family: var(--font-body);
   color-scheme: dark;
 }
-.room-host[data-active='0'] {
+.room-host[data-active="0"] {
   visibility: hidden;
   pointer-events: none;
 }
-.room-host[data-handoff='1'] {
+.room-host[data-handoff="1"] {
   visibility: visible;
 }
 .room-host:focus {
@@ -903,7 +901,7 @@
   transition-property: opacity;
   transition-timing-function: ease-in-out;
 }
-.room-host .handoff-sky[data-on='1'] {
+.room-host .handoff-sky[data-on="1"] {
   opacity: 1;
 }
 .room-host .handoff-veil {
@@ -911,18 +909,24 @@
   inset: 0;
   z-index: 9;
   pointer-events: none;
-  background: linear-gradient(180deg, rgba(15, 13, 10, 0.55) 0%, rgba(15, 13, 10, 0.15) 32%, rgba(15, 13, 10, 0.25) 60%, rgba(15, 13, 10, 0.8) 100%);
+  background: linear-gradient(
+    180deg,
+    rgba(15, 13, 10, 0.55) 0%,
+    rgba(15, 13, 10, 0.15) 32%,
+    rgba(15, 13, 10, 0.25) 60%,
+    rgba(15, 13, 10, 0.8) 100%
+  );
   opacity: 0;
   transition-property: opacity;
   transition-timing-function: ease-in-out;
 }
-.room-host .handoff-veil[data-on='1'] {
+.room-host .handoff-veil[data-on="1"] {
   opacity: 1;
 }
-.room-host[data-outside='1'] .bar,
-.room-host[data-outside='1'] .foot,
-.room-host[data-outside='1'] .hint,
-.room-host[data-outside='1'] .caption {
+.room-host[data-outside="1"] .bar,
+.room-host[data-outside="1"] .foot,
+.room-host[data-outside="1"] .hint,
+.room-host[data-outside="1"] .caption {
   opacity: 0;
   pointer-events: none;
 }

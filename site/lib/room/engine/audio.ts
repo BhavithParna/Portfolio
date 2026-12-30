@@ -1,12 +1,12 @@
-import type { RoomEvents } from './events';
-import { FILES, SFX_BASE, SOUNDS, type SoundName } from '../sound/catalog';
-import { SampleBank, type Picked } from '../sound/bank';
-import { buildGraph, glide, type BusName, type RoomGraph } from '../sound/graph';
-import { CityClock, nextSecond, type CityEvent } from '../sound/city';
-import { RECIPES, makeNoise, type CueName } from '../sound/recipes';
-import type { StepEvent } from '../sound/steps';
-import { MusicPlayer, type MusicControl } from '../sound/music';
-import { airCutoff, reverbSend, windowFilter, windowOpenness } from '../sound/variation';
+import type { RoomEvents } from "./events";
+import { FILES, SFX_BASE, SOUNDS, type SoundName } from "../sound/catalog";
+import { SampleBank, type Picked } from "../sound/bank";
+import { buildGraph, glide, type BusName, type RoomGraph } from "../sound/graph";
+import { CityClock, nextSecond, type CityEvent } from "../sound/city";
+import { RECIPES, makeNoise, type CueName } from "../sound/recipes";
+import type { StepEvent } from "../sound/steps";
+import { MusicPlayer, type MusicControl } from "../sound/music";
+import { airCutoff, reverbSend, windowFilter, windowOpenness } from "../sound/variation";
 
 /**
  * The room's everyday sound (ambience beds, wind, city gusts, footsteps, prop foley, synthesized cues) is OFF:
@@ -16,11 +16,11 @@ import { airCutoff, reverbSend, windowFilter, windowOpenness } from '../sound/va
 export const AMBIENCE_ENABLED = false;
 
 /** The small-bedroom impulse response for the reverb (synthesised; .work/audio/tools/ir.py). */
-const IR_FILE = 'ir-bedroom.wav';
+const IR_FILE = "ir-bedroom.wav";
 
 /**
- * Room sound (plan/reviews/reference-felix.md S1-S10). Recorded CC0 foley and beds (public/room/sfx,
- * sources and licences in plan/LICENSES.md) through a small mixing graph (sound/graph.ts): buses for
+ * Room sound (docs/reviews/reference-felix.md S1-S10). Recorded CC0 foley and beds (public/room/sfx,
+ * sources and licences in docs/LICENSES.md) through a small mixing graph (sound/graph.ts): buses for
  * the ambience, the night wind outside (behind a "window" filter that opens as you near the glass), props,
  * UI and the TV tape; a convolution reverb from a synthesised small-bedroom impulse response; a gentle
  * master compressor. Synthesized recipes (sound/recipes.ts) stand in while recordings load.
@@ -39,7 +39,7 @@ const IR_FILE = 'ir-bedroom.wav';
 // ---------------------------------------------------------------------------------------------
 // pure logic
 
-export const SOUND_KEY = 'bp.sound';
+export const SOUND_KEY = "bp.sound";
 /** Master level once running. Low: a quiet room at night you barely notice (idle about -29 LUFS). */
 export const MASTER_LEVEL = 0.6;
 
@@ -49,13 +49,13 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v
 
 /** Stored choice: true (on), false (off), null (no choice yet, or unreadable). */
 export function parseStored(v: string | null | undefined): boolean | null {
-  if (v === '1') return true;
-  if (v === '0') return false;
+  if (v === "1") return true;
+  if (v === "0") return false;
   return null;
 }
 
 export function encodeChoice(on: boolean): string {
-  return on ? '1' : '0';
+  return on ? "1" : "0";
 }
 
 /** Sound runs only when the visitor has come in, wants it, and the tab is visible. */
@@ -104,7 +104,6 @@ export function spatialFor(listener: Vec3, right: Vec3, src: Vec3): { gain: numb
   return { gain: distanceGain(d), pan: panFor(listener, right, src) };
 }
 
-
 // ---------------------------------------------------------------------------------------------
 // public surface
 
@@ -127,7 +126,7 @@ export interface RoomAudioOptions {
   /** World position of a prop, or null when unknown. */
   locate(propId: string): Vec3 | null;
   listener(): Listener;
-  storage?: Pick<Storage, 'getItem' | 'setItem'> | null;
+  storage?: Pick<Storage, "getItem" | "setItem"> | null;
   /** The desk lamp is on (its hum follows it). Default: on. */
   lightOn?: () => boolean;
   /** Reduced motion: the clock's second hand rests, so it does not tick. */
@@ -136,7 +135,7 @@ export interface RoomAudioOptions {
   base?: string;
 }
 
-export type { CueName } from '../sound/recipes';
+export type { CueName } from "../sound/recipes";
 
 /** A one-shot cue played from a recording: which sound, how loud, and anything extra. */
 interface CueSample {
@@ -151,35 +150,35 @@ interface CueSample {
 
 /** Cue names (props, books, the timer, the lamp) to recordings. Missing or not loaded: the recipe. */
 const CUE_SAMPLES: Partial<Record<CueName, CueSample>> = {
-  'lamp-on': { sound: 'switch-on' },
-  'lamp-off': { sound: 'switch-off' },
-  drawer: { sound: 'drawer' },
-  'book-slide': { sound: 'book-slide' },
-  'book-thud': { sound: 'book-thud' },
-  'book-page': { sound: 'book-page' },
-  bounce: { sound: 'bounce' },
-  'timer-arm': { sound: 'button', gain: 0.55, rate: 1.08 },
-  'timer-press': { sound: 'button' },
-  'timer-go': { sound: 'beep' },
-  'timer-result': { sound: 'beep', rate: 0.94, again: 0.16 },
-  'timer-toosoon': { sound: 'button', rate: 0.82, gain: 0.8 },
-  focus: { sound: 'cloth' },
-  close: { sound: 'cloth', gain: 0.8, rate: 0.94 },
+  "lamp-on": { sound: "switch-on" },
+  "lamp-off": { sound: "switch-off" },
+  drawer: { sound: "drawer" },
+  "book-slide": { sound: "book-slide" },
+  "book-thud": { sound: "book-thud" },
+  "book-page": { sound: "book-page" },
+  bounce: { sound: "bounce" },
+  "timer-arm": { sound: "button", gain: 0.55, rate: 1.08 },
+  "timer-press": { sound: "button" },
+  "timer-go": { sound: "beep" },
+  "timer-result": { sound: "beep", rate: 0.94, again: 0.16 },
+  "timer-toosoon": { sound: "button", rate: 0.82, gain: 0.8 },
+  focus: { sound: "cloth" },
+  close: { sound: "cloth", gain: 0.8, rate: 0.94 },
 };
 
 /** Opening a prop: what your hand does to it (otherwise only the soft body movement of 'focus'). */
 const PROP_TOUCH: Partial<Record<string, CueSample>> = {
-  mug: { sound: 'mug' },
-  phone: { sound: 'phone' },
-  laptop: { sound: 'keys' },
-  cv_clipboard: { sound: 'clipboard' },
-  envelope: { sound: 'envelope' },
+  mug: { sound: "mug" },
+  phone: { sound: "phone" },
+  laptop: { sound: "keys" },
+  cv_clipboard: { sound: "clipboard" },
+  envelope: { sound: "envelope" },
 };
 
 /** Persistent sources placed at props (S7). */
 interface Emitter {
   propId: string;
-  sound: SoundName | 'crt';
+  sound: SoundName | "crt";
   /** 0..1 on/off level, multiplied with distance. */
   level: number;
   rate?: number;
@@ -202,9 +201,9 @@ type Voice = { src: AudioBufferSourceNode; gain: GainNode; pan: StereoPannerNode
 
 export class RoomAudio {
   private readonly events: RoomEvents;
-  private readonly locate: RoomAudioOptions['locate'];
-  private readonly listener: RoomAudioOptions['listener'];
-  private readonly storage: Pick<Storage, 'getItem' | 'setItem'> | null;
+  private readonly locate: RoomAudioOptions["locate"];
+  private readonly listener: RoomAudioOptions["listener"];
+  private readonly storage: Pick<Storage, "getItem" | "setItem"> | null;
   private readonly lightOn: () => boolean;
   private readonly reducedMotion: boolean;
   private readonly ac = new AbortController();
@@ -218,7 +217,11 @@ export class RoomAudio {
   private ctx: AudioContext | null = null;
   private graph: RoomGraph | null = null;
   private noise: AudioBuffer | null = null;
-  private beds: { tone: AudioScheduledSourceNode[]; wind: AudioScheduledSourceNode[]; rain: { src: AudioBufferSourceNode; gain: GainNode } | null } = { tone: [], wind: [], rain: null };
+  private beds: {
+    tone: AudioScheduledSourceNode[];
+    wind: AudioScheduledSourceNode[];
+    rain: { src: AudioBufferSourceNode; gain: GainNode } | null;
+  } = { tone: [], wind: [], rain: null };
   private emitters: Emitter[] = [];
   private sources: AudioScheduledSourceNode[] = [];
   private voices = new Set<Voice>();
@@ -256,7 +259,7 @@ export class RoomAudio {
     this.lightOn = o.lightOn ?? (() => true);
     this.reducedMotion = !!o.reducedMotion;
     this.bank = new SampleBank<SoundName>(o.base ?? SFX_BASE, FILES, SOUNDS);
-    let storage: RoomAudioOptions['storage'] = null;
+    let storage: RoomAudioOptions["storage"] = null;
     try {
       storage = o.storage === undefined ? window.localStorage : o.storage;
     } catch {
@@ -272,41 +275,41 @@ export class RoomAudio {
     this.enabled = stored ?? true; // first visit: on, once the visitor has come in
 
     const { signal } = this.ac;
-    document.addEventListener('visibilitychange', () => this.sync(), { signal });
+    document.addEventListener("visibilitychange", () => this.sync(), { signal });
     this.offs = [
-      this.events.on('lightstate', ({ state, phase }) => {
-        if (phase !== 'start') return;
-        this.cue(state === 'on' ? 'lamp-on' : 'lamp-off', 'lamp');
-        this.setLamp(state === 'on');
+      this.events.on("lightstate", ({ state, phase }) => {
+        if (phase !== "start") return;
+        this.cue(state === "on" ? "lamp-on" : "lamp-off", "lamp");
+        this.setLamp(state === "on");
       }),
-      this.events.on('frame', ({ frameId, propId }) => {
-        this.setReading(frameId.startsWith('read:'));
+      this.events.on("frame", ({ frameId, propId }) => {
+        this.setReading(frameId.startsWith("read:"));
         if (!propId || propId === this.focusedProp) return;
         this.focusedProp = propId;
         const touch = PROP_TOUCH[propId];
-        if (touch && this.bank.has(touch.sound)) this.sample(touch, 'props', this.locate(propId));
-        else this.cue('focus', null);
+        if (touch && this.bank.has(touch.sound)) this.sample(touch, "props", this.locate(propId));
+        else this.cue("focus", null);
       }),
       // 'close' covers stepping back to a zone as well as home ('home' alone missed it)
-      this.events.on('close', () => {
+      this.events.on("close", () => {
         this.setReading(false);
         if (this.focusedProp === null) return;
         this.focusedProp = null;
-        this.cue('close', null);
+        this.cue("close", null);
       }),
-      this.events.on('home', () => {
+      this.events.on("home", () => {
         this.setReading(false);
         if (this.focusedProp === null) return;
         this.focusedProp = null;
-        this.cue('close', null);
+        this.cue("close", null);
       }),
-      this.events.on('cue', ({ name, propId, volume, delay }) => this.cue(name as CueName, propId, volume, delay)),
-      this.events.on('scare', ({ active }) => {
+      this.events.on("cue", ({ name, propId, volume, delay }) => this.cue(name as CueName, propId, volume, delay)),
+      this.events.on("scare", ({ active }) => {
         this.scare = active;
       }),
-      this.events.on('step', (s) => this.step(s)),
-      this.events.on('outside', (e) => {
-        if ('kind' in e) this.cityEvent(e, true);
+      this.events.on("step", (s) => this.step(s)),
+      this.events.on("outside", (e) => {
+        if ("kind" in e) this.cityEvent(e, true);
         else this.windowFlight(e.phase, e.seconds);
       }),
     ];
@@ -318,7 +321,7 @@ export class RoomAudio {
   }
 
   get running(): boolean {
-    return !!this.ctx && this.ctx.state === 'running' && this.wanted();
+    return !!this.ctx && this.ctx.state === "running" && this.wanted();
   }
 
   /** Subscribe to state changes (the chrome's switch). Returns an unsubscribe function. */
@@ -365,9 +368,9 @@ export class RoomAudio {
   }
 
   /** Weather for the outside bed: rain for `seconds` (default: until set clear). */
-  setWeather(w: 'clear' | 'rain', seconds = Infinity): void {
+  setWeather(w: "clear" | "rain", seconds = Infinity): void {
     const now = this.ctx?.currentTime ?? 0;
-    this.weather = { rain: w === 'rain', until: w === 'rain' ? now + seconds : 0 };
+    this.weather = { rain: w === "rain", until: w === "rain" ? now + seconds : 0 };
     this.applyWeather();
   }
 
@@ -388,7 +391,12 @@ export class RoomAudio {
   }
 
   private wanted(): boolean {
-    return shouldRun({ entered: this.entered, enabled: this.enabled, hidden: document.hidden, away: this.away || this.leaving });
+    return shouldRun({
+      entered: this.entered,
+      enabled: this.enabled,
+      hidden: document.hidden,
+      away: this.away || this.leaving,
+    });
   }
 
   private startTimers(): void {
@@ -442,7 +450,8 @@ export class RoomAudio {
       // Autoplay policy can leave it suspended even after the entry click (e.g. an Enter key from a
       // non-activating source): retry on the next real gesture.
       window.setTimeout(() => {
-        if (this.ctx && this.ctx.state !== 'running' && this.enabled && this.entered && !document.hidden) this.armGesture();
+        if (this.ctx && this.ctx.state !== "running" && this.enabled && this.entered && !document.hidden)
+          this.armGesture();
       }, 400);
     } else if (this.ctx && this.graph) {
       const c = this.ctx;
@@ -453,11 +462,14 @@ export class RoomAudio {
       this.music.setActive(false, fade);
       glide(this.graph.master.gain, 0, c.currentTime, fade / 4);
       window.clearTimeout(this.suspendTimer);
-      this.suspendTimer = window.setTimeout(() => {
-        if (this.disposed || !this.ctx || this.wanted()) return;
-        this.stopVoices();
-        void this.ctx.suspend();
-      }, fade * 1000 + 100);
+      this.suspendTimer = window.setTimeout(
+        () => {
+          if (this.disposed || !this.ctx || this.wanted()) return;
+          this.stopVoices();
+          void this.ctx.suspend();
+        },
+        fade * 1000 + 100,
+      );
     }
   }
 
@@ -466,12 +478,12 @@ export class RoomAudio {
     this.gestureArmed = true;
     const retry = () => {
       this.gestureArmed = false;
-      window.removeEventListener('pointerdown', retry, true);
-      window.removeEventListener('keydown', retry, true);
+      window.removeEventListener("pointerdown", retry, true);
+      window.removeEventListener("keydown", retry, true);
       this.sync();
     };
-    window.addEventListener('pointerdown', retry, { capture: true, once: true, signal: this.ac.signal });
-    window.addEventListener('keydown', retry, { capture: true, once: true, signal: this.ac.signal });
+    window.addEventListener("pointerdown", retry, { capture: true, once: true, signal: this.ac.signal });
+    window.addEventListener("keydown", retry, { capture: true, once: true, signal: this.ac.signal });
   }
 
   private ensure(): AudioContext | null {
@@ -482,13 +494,13 @@ export class RoomAudio {
     // iOS: play through the silent switch, like a media app (Safari 16.4+), before the context exists
     try {
       const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
-      if (session) session.type = 'playback';
+      if (session) session.type = "playback";
     } catch {
       /* not supported */
     }
     let c: AudioContext;
     try {
-      c = new Ctor({ latencyHint: 'playback' });
+      c = new Ctor({ latencyHint: "playback" });
     } catch {
       return null;
     }
@@ -496,9 +508,9 @@ export class RoomAudio {
     this.graph = buildGraph(c, c.destination, null);
     this.noise = makeNoise(c, 5);
     this.lamp = this.lightOn();
-    c.addEventListener('statechange', () => {
+    c.addEventListener("statechange", () => {
       // iOS 'interrupted' (a call, Siri) or any other stop while we want sound: resume on the next tap
-      if (c.state !== 'running' && c.state !== 'closed' && this.wanted()) this.armGesture();
+      if (c.state !== "running" && c.state !== "closed" && this.wanted()) this.armGesture();
       this.emit();
     });
     this.music.attach(c, this.graph.music);
@@ -513,14 +525,14 @@ export class RoomAudio {
   private async loadAll(c: AudioContext): Promise<void> {
     const signal = this.ac.signal;
     const ir = this.loadReverb(c);
-    await this.bank.load(c, 'first', signal);
+    await this.bank.load(c, "first", signal);
     if (this.disposed) return;
     this.startBeds(c);
-    await Promise.all([ir, this.bank.load(c, 'second', signal)]);
+    await Promise.all([ir, this.bank.load(c, "second", signal)]);
     if (this.disposed) return;
     this.startBeds(c);
     this.startEmitters(c);
-    await this.bank.load(c, 'outside', signal);
+    await this.bank.load(c, "outside", signal);
     if (this.weather.rain) this.applyWeather();
   }
 
@@ -539,7 +551,14 @@ export class RoomAudio {
 
   // --- beds ----------------------------------------------------------------------------------
   /** A looping recording into `out`, from a random point, faded in. */
-  private loopFrom(c: AudioContext, name: SoundName, out: AudioNode, fade: number, rate = 1, offsetFrac = Math.random()): AudioBufferSourceNode | null {
+  private loopFrom(
+    c: AudioContext,
+    name: SoundName,
+    out: AudioNode,
+    fade: number,
+    rate = 1,
+    offsetFrac = Math.random(),
+  ): AudioBufferSourceNode | null {
     const def = SOUNDS[name];
     const buf = this.bank.buffer(def.file);
     if (!buf) return null;
@@ -564,17 +583,20 @@ export class RoomAudio {
     const g = this.graph;
     if (!g) return;
     if (!this.beds.tone.length) {
-      const s = this.loopFrom(c, 'room-tone', g.bus.ambience, ROOM_TONE_FADE);
+      const s = this.loopFrom(c, "room-tone", g.bus.ambience, ROOM_TONE_FADE);
       if (s) this.beds.tone.push(s);
     }
-    if (!this.beds.wind.length && this.bank.has('wind')) {
+    if (!this.beds.wind.length && this.bank.has("wind")) {
       // one mono recording twice, half a loop apart and spread left/right: a wide, decorrelated wash
       const f = Math.random();
-      for (const [pan, off] of [[-0.55, 0], [0.55, 0.5]] as const) {
+      for (const [pan, off] of [
+        [-0.55, 0],
+        [0.55, 0.5],
+      ] as const) {
         const p = c.createStereoPanner();
         p.pan.value = pan;
         p.connect(g.bus.outside);
-        const s = this.loopFrom(c, 'wind', p, 3, 1, (f + off) % 1);
+        const s = this.loopFrom(c, "wind", p, 3, 1, (f + off) % 1);
         if (s) this.beds.wind.push(s);
       }
     }
@@ -586,14 +608,14 @@ export class RoomAudio {
     if (!AMBIENCE_ENABLED || !c || !g) return;
     const want = this.weather.rain && c.currentTime < this.weather.until;
     if (want && !this.beds.rain) {
-      if (!this.bank.has('rain')) {
-        void this.bank.load(c, 'rain', this.ac.signal).then(() => this.applyWeather());
+      if (!this.bank.has("rain")) {
+        void this.bank.load(c, "rain", this.ac.signal).then(() => this.applyWeather());
         return;
       }
       const gain = c.createGain();
       gain.gain.value = 0;
       gain.connect(g.bus.outside);
-      const src = this.loopFrom(c, 'rain', gain, 0.01);
+      const src = this.loopFrom(c, "rain", gain, 0.01);
       if (!src) return;
       gain.gain.setTargetAtTime(1, c.currentTime, 4 / 3);
       this.beds.rain = { src, gain };
@@ -615,19 +637,19 @@ export class RoomAudio {
     if (!g) return;
     if (!this.emitters.length) {
       this.emitters = [
-        { propId: 'lamp', sound: 'hum', level: this.lamp ? 1 : 0, nodes: null, src: [] },
-        { propId: 'laptop', sound: 'fan', level: 1, nodes: null, src: [] },
-        { propId: 'monitor', sound: 'fan', level: 0.6, rate: 1.12, nodes: null, src: [] },
-        { propId: 'tv', sound: 'crt', level: 1, nodes: null, src: [] },
+        { propId: "lamp", sound: "hum", level: this.lamp ? 1 : 0, nodes: null, src: [] },
+        { propId: "laptop", sound: "fan", level: 1, nodes: null, src: [] },
+        { propId: "monitor", sound: "fan", level: 0.6, rate: 1.12, nodes: null, src: [] },
+        { propId: "tv", sound: "crt", level: 1, nodes: null, src: [] },
       ];
     }
     for (const e of this.emitters) {
       if (e.src.length) continue;
-      if (e.sound !== 'crt' && !this.bank.has(e.sound)) continue;
+      if (e.sound !== "crt" && !this.bank.has(e.sound)) continue;
       const gain = c.createGain();
       gain.gain.value = 0;
       const lp = c.createBiquadFilter();
-      lp.type = 'lowpass';
+      lp.type = "lowpass";
       lp.frequency.value = 12000;
       const pan = c.createStereoPanner();
       const send = c.createGain();
@@ -638,9 +660,14 @@ export class RoomAudio {
       pan.connect(send);
       send.connect(g.reverb);
       e.nodes = { gain, lp, pan, send };
-      if (e.sound === 'crt') {
+      if (e.sound === "crt") {
         // an old set on: its 15.7 kHz line whine (few adults hear it, but the air changes) and mains buzz
-        for (const [f, a] of [[15734, 0.0015], [60, 0.002], [120, 0.0013], [180, 0.0007]] as const) {
+        for (const [f, a] of [
+          [15734, 0.0015],
+          [60, 0.002],
+          [120, 0.0013],
+          [180, 0.0007],
+        ] as const) {
           const o = c.createOscillator();
           o.frequency.value = f;
           const og = c.createGain();
@@ -663,11 +690,12 @@ export class RoomAudio {
   private setLamp(on: boolean): void {
     this.lamp = on;
     const c = this.ctx;
-    const e = this.emitters.find((x) => x.propId === 'lamp');
+    const e = this.emitters.find((x) => x.propId === "lamp");
     if (!e) return;
     e.level = on ? 1 : 0;
     // the filament warms up slowly and dies at once
-    if (c && e.nodes) glide(e.nodes.gain.gain, on ? this.emitterGain(e) : 0, c.currentTime + (on ? 0.08 : 0.02), on ? 0.25 : 0.03);
+    if (c && e.nodes)
+      glide(e.nodes.gain.gain, on ? this.emitterGain(e) : 0, c.currentTime + (on ? 0.08 : 0.02), on ? 0.25 : 0.03);
   }
 
   private emitterGain(e: Emitter): number {
@@ -706,7 +734,7 @@ export class RoomAudio {
     // the window: from the distance to the glass, unless something holds it
     let open = this.windowOverride;
     if (open === null) {
-      const w = this.locate('window');
+      const w = this.locate("window");
       open = w ? windowOpenness(Math.hypot(w[0] - L.position[0], w[2] - L.position[2])) : 0;
     }
     if (Math.abs(open - this.windowOpen) > 0.005 || now - this.lastWindowAt > 2000) {
@@ -719,17 +747,17 @@ export class RoomAudio {
   }
   private lastWindowAt = 0;
 
-  private windowFlight(phase: 'start' | 'cover' | 'arrived' | 'return' | 'inside', seconds: number): void {
-    if (!AMBIENCE_ENABLED && phase === 'start') return;
-    if (phase === 'start') {
-      this.sample({ sound: 'latch' }, 'props', this.locate('window'), seconds * 0.35);
+  private windowFlight(phase: "start" | "cover" | "arrived" | "return" | "inside", seconds: number): void {
+    if (!AMBIENCE_ENABLED && phase === "start") return;
+    if (phase === "start") {
+      this.sample({ sound: "latch" }, "props", this.locate("window"), seconds * 0.35);
       this.setWindowOpenness(1);
-    } else if (phase === 'cover') {
+    } else if (phase === "cover") {
       // the portfolio takes over: the room goes quiet with the hand-off
       this.leaving = true;
       this.sync();
-    } else if (phase === 'return' || phase === 'inside') {
-      if (phase === 'inside') this.setWindowOpenness(null);
+    } else if (phase === "return" || phase === "inside") {
+      if (phase === "inside") this.setWindowOpenness(null);
       if (this.leaving) {
         this.leaving = false;
         this.sync();
@@ -757,12 +785,15 @@ export class RoomAudio {
    */
   private clockTick(): void {
     const c = this.ctx;
-    if (!c || !this.running || this.scare || this.reducedMotion || !this.bank.has('tick')) return;
-    const at = this.locate('clock');
+    if (!c || !this.running || this.scare || this.reducedMotion || !this.bank.has("tick")) return;
+    const at = this.locate("clock");
     if (!at) return;
-    const ts = typeof c.getOutputTimestamp === 'function' ? c.getOutputTimestamp() : null;
+    const ts = typeof c.getOutputTimestamp === "function" ? c.getOutputTimestamp() : null;
     const perfNow = performance.now();
-    const ctxAtPerf = ts?.contextTime !== undefined && ts.performanceTime ? ts.contextTime + (perfNow - ts.performanceTime) / 1000 : c.currentTime;
+    const ctxAtPerf =
+      ts?.contextTime !== undefined && ts.performanceTime
+        ? ts.contextTime + (perfNow - ts.performanceTime) / 1000
+        : c.currentTime;
     const wall = Date.now();
     for (let k = 0; k < 2; k++) {
       const n = nextSecond(wall + k * 1000);
@@ -771,7 +802,7 @@ export class RoomAudio {
       if (when - c.currentTime > CLOCK_AHEAD) break;
       this.clockScheduled = n.second;
       if (when < c.currentTime + 0.005) continue; // late: skip
-      this.sample({ sound: 'tick', near: true }, 'props', at, 0, when);
+      this.sample({ sound: "tick", near: true }, "props", at, 0, when);
     }
   }
 
@@ -792,18 +823,18 @@ export class RoomAudio {
     const g = this.graph;
     if (!AMBIENCE_ENABLED) return;
     if (fromWindow && c && !this.city.heard(c.currentTime, e.kind)) return;
-    if (e.kind === 'rain') {
-      this.setWeather('rain', e.duration ?? 180);
+    if (e.kind === "rain") {
+      this.setWeather("rain", e.duration ?? 180);
       return;
     }
     // only the wind's own gusts are heard out there now (the window shows sky, not a city)
-    if (e.kind !== 'gust' || !c || !g || !this.running) return;
-    const p = this.bank.pick('gust');
+    if (e.kind !== "gust" || !c || !g || !this.running) return;
+    const p = this.bank.pick("gust");
     if (!p) return;
-    if (this.played.samples.length < 400) this.played.samples.push('gust');
+    if (this.played.samples.length < 400) this.played.samples.push("gust");
     // far and soft: nothing out there should startle
     const far = clamp(Math.max(e.distance, 0.6), 0, 1);
-    this.play(p, 'outside', {
+    this.play(p, "outside", {
       gain: (1 - 0.55 * far) * p.jitter.gain,
       pan: clamp(e.pan, -1, 1) * 0.8,
       lowpass: 9000 * Math.pow(0.35, far),
@@ -815,12 +846,12 @@ export class RoomAudio {
   private step(s: StepEvent): void {
     const c = this.ctx;
     if (!AMBIENCE_ENABLED || !c || !this.running) return;
-    const name: SoundName = s.surface === 'rug' ? 'step-rug' : 'step-wood';
+    const name: SoundName = s.surface === "rug" ? "step-rug" : "step-wood";
     if (!this.bank.has(name)) return;
     // slower walking lands softer; the stopping step softer still
     const k = (s.last ? 0.6 : 1) * clamp(0.65 + 0.35 * (s.speed / 1.5), 0.6, 1.05);
-    this.sample({ sound: name, gain: k }, 'props', null, 0, undefined, s.foot ? 0.07 : -0.07, 0.05);
-    if (s.creak) this.sample({ sound: 'creak', gain: 0.7 }, 'props', null, 0.04, undefined, s.foot ? 0.1 : -0.1, 0.08);
+    this.sample({ sound: name, gain: k }, "props", null, 0, undefined, s.foot ? 0.07 : -0.07, 0.05);
+    if (s.creak) this.sample({ sound: "creak", gain: 0.7 }, "props", null, 0.04, undefined, s.foot ? 0.1 : -0.1, 0.08);
   }
 
   // --- the TV tape (lib/room/horror) --------------------------------------------------------
@@ -829,7 +860,12 @@ export class RoomAudio {
    * into the master (so the sound switch still governs it) and a duck on the room's ambience and
    * the city. Null while sound is not running: the tape then plays silent.
    */
-  horror(): { ctx: AudioContext; out: AudioNode; duck(level: number, seconds: number): void; music: MusicControl } | null {
+  horror(): {
+    ctx: AudioContext;
+    out: AudioNode;
+    duck(level: number, seconds: number): void;
+    music: MusicControl;
+  } | null {
     const c = this.ctx;
     const g = this.graph;
     if (!c || !g || !this.running) return null;
@@ -850,15 +886,15 @@ export class RoomAudio {
     const c = this.ctx;
     if (!c || !this.graph || !this.running) return;
     // everyday cues are off; only the TV tape's own synthesized cues (scare-*) still sound
-    if (!AMBIENCE_ENABLED && !name.startsWith('scare-')) return;
+    if (!AMBIENCE_ENABLED && !name.startsWith("scare-")) return;
     const at = propId ? this.locate(propId) : null;
     // the TV's power button as the tape starts (engine/scare.ts asks for 'focus' at the TV)
-    const mapped: CueSample | undefined = name === 'focus' && propId === 'tv' ? { sound: 'tv-on' } : CUE_SAMPLES[name];
+    const mapped: CueSample | undefined = name === "focus" && propId === "tv" ? { sound: "tv-on" } : CUE_SAMPLES[name];
     if (mapped && this.bank.has(mapped.sound)) {
       const v = clamp(volume, 0, 1.5) * (mapped.gain ?? 1);
       // the body's own movement is not out in the room
-      const bus: BusName = 'props';
-      this.sample({ ...mapped, gain: v }, bus, mapped.sound === 'cloth' ? null : at, delay);
+      const bus: BusName = "props";
+      this.sample({ ...mapped, gain: v }, bus, mapped.sound === "cloth" ? null : at, delay);
       if (mapped.again) this.sample({ ...mapped, gain: v }, bus, at, delay + mapped.again);
       return;
     }
@@ -866,7 +902,15 @@ export class RoomAudio {
   }
 
   /** Play a recorded sound: at a place in the room (`at`), or in the head (`at` null, with `pan`). */
-  private sample(s: CueSample, bus: BusName, at: Vec3 | null, delay = 0, when?: number, pan = 0, send?: number): Voice | null {
+  private sample(
+    s: CueSample,
+    bus: BusName,
+    at: Vec3 | null,
+    delay = 0,
+    when?: number,
+    pan = 0,
+    send?: number,
+  ): Voice | null {
     if (!AMBIENCE_ENABLED) return null;
     const p = this.bank.pick(s.sound);
     if (!p) return null;
@@ -889,7 +933,16 @@ export class RoomAudio {
   private play(
     p: Picked,
     bus: BusName,
-    o: { gain: number; pan: number; lowpass?: number; send: number; delay?: number; when?: number; rate?: number; offset?: number },
+    o: {
+      gain: number;
+      pan: number;
+      lowpass?: number;
+      send: number;
+      delay?: number;
+      when?: number;
+      rate?: number;
+      offset?: number;
+    },
   ): Voice | null {
     const c = this.ctx;
     const g = this.graph;
@@ -906,7 +959,7 @@ export class RoomAudio {
     src.connect(gain);
     if (o.lowpass && o.lowpass < 17000) {
       const lp = c.createBiquadFilter();
-      lp.type = 'lowpass';
+      lp.type = "lowpass";
       lp.frequency.value = o.lowpass;
       lp.Q.value = 0.5;
       gain.connect(lp);
@@ -953,7 +1006,7 @@ export class RoomAudio {
     const pan = c.createStereoPanner();
     pan.pan.value = sp.pan;
     gain.connect(pan);
-    pan.connect(name.startsWith('scare-') ? g.bus.horror : g.bus.props);
+    pan.connect(name.startsWith("scare-") ? g.bus.horror : g.bus.props);
     const send = c.createGain();
     send.gain.value = 0.08;
     pan.connect(send);
@@ -963,19 +1016,22 @@ export class RoomAudio {
     try {
       len = recipe(c, gain, t, this.noise);
     } catch (err) {
-      console.error('[room] audio cue failed', name, err);
+      console.error("[room] audio cue failed", name, err);
     }
     this.recipeVoices += 1;
-    const id = window.setTimeout(() => {
-      this.timers.delete(id);
-      this.recipeVoices -= 1;
-      try {
-        pan.disconnect();
-        send.disconnect();
-      } catch {
-        /* already gone */
-      }
-    }, (len + Math.max(0, delay) + 0.6) * 1000);
+    const id = window.setTimeout(
+      () => {
+        this.timers.delete(id);
+        this.recipeVoices -= 1;
+        try {
+          pan.disconnect();
+          send.disconnect();
+        } catch {
+          /* already gone */
+        }
+      },
+      (len + Math.max(0, delay) + 0.6) * 1000,
+    );
     this.timers.add(id);
   }
 
@@ -1005,6 +1061,6 @@ export class RoomAudio {
     const c = this.ctx;
     this.ctx = null;
     this.graph = null;
-    if (c && c.state !== 'closed') void c.close().catch(() => undefined);
+    if (c && c.state !== "closed") void c.close().catch(() => undefined);
   }
 }

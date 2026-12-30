@@ -1,9 +1,24 @@
-import { Box3, BoxGeometry, BufferAttribute, CylinderGeometry, Group, Mesh as ThreeMesh, MeshBasicMaterial, MeshStandardMaterial, Vector3, Texture, type BufferGeometry, type Material, type Mesh, type Object3D } from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import type { CameraFrame } from './camera';
-import { normalizeBakeManifest, type BakeAtlasDef } from './lightmap';
-import { fetchBytes, fetchJSON, isAbortError } from './net';
+import {
+  Box3,
+  BoxGeometry,
+  BufferAttribute,
+  CylinderGeometry,
+  Group,
+  Mesh as ThreeMesh,
+  MeshBasicMaterial,
+  MeshStandardMaterial,
+  Vector3,
+  Texture,
+  type BufferGeometry,
+  type Material,
+  type Mesh,
+  type Object3D,
+} from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+import type { CameraFrame } from "./camera";
+import { normalizeBakeManifest, type BakeAtlasDef } from "./lightmap";
+import { fetchBytes, fetchJSON, isAbortError } from "./net";
 
 /**
  * The cassette deck in the corner by the TV (room-src/tape_deck.py; the prop module is
@@ -14,9 +29,9 @@ import { fetchBytes, fetchJSON, isAbortError } from './net';
  * it is an ordinary part of the room (picking, hover, light-map cross-fade, the red event).
  */
 
-export const TAPE_DECK_ID = 'tape_deck';
-export const TAPE_VOLUME_ID = 'tape_volume';
-export const TAPE_IDS = ['tape_1', 'tape_2', 'tape_3', 'tape_4', 'tape_5', 'tape_6', 'tape_7', 'tape_8'] as const;
+export const TAPE_DECK_ID = "tape_deck";
+export const TAPE_VOLUME_ID = "tape_volume";
+export const TAPE_IDS = ["tape_1", "tape_2", "tape_3", "tape_4", "tape_5", "tape_6", "tape_7", "tape_8"] as const;
 
 /** A frame over the deck and its tapes (three.js coordinates), slightly above, from the room. */
 export const TAPE_DECK_FRAME: CameraFrame = {
@@ -40,7 +55,7 @@ export async function loadTapeDeck(assetBase: string, signal: AbortSignal): Prom
   try {
     const [manifest, glb, png] = await Promise.all([
       fetchJSON(`${base}manifest.json`, signal),
-      fetchBytes(`${base}deck.glb`, { signal, accept: 'model/gltf-binary' }),
+      fetchBytes(`${base}deck.glb`, { signal, accept: "model/gltf-binary" }),
       fetchBytes(`${base}shadow.png`, { signal }),
     ]);
     if (!manifest || !glb) return null;
@@ -49,7 +64,7 @@ export async function loadTapeDeck(assetBase: string, signal: AbortSignal): Prom
     const gltf = await loader.parseAsync(glb.buffer, base);
     let shadow: Texture | null = null;
     if (png) {
-      const bitmap = await createImageBitmap(new Blob([png.buffer], { type: 'image/png' }));
+      const bitmap = await createImageBitmap(new Blob([png.buffer], { type: "image/png" }));
       shadow = new Texture(bitmap);
       shadow.flipY = false;
       shadow.needsUpdate = true;
@@ -57,7 +72,7 @@ export async function loadTapeDeck(assetBase: string, signal: AbortSignal): Prom
     return { atlases: normalizeBakeManifest(manifest), base, scene: gltf.scene, shadow };
   } catch (err) {
     if (isAbortError(err)) throw err;
-    console.warn('[room] the tape deck could not be loaded', err);
+    console.warn("[room] the tape deck could not be loaded", err);
     return null;
   }
 }
@@ -85,7 +100,7 @@ export function addTapeDeck(root: Object3D, deck: TapeDeckAssets): void {
       polygonOffsetFactor: -2,
       polygonOffsetUnits: -2,
     });
-    mat.name = 'deck_shadow';
+    mat.name = "deck_shadow";
     m.material = mat;
     m.renderOrder = 1;
     m.userData.live = 1;
@@ -120,7 +135,14 @@ export function addTapeDeck(root: Object3D, deck: TapeDeckAssets): void {
  * light map: its UV1 is the baked knob's (one point of it), so it takes the room's light in both states.
  * Positions are the deck's, from room-src/tape_deck.py (knob at x 0.188, 0.300 up, face 0.3308 in front).
  */
-export const VOLUME_KNOB = { x: 3.237, y: 0.3, z: -0.3308, radius: 0.0116, depth: 0.014, pointer: { width: 0.0017, from: 0.0018, to: 0.0092 } } as const;
+export const VOLUME_KNOB = {
+  x: 3.237,
+  y: 0.3,
+  z: -0.3308,
+  radius: 0.0116,
+  depth: 0.014,
+  pointer: { width: 0.0017, from: 0.0018, to: 0.0092 },
+} as const;
 
 export function addVolumeKnob(scene: Object3D): void {
   const k = VOLUME_KNOB;
@@ -131,11 +153,11 @@ export function addVolumeKnob(scene: Object3D): void {
   let best = Infinity;
   scene.traverse((o) => {
     const m = o as Mesh;
-    if (!m.isMesh || o.name.includes('__') || o.userData?.prop === 'tape_volume') return;
+    if (!m.isMesh || o.name.includes("__") || o.userData?.prop === "tape_volume") return;
     const mat = Array.isArray(m.material) ? m.material[0] : m.material;
-    if (mat?.name !== 'pt_metal') return;
-    const pos = m.geometry.getAttribute('position');
-    const uv1 = m.geometry.getAttribute('uv1');
+    if (mat?.name !== "pt_metal") return;
+    const pos = m.geometry.getAttribute("position");
+    const uv1 = m.geometry.getAttribute("uv1");
     if (!pos || !uv1) return;
     for (let i = 0; i < pos.count; i++) {
       v.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld);
@@ -155,30 +177,30 @@ export function addVolumeKnob(scene: Object3D): void {
   scene.add(g);
   g.position.copy(scene.worldToLocal(atWorld));
   const withUv = (geo: BufferGeometry): BufferGeometry => {
-    const n = geo.getAttribute('position').count;
+    const n = geo.getAttribute("position").count;
     const a = new Float32Array(n * 2);
     for (let i = 0; i < n; i++) {
       a[i * 2] = uv![0];
       a[i * 2 + 1] = uv![1];
     }
-    geo.setAttribute('uv1', new BufferAttribute(a, 2));
+    geo.setAttribute("uv1", new BufferAttribute(a, 2));
     return geo;
   };
   // the cylinder's axis along the deck's depth (z), reaching toward the visitor (-z)
   const body = new ThreeMesh(
     withUv(new CylinderGeometry(k.radius, k.radius, k.depth, 40).rotateX(Math.PI / 2)),
-    new MeshStandardMaterial({ color: '#8f8e8a', roughness: 0.4, metalness: 0.55 }),
+    new MeshStandardMaterial({ color: "#8f8e8a", roughness: 0.4, metalness: 0.55 }),
   );
   body.name = `${TAPE_VOLUME_ID}__knob`;
-  body.userData.atlas = 'deck';
+  body.userData.atlas = "deck";
   body.position.z = -k.depth / 2;
   const len = k.pointer.to - k.pointer.from;
   const pointer = new ThreeMesh(
     withUv(new BoxGeometry(k.pointer.width, len, 0.0008)),
-    new MeshStandardMaterial({ color: '#0f0e0d', roughness: 0.8, metalness: 0 }),
+    new MeshStandardMaterial({ color: "#0f0e0d", roughness: 0.8, metalness: 0 }),
   );
   pointer.name = `${TAPE_VOLUME_ID}__pointer`;
-  pointer.userData.atlas = 'deck';
+  pointer.userData.atlas = "deck";
   pointer.position.set(0, k.pointer.from + len / 2, -k.depth - 0.0003);
   g.add(body, pointer);
   g.updateMatrixWorld(true);

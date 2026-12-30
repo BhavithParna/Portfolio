@@ -8,6 +8,14 @@
   -webkit-tap-highlight-color: transparent;
   user-select: none;
 }
-:where(.scene[tabindex]) { cursor: pointer; }
-:where(.scene):focus-visible { outline: 2px solid var(--ed-ember); outline-offset: 6px; }
-.scene > canvas { position: absolute; display: block; }
+:where(.scene[tabindex]) {
+  cursor: pointer;
+}
+:where(.scene):focus-visible {
+  outline: 2px solid var(--ed-ember);
+  outline-offset: 6px;
+}
+.scene > canvas {
+  position: absolute;
+  display: block;
+}

@@ -11,7 +11,10 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "node --import ./scripts/register-ts.mjs --test scripts/*.test.mjs"
+    "test": "node --import ./scripts/register-ts.mjs --test scripts/*.test.mjs",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "npm run typecheck && npm run lint && npm test"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",
@@ -35,6 +38,7 @@
     "@types/three": "^0.185.4",
     "eslint": "^9",
     "eslint-config-next": "16.2.5",
+    "prettier": "^3.10.3",
     "tailwindcss": "^4",
     "typescript": "^5"
   }

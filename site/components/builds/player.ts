@@ -20,11 +20,15 @@ export class Player {
   private instance: SceneInstance | null = null;
 
   constructor(readonly scene: Scene) {
-    this.attempt("start", () => { this.instance = scene.create(); });
+    this.attempt("start", () => {
+      this.instance = scene.create();
+    });
     this.pressable = Boolean(this.instance?.press);
   }
 
-  get alive(): boolean { return this.instance !== null; }
+  get alive(): boolean {
+    return this.instance !== null;
+  }
 
   advance(dt: number): void {
     if (!this.instance) return;
@@ -69,5 +73,7 @@ export function setPaused(next: boolean): void {
 /** Called on every change of the switch; returns the way to stop listening. */
 export function onPause(fn: (paused: boolean) => void): () => void {
   watchers.add(fn);
-  return () => { watchers.delete(fn); };
+  return () => {
+    watchers.delete(fn);
+  };
 }

@@ -35,7 +35,8 @@ export class Wind {
     this.gust = GUST * swing * (0.75 + 0.6 * speed) * random(0.85, 1.15);
     this.stir = STIR * swing * (0.8 + 0.4 * speed);
     for (let n = 0; n < EDDIES; n++) {
-      const turn = random(0, 2 * Math.PI), k = (2 * Math.PI) / ((18 + 11 * n) * random(0.8, 1.2));
+      const turn = random(0, 2 * Math.PI),
+        k = (2 * Math.PI) / ((18 + 11 * n) * random(0.8, 1.2));
       this.kx[n] = Math.cos(turn) * k;
       this.ky[n] = Math.sin(turn) * k;
       this.pace[n] = random(0.8, 2.2) * (Math.random() < 0.5 ? -1 : 1);
@@ -45,15 +46,18 @@ export class Wind {
   }
 
   blow(now: number): void {
-    for (let n = 0; n < EDDIES; n++) this.phase[n] = this.start[n] + (this.pace[n] * now) % (2 * Math.PI);
+    for (let n = 0; n < EDDIES; n++) this.phase[n] = this.start[n] + ((this.pace[n] * now) % (2 * Math.PI));
   }
 
   /** The air at a place, for something `p` of its way along. */
   at(x: number, y: number, p: number): void {
     const way = this.heading + this.veer * p;
-    let vx = 0, vy = 0;
+    let vx = 0,
+      vy = 0;
     for (let n = 0; n < EDDIES; n++) {
-      const kx = this.kx[n], ky = this.ky[n], c = Math.cos(kx * x + ky * y + this.phase[n]) / Math.sqrt(kx * kx + ky * ky);
+      const kx = this.kx[n],
+        ky = this.ky[n],
+        c = Math.cos(kx * x + ky * y + this.phase[n]) / Math.sqrt(kx * kx + ky * ky);
       vx += ky * c;
       vy -= kx * c;
     }
@@ -63,6 +67,11 @@ export class Wind {
 
   /** 0 to 1, slowly varying over the page: an uneven edge for the wind to get under. */
   ragged(x: number, y: number): number {
-    return 0.5 + 0.25 * (Math.sin(this.kx[1] * x + this.ky[1] * y + this.start[1]) + Math.sin(this.kx[2] * x + this.ky[2] * y + this.start[2]));
+    return (
+      0.5 +
+      0.25 *
+        (Math.sin(this.kx[1] * x + this.ky[1] * y + this.start[1]) +
+          Math.sin(this.kx[2] * x + this.ky[2] * y + this.start[2]))
+    );
   }
 }

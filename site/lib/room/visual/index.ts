@@ -1,7 +1,7 @@
-import { Box3, Vector3, type Mesh, type Object3D, type PerspectiveCamera, type Scene, type WebGLRenderer } from 'three';
-import { CameraLife, type LifeState } from './breath';
-import { createDust, type Dust } from './dust';
-import { LIGHTS, createSurface, loadDetailMap, type Surface } from './surface';
+import { Box3, Vector3, type Mesh, type Object3D, type PerspectiveCamera, type Scene, type WebGLRenderer } from "three";
+import { CameraLife, type LifeState } from "./breath";
+import { createDust, type Dust } from "./dust";
+import { LIGHTS, createSurface, loadDetailMap, type Surface } from "./surface";
 
 /**
  * Runtime visual immersion (reference review V2, V3, V4, V5), wired into the engine at one place:
@@ -13,7 +13,7 @@ import { LIGHTS, createSurface, loadDetailMap, type Surface } from './surface';
  *   low     no dust, no detail, no live specular (Smooth); camera life stays (it costs nothing)
  */
 
-export type VisualLevel = 'full' | 'reduced' | 'low';
+export type VisualLevel = "full" | "reduced" | "low";
 
 export interface VisualFrame {
   /** Lamp share of light: 1 on, 0 off (1 - the light-map mix). */
@@ -50,12 +50,12 @@ const _v = new Vector3();
 
 /** The bulb's centre and the cone's axis: from the bulb to the middle of the shade's mouth. */
 export function lampGeometry(root: Object3D): { position: Vector3; axis: Vector3 } | null {
-  const bulb = root.getObjectByName('lamp__bulb') as Mesh | undefined;
+  const bulb = root.getObjectByName("lamp__bulb") as Mesh | undefined;
   if (!bulb?.isMesh) return null;
   const position = new Box3().setFromObject(bulb).getCenter(new Vector3());
-  const glow = root.getObjectByName('lamp__glow') as Mesh | undefined;
+  const glow = root.getObjectByName("lamp__glow") as Mesh | undefined;
   const axis = new Vector3(0, -1, 0);
-  const pos = glow?.isMesh ? glow.geometry.getAttribute('position') : null;
+  const pos = glow?.isMesh ? glow.geometry.getAttribute("position") : null;
   if (glow && pos) {
     glow.updateWorldMatrix(true, false);
     const pts: { d: number; x: number; y: number; z: number }[] = [];
@@ -74,8 +74,10 @@ export function lampGeometry(root: Object3D): { position: Vector3; axis: Vector3
 }
 
 /** The window glass: centre, size, and the direction into the room. */
-export function windowGeometry(root: Object3D): { center: Vector3; width: number; height: number; inward: Vector3 } | null {
-  const glass = root.getObjectByName('window__glass') ?? root.getObjectByName('window_glass');
+export function windowGeometry(
+  root: Object3D,
+): { center: Vector3; width: number; height: number; inward: Vector3 } | null {
+  const glass = root.getObjectByName("window__glass") ?? root.getObjectByName("window_glass");
   if (!glass) return null;
   const box = new Box3().setFromObject(glass);
   const room = new Box3().setFromObject(root);
@@ -103,14 +105,14 @@ export function createVisuals(opts: VisualOptions): Visuals {
     coneOuter: LIGHTS.coneOuter,
   });
   const life = new CameraLife(opts.camera, opts.reducedMotion);
-  let level: VisualLevel = 'full';
+  let level: VisualLevel = "full";
   let disposed = false;
   let detailAsked = false;
   /** Frames drawn: the detail texture is fetched once the room is on screen, not during the load. */
   let frames = 0;
 
   const askDetail = () => {
-    if (detailAsked || level === 'low') return;
+    if (detailAsked || level === "low") return;
     detailAsked = true;
     loadDetailMap(opts.detailUrl, opts.renderer, opts.signal)
       .then((tex) => {
@@ -118,7 +120,7 @@ export function createVisuals(opts: VisualOptions): Visuals {
         else surface.setDetailMap(tex);
       })
       .catch((err: unknown) => {
-        if ((err as { name?: string })?.name !== 'AbortError') console.warn('[room] detail texture failed', err);
+        if ((err as { name?: string })?.name !== "AbortError") console.warn("[room] detail texture failed", err);
       });
   };
 
@@ -134,8 +136,8 @@ export function createVisuals(opts: VisualOptions): Visuals {
     },
     setLevel(l) {
       level = l;
-      surface.setLevel(l === 'low' ? 'low' : 'full');
-      dust.setLevel(l === 'low' ? 'off' : l === 'reduced' ? 'reduced' : 'full');
+      surface.setLevel(l === "low" ? "low" : "full");
+      dust.setLevel(l === "low" ? "off" : l === "reduced" ? "reduced" : "full");
       if (frames > 45) askDetail();
     },
     step() {

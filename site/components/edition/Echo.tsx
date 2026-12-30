@@ -53,7 +53,17 @@ function baseOpacity(i: number, n: number, restOpacity?: number): number {
 
 const LERPS = [0.2, 0.16, 0.12, 0.08];
 
-export function Echo({ as = "h2", layers = 4, className, delay = 0, trail = 1, rest: restCount, restOpacity, children, ...rest }: EchoProps) {
+export function Echo({
+  as = "h2",
+  layers = 4,
+  className,
+  delay = 0,
+  trail = 1,
+  rest: restCount,
+  restOpacity,
+  children,
+  ...rest
+}: EchoProps) {
   const root = useRef<HTMLElement>(null);
   const n = Math.max(1, Math.min(4, Math.round(layers)));
   const r = Math.max(1, Math.min(n, Math.round(restCount ?? n)));
@@ -230,7 +240,11 @@ export function Echo({ as = "h2", layers = 4, className, delay = 0, trail = 1, r
         key={i}
         className="ed-echo-layer"
         aria-hidden="true"
-        style={{ ["--i" as string]: i, ["--ri" as string]: Math.min(i, r), ["--o" as string]: i > r ? 0 : baseOpacity(i, n, restOpacity) }}
+        style={{
+          ["--i" as string]: i,
+          ["--ri" as string]: Math.min(i, r),
+          ["--o" as string]: i > r ? 0 : baseOpacity(i, n, restOpacity),
+        }}
       >
         {children}
       </span>,

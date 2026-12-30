@@ -50,12 +50,36 @@ const T_WRONG = 4600;
    the BrainEngine book opens it. */
 const LEVELS: Record<Room, { level: string; name: string; line: string }> = {
   backrooms: { level: "0", name: "Threshold", line: "the page you wanted no-clipped out of reality." },
-  utility: { level: "2", name: "Abandoned Utility Halls", line: "the page you wanted no-clipped out of reality. don't touch the pipes." },
-  hotel: { level: "5", name: "Terror Hotel", line: "the page you wanted no-clipped out of reality. every door is locked." },
-  lightsout: { level: "6", name: "Lights Out", line: "the page you wanted no-clipped out of reality. save the batteries." },
-  neon: { level: "6.2", name: "The Neon Maze", line: "this one is classified. you weren't supposed to find the way in." },
-  cistern: { level: "34", name: "Sewer System", line: "the page you wanted no-clipped out of reality. it's deeper than it looks." },
-  garage: { level: "35", name: "An Empty Car Park", line: "the page you wanted no-clipped out of reality. the car isn't here." },
+  utility: {
+    level: "2",
+    name: "Abandoned Utility Halls",
+    line: "the page you wanted no-clipped out of reality. don't touch the pipes.",
+  },
+  hotel: {
+    level: "5",
+    name: "Terror Hotel",
+    line: "the page you wanted no-clipped out of reality. every door is locked.",
+  },
+  lightsout: {
+    level: "6",
+    name: "Lights Out",
+    line: "the page you wanted no-clipped out of reality. save the batteries.",
+  },
+  neon: {
+    level: "6.2",
+    name: "The Neon Maze",
+    line: "this one is classified. you weren't supposed to find the way in.",
+  },
+  cistern: {
+    level: "34",
+    name: "Sewer System",
+    line: "the page you wanted no-clipped out of reality. it's deeper than it looks.",
+  },
+  garage: {
+    level: "35",
+    name: "An Empty Car Park",
+    line: "the page you wanted no-clipped out of reality. the car isn't here.",
+  },
   poolrooms: { level: "37", name: "Sublimity", line: "the page you wanted no-clipped out of reality. mind the water." },
 };
 const DRAW: Room[] = ["backrooms", "utility", "hotel", "lightsout", "cistern", "garage", "poolrooms"];
@@ -70,18 +94,35 @@ let deck: Room[] = [];
 export function nextLevel(): Room {
   if (!deck.length) {
     deck = [...DRAW];
-    for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; }
+    for (let i = deck.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [deck[i], deck[j]] = [deck[j], deck[i]];
+    }
   }
   return deck.pop()!;
 }
 function roll(forced?: Room): Scene {
   const room = forced ?? DRAW[Math.floor(Math.random() * DRAW.length)];
   const L = LEVELS[room];
-  return { room, seed: Math.floor(Math.random() * 1e9), level: `LEVEL ${L.level} · ${L.name.toUpperCase()}`, line: L.line };
+  return {
+    room,
+    seed: Math.floor(Math.random() * 1e9),
+    level: `LEVEL ${L.level} · ${L.name.toUpperCase()}`,
+    line: L.line,
+  };
 }
 
-export default function ScreamGate({ mode, href, room, back, onClose }: {
-  mode: "scream" | "liminal"; href?: string; room?: Room; onClose: () => void;
+export default function ScreamGate({
+  mode,
+  href,
+  room,
+  back,
+  onClose,
+}: {
+  mode: "scream" | "liminal";
+  href?: string;
+  room?: Room;
+  onClose: () => void;
   /** the last line of a level, where it was not reached from the Library */
   back?: string;
 }) {
@@ -93,7 +134,14 @@ export default function ScreamGate({ mode, href, room, back, onClose }: {
     return () => cancelAnimationFrame(id);
   }, []);
   if (!host) return null;
-  return createPortal(mode === "scream" ? <Scream href={href} onClose={onClose} /> : <Liminal room={room} back={back} onClose={onClose} />, host);
+  return createPortal(
+    mode === "scream" ? (
+      <Scream href={href} onClose={onClose} />
+    ) : (
+      <Liminal room={room} back={back} onClose={onClose} />
+    ),
+    host,
+  );
 }
 
 /* ── the one-time scare ── */
@@ -148,7 +196,14 @@ function Scream({ href, onClose }: { href?: string; onClose: () => void }) {
   }, []);
 
   return (
-    <div className="sg sg-scream" data-phase={phase} data-leaving={leaving} onClick={finish} role="dialog" aria-label="A scary interlude">
+    <div
+      className="sg sg-scream"
+      data-phase={phase}
+      data-leaving={leaving}
+      onClick={finish}
+      role="dialog"
+      aria-label="A scary interlude"
+    >
       <div className="sg-dark">
         <div className="sg-dark-vignette" />
         {/* letters are grouped into unbreakable words with real spaces
@@ -175,7 +230,9 @@ function Scream({ href, onClose }: { href?: string; onClose: () => void }) {
         </p>
       </div>
       <div className="sg-wrong" aria-hidden={phase !== "wrong"}>
-        <span className={`sg-wrong-word ${blood.className}`} data-text="WRONG">WRONG</span>
+        <span className={`sg-wrong-word ${blood.className}`} data-text="WRONG">
+          WRONG
+        </span>
         <span className="sg-wrong-sub">someone&apos;s at the door.</span>
       </div>
       <span className="sg-skip">
@@ -218,14 +275,23 @@ function Liminal({ room, back, onClose }: { room?: Room; back?: string; onClose:
   }, []);
 
   return (
-    <div className="sg" data-room={scene.room} data-leaving={leaving} onClick={finish} role="dialog" aria-label={back ? "The Backrooms" : "You have left the library"}>
+    <div
+      className="sg"
+      data-room={scene.room}
+      data-leaving={leaving}
+      onClick={finish}
+      role="dialog"
+      aria-label={back ? "The Backrooms" : "You have left the library"}
+    >
       <LiminalSpace room={scene.room} seed={scene.seed} />
       <div className="sg-grain" />
       <div className="sg-vignette" />
 
       <div className="sg-404">
         <span className="sg-404-eyebrow">{scene.level}</span>
-        <span className="sg-404-code" data-text="ERROR 404">ERROR 404</span>
+        <span className="sg-404-code" data-text="ERROR 404">
+          ERROR 404
+        </span>
         <span className="sg-404-msg">{scene.line}</span>
         <span className="sg-404-count">{back ?? "finding your way back to the shelf…"}</span>
       </div>
@@ -392,7 +458,9 @@ function startScreamAudio() {
     master.gain.exponentialRampToValueAtTime(0.0001, t + 0.15);
     setTimeout(() => {
       nodes.forEach((n) => {
-        try { n.stop(); } catch {}
+        try {
+          n.stop();
+        } catch {}
       });
       ctx.close().catch(() => {});
     }, 250);
@@ -494,7 +562,9 @@ function startAudio() {
     master.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
     setTimeout(() => {
       nodes.forEach((n) => {
-        try { n.stop(); } catch {}
+        try {
+          n.stop();
+        } catch {}
       });
       ctx.close().catch(() => {});
     }, 200);

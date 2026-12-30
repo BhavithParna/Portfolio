@@ -38,9 +38,13 @@
   gap: clamp(2rem, 5vh, 3.25rem);
 }
 
-.ab-frame { width: min(100%, 30rem); }
+.ab-frame {
+  width: min(100%, 30rem);
+}
 /* the photo failed to load: no empty frame */
-.ab-frame:has(.ab-photo[data-error]) { display: none; }
+.ab-frame:has(.ab-photo[data-error]) {
+  display: none;
+}
 .ab-tilt {
   position: relative;
   border-radius: 4px;
@@ -51,7 +55,9 @@
     0 40px 90px -40px rgb(0 0 0 / 0.85);
 }
 
-.ab-head { margin-bottom: clamp(0.75rem, 2.2vh, 1.5rem); }
+.ab-head {
+  margin-bottom: clamp(0.75rem, 2.2vh, 1.5rem);
+}
 .ab-title {
   margin: 0;
   font-family: var(--ab-display);
@@ -78,20 +84,28 @@
   max-width: 100%;
   text-wrap: balance;
 }
-.ab-split { display: block; }
+.ab-split {
+  display: block;
+}
 
 /* the objects' 3D layer only exists on the stage; the still page shows
    the settled cluster as a picture instead */
-.ab-objects { display: none; }
+.ab-objects {
+  display: none;
+}
 .ab-still {
   position: relative;
   width: min(100%, 40rem);
   aspect-ratio: 4 / 3;
   margin-top: clamp(1rem, 3vh, 2rem);
 }
-.ab-still img { object-fit: contain; }
+.ab-still img {
+  object-fit: contain;
+}
 .ab-roll,
-.ab-roll-stop { display: none; }
+.ab-roll-stop {
+  display: none;
+}
 
 .ab-hand {
   margin: clamp(1.5rem, 5vh, 3rem) 0 0;
@@ -129,12 +143,18 @@
    so a reload mid-section restores to the right place instead of being
    clamped to the still page's shorter height before the script mounts. */
 @media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
-  .ab { min-height: 620svh; }
+  .ab {
+    min-height: 620svh;
+  }
   /* the 3D layer stands in for the still picture: never fetch it here */
-  .ab-still { display: none; }
+  .ab-still {
+    display: none;
+  }
 }
 @media (prefers-reduced-motion: no-preference) and (scripting: enabled) and (max-width: 899px) {
-  .ab { min-height: 560svh; }
+  .ab {
+    min-height: 560svh;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -157,7 +177,8 @@
     align-items: center;
     gap: 0 clamp(2rem, 4.2vw, 4.75rem);
     /* content sits in a measure of about 84rem, below the masthead */
-    padding: calc(var(--mh-h, 56px) + clamp(1.25rem, 4vh, 2.5rem)) max(var(--ab-pad), (100% - 84rem) / 2) clamp(1.25rem, 4vh, 2.5rem);
+    padding: calc(var(--mh-h, 56px) + clamp(1.25rem, 4vh, 2.5rem)) max(var(--ab-pad), (100% - 84rem) / 2)
+      clamp(1.25rem, 4vh, 2.5rem);
   }
 
   /* the 3D layer covers the stage, behind everything else */
@@ -168,7 +189,9 @@
     z-index: 0;
     pointer-events: none;
   }
-  .ab-live .ab-still { display: none; }
+  .ab-live .ab-still {
+    display: none;
+  }
 
   .ab-live .ab-frame {
     position: relative;
@@ -185,7 +208,9 @@
     clip-path: inset(0% 49% 0% 49% round 4px);
     will-change: transform, clip-path;
   }
-  .ab-live .ab-photo { will-change: transform; }
+  .ab-live .ab-photo {
+    will-change: transform;
+  }
 
   .ab-live .ab-text {
     position: relative;
@@ -214,7 +239,9 @@
     padding-bottom: 0.16em;
     margin-bottom: -0.16em;
   }
-  .ab-live .ab-mask-in { display: block; }
+  .ab-live .ab-mask-in {
+    display: block;
+  }
 
   /* the rolling word: a window one line tall, the six words in a column */
   .ab-live .ab-roll {
@@ -223,9 +250,13 @@
     height: calc(var(--ab-lh) * 1em);
     overflow: clip;
   }
-  .ab-live .ab-roll-col { display: block; }
+  .ab-live .ab-roll-col {
+    display: block;
+  }
   /* the full stop rides on the window's right edge as it widens and narrows */
-  .ab-live .ab-roll-stop { display: inline; }
+  .ab-live .ab-roll-stop {
+    display: inline;
+  }
   .ab-live .ab-word {
     display: block;
     width: max-content;
@@ -254,14 +285,24 @@
     opacity: 0;
     pointer-events: none;
   }
-  .ab-live .ab-hand .ab-mask-in { white-space: nowrap; }
-  .ab-live .ab-hand[data-on="1"] .ab-link { pointer-events: auto; }
+  .ab-live .ab-hand .ab-mask-in {
+    white-space: nowrap;
+  }
+  .ab-live .ab-hand[data-on="1"] .ab-link {
+    pointer-events: auto;
+  }
   /* once the lines have landed their masks open, so the focus ring is whole */
-  .ab-live .ab-hand[data-open="1"] .ab-mask { overflow: visible; }
-  .ab-live .ab-rule { transform: scaleX(0); }
+  .ab-live .ab-hand[data-open="1"] .ab-mask {
+    overflow: visible;
+  }
+  .ab-live .ab-rule {
+    transform: scaleX(0);
+  }
 
   @media (max-width: 899px) {
-    .ab.ab-live { height: 560svh; }
+    .ab.ab-live {
+      height: 560svh;
+    }
     .ab-live .ab-stage {
       /* the upper part is open (portrait, then the objects); the text
          sits in the lower part */
@@ -271,7 +312,15 @@
       padding-bottom: clamp(2rem, 7svh, 4rem);
     }
     /* the portrait sits just above the name, so the two read together */
-    .ab-live .ab-frame { grid-column: 1; grid-row: 1; width: 76vw; align-self: end; }
-    .ab-live .ab-text { grid-column: 1; grid-row: 2; }
+    .ab-live .ab-frame {
+      grid-column: 1;
+      grid-row: 1;
+      width: 76vw;
+      align-self: end;
+    }
+    .ab-live .ab-text {
+      grid-column: 1;
+      grid-row: 2;
+    }
   }
 }

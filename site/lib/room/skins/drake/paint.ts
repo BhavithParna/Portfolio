@@ -1,4 +1,4 @@
-import type { Painter } from '../types';
+import type { Painter } from "../types";
 
 /**
  * The Drake skin's pictures: the London night outside the window, the TV's idle picture and the
@@ -28,13 +28,13 @@ export const londonSky: Painter = (g, w, h) => {
   const H = (v: number) => v * h;
   // sky: blue-black, warming toward the horizon where the city's sodium light hangs in the haze
   const sky = g.createLinearGradient(0, 0, 0, h);
-  sky.addColorStop(0, '#05080F');
-  sky.addColorStop(0.3, '#0A1120');
-  sky.addColorStop(0.5, '#141A2B');
-  sky.addColorStop(0.6, '#2A2330');
-  sky.addColorStop(0.68, '#4A2F28');
-  sky.addColorStop(0.76, '#6A3D22');
-  sky.addColorStop(1, '#2A1A12');
+  sky.addColorStop(0, "#05080F");
+  sky.addColorStop(0.3, "#0A1120");
+  sky.addColorStop(0.5, "#141A2B");
+  sky.addColorStop(0.6, "#2A2330");
+  sky.addColorStop(0.68, "#4A2F28");
+  sky.addColorStop(0.76, "#6A3D22");
+  sky.addColorStop(1, "#2A1A12");
   g.fillStyle = sky;
   g.fillRect(0, 0, w, h);
 
@@ -44,9 +44,9 @@ export const londonSky: Painter = (g, w, h) => {
   for (let i = 0; i < 5; i++) {
     const y = H(0.18 + R() * 0.3);
     const grad = g.createLinearGradient(0, y - 40, 0, y + 40);
-    grad.addColorStop(0, 'rgba(120,130,160,0)');
-    grad.addColorStop(0.5, 'rgba(120,130,160,1)');
-    grad.addColorStop(1, 'rgba(120,130,160,0)');
+    grad.addColorStop(0, "rgba(120,130,160,0)");
+    grad.addColorStop(0.5, "rgba(120,130,160,1)");
+    grad.addColorStop(1, "rgba(120,130,160,0)");
     g.fillStyle = grad;
     g.fillRect(0.05 * w, y - 40, 0.9 * w, 80);
   }
@@ -58,11 +58,11 @@ export const londonSky: Painter = (g, w, h) => {
     const my = H(0.2);
     const mr = h * 0.014;
     const halo = g.createRadialGradient(mx, my, 0, mx, my, mr * 7);
-    halo.addColorStop(0, 'rgba(170,180,200,0.16)');
-    halo.addColorStop(1, 'rgba(170,180,200,0)');
+    halo.addColorStop(0, "rgba(170,180,200,0.16)");
+    halo.addColorStop(1, "rgba(170,180,200,0)");
     g.fillStyle = halo;
     g.fillRect(mx - mr * 7, my - mr * 7, mr * 14, mr * 14);
-    g.fillStyle = '#B9BFCB';
+    g.fillStyle = "#B9BFCB";
     g.beginPath();
     g.arc(mx, my, mr, 0, Math.PI * 2);
     g.fill();
@@ -100,7 +100,7 @@ export const londonSky: Painter = (g, w, h) => {
   ];
   for (const c of cluster) towers.push({ x: c.u * w, w: c.ww * w, top: base - c.hh, cap: R(), depth: 1, red: true });
 
-  const fill = ['#1B1D29', '#0F1019', '#08080D'];
+  const fill = ["#1B1D29", "#0F1019", "#08080D"];
   const lit = [0.18, 0.32, 0.4];
   for (const depth of [0, 1, 2]) {
     for (const t of towers) {
@@ -131,7 +131,9 @@ export const londonSky: Painter = (g, w, h) => {
         for (let c = 0; c < cols; c++) {
           if (R() > lit[depth]! * 0.45) continue;
           const warm = R() < 0.72;
-          g.fillStyle = warm ? `rgba(255,${170 + Math.floor(R() * 40)},${90 + Math.floor(R() * 40)},${0.35 + R() * 0.45})` : `rgba(200,214,230,${0.25 + R() * 0.35})`;
+          g.fillStyle = warm
+            ? `rgba(255,${170 + Math.floor(R() * 40)},${90 + Math.floor(R() * 40)},${0.35 + R() * 0.45})`
+            : `rgba(200,214,230,${0.25 + R() * 0.35})`;
           const wx = t.x + (c + 0.5) * (t.w / cols) - 1.5;
           const wy = yTop + t.w * 0.4 + r * 9;
           if (wy > H(base) - 6) continue;
@@ -140,7 +142,7 @@ export const londonSky: Painter = (g, w, h) => {
       }
       // a faint warm reflection on the side that faces the glow
       const side = g.createLinearGradient(0, yTop, 0, H(base));
-      side.addColorStop(0, 'rgba(224,144,58,0)');
+      side.addColorStop(0, "rgba(224,144,58,0)");
       side.addColorStop(1, `rgba(224,144,58,${0.1 + depth * 0.04})`);
       g.fillStyle = side;
       g.fillRect(t.x, yTop, t.w, H(base) - yTop);
@@ -149,11 +151,11 @@ export const londonSky: Painter = (g, w, h) => {
         const cx = t.x + t.w / 2;
         const cy = yTop - 3;
         const halo = g.createRadialGradient(cx, cy, 0, cx, cy, 18);
-        halo.addColorStop(0, 'rgba(230,40,30,0.55)');
-        halo.addColorStop(1, 'rgba(230,40,30,0)');
+        halo.addColorStop(0, "rgba(230,40,30,0.55)");
+        halo.addColorStop(1, "rgba(230,40,30,0)");
         g.fillStyle = halo;
         g.fillRect(cx - 18, cy - 18, 36, 36);
-        g.fillStyle = '#FF4A3A';
+        g.fillStyle = "#FF4A3A";
         g.fillRect(cx - 2, cy - 2, 4, 4);
       }
     }
@@ -161,9 +163,9 @@ export const londonSky: Painter = (g, w, h) => {
   g.globalAlpha = 1;
   // the street glow rising from below, over the towers' feet
   const glow = g.createLinearGradient(0, H(0.62), 0, H(0.86));
-  glow.addColorStop(0, 'rgba(224,144,58,0)');
-  glow.addColorStop(0.6, 'rgba(224,144,58,0.28)');
-  glow.addColorStop(1, 'rgba(150,80,30,0.5)');
+  glow.addColorStop(0, "rgba(224,144,58,0)");
+  glow.addColorStop(0.6, "rgba(224,144,58,0.28)");
+  glow.addColorStop(1, "rgba(150,80,30,0.5)");
   g.fillStyle = glow;
   g.fillRect(0, H(0.62), w, H(0.38));
   // and a fine wet haze (light rain) over everything below the tops
@@ -171,29 +173,32 @@ export const londonSky: Painter = (g, w, h) => {
   for (let i = 0; i < 900; i++) {
     const x = (0.05 + R() * 0.9) * w;
     const y = H(0.35 + R() * 0.5);
-    g.fillStyle = '#C8C0B8';
+    g.fillStyle = "#C8C0B8";
     g.fillRect(x, y, 1, 10 + R() * 18);
   }
   g.globalAlpha = 1;
   // the edges: a distant city as one dark mass under its glow (smeared sideways it stays a horizon)
   const edge = g.createLinearGradient(0, 0, 0, h);
-  edge.addColorStop(0, '#05080F');
-  edge.addColorStop(0.3, '#0A1120');
-  edge.addColorStop(0.5, '#141A2B');
-  edge.addColorStop(0.6, '#3A2A2C');
-  edge.addColorStop(0.655, '#6E4428');
-  edge.addColorStop(0.67, '#151219');
-  edge.addColorStop(0.8, '#0C0B10');
-  edge.addColorStop(1, '#09080B');
-  for (const [a, b] of [[0, 0.035], [0.965, 1]] as const) {
+  edge.addColorStop(0, "#05080F");
+  edge.addColorStop(0.3, "#0A1120");
+  edge.addColorStop(0.5, "#141A2B");
+  edge.addColorStop(0.6, "#3A2A2C");
+  edge.addColorStop(0.655, "#6E4428");
+  edge.addColorStop(0.67, "#151219");
+  edge.addColorStop(0.8, "#0C0B10");
+  edge.addColorStop(1, "#09080B");
+  for (const [a, b] of [
+    [0, 0.035],
+    [0.965, 1],
+  ] as const) {
     g.fillStyle = edge;
     g.fillRect(a * w, 0, (b - a) * w, h);
   }
   // and the bottom: the towers' feet in the dark under the glow
   const foot = g.createLinearGradient(0, H(0.78), 0, h);
-  foot.addColorStop(0, 'rgba(9,8,11,0)');
-  foot.addColorStop(0.3, 'rgba(9,8,11,0.85)');
-  foot.addColorStop(1, 'rgba(9,8,11,1)');
+  foot.addColorStop(0, "rgba(9,8,11,0)");
+  foot.addColorStop(0.3, "rgba(9,8,11,0.85)");
+  foot.addColorStop(1, "rgba(9,8,11,1)");
   g.fillStyle = foot;
   g.fillRect(0, H(0.78), w, h - H(0.78));
 };
@@ -205,12 +210,20 @@ const discs: Disc[] = [];
 export const nightDrive: Painter = (g, w, h, info) => {
   if (!discs.length) {
     const R = rng(77);
-    for (let i = 0; i < 26; i++) discs.push({ x: R(), y: 0.25 + R() * 0.55, r: 0.04 + R() * 0.09, v: 0.02 + R() * 0.05, warm: R() < 0.7, a: 0.12 + R() * 0.2 });
+    for (let i = 0; i < 26; i++)
+      discs.push({
+        x: R(),
+        y: 0.25 + R() * 0.55,
+        r: 0.04 + R() * 0.09,
+        v: 0.02 + R() * 0.05,
+        warm: R() < 0.7,
+        a: 0.12 + R() * 0.2,
+      });
   }
-  g.globalCompositeOperation = 'source-over';
-  g.fillStyle = '#050407';
+  g.globalCompositeOperation = "source-over";
+  g.fillStyle = "#050407";
   g.fillRect(0, 0, w, h);
-  g.globalCompositeOperation = 'lighter';
+  g.globalCompositeOperation = "lighter";
   for (const d of discs) {
     if (!info.reducedMotion) d.x -= d.v * info.dt;
     if (d.x < -0.15) d.x = 1.15;
@@ -218,7 +231,7 @@ export const nightDrive: Painter = (g, w, h, info) => {
     const cy = d.y * h;
     const r = d.r * h;
     const grad = g.createRadialGradient(cx, cy, r * 0.75, cx, cy, r);
-    const c = d.warm ? '224,144,58' : '220,226,235';
+    const c = d.warm ? "224,144,58" : "220,226,235";
     grad.addColorStop(0, `rgba(${c},${d.a})`);
     grad.addColorStop(1, `rgba(${c},0)`);
     g.fillStyle = grad;
@@ -226,17 +239,17 @@ export const nightDrive: Painter = (g, w, h, info) => {
     g.arc(cx, cy, r, 0, Math.PI * 2);
     g.fill();
   }
-  g.globalCompositeOperation = 'source-over';
+  g.globalCompositeOperation = "source-over";
 };
 
 /** The wall screen: its own dashboard, recoloured onyx and champagne (data and layout unchanged). */
 export const champagneDash: Painter = (g, w, h, info) => {
   if (info.source) g.drawImage(info.source, 0, 0, w, h);
-  g.globalCompositeOperation = 'color';
-  g.fillStyle = '#C9A15A';
+  g.globalCompositeOperation = "color";
+  g.fillStyle = "#C9A15A";
   g.fillRect(0, 0, w, h);
-  g.globalCompositeOperation = 'multiply';
-  g.fillStyle = '#B8B0A8';
+  g.globalCompositeOperation = "multiply";
+  g.fillStyle = "#B8B0A8";
   g.fillRect(0, 0, w, h);
-  g.globalCompositeOperation = 'source-over';
+  g.globalCompositeOperation = "source-over";
 };

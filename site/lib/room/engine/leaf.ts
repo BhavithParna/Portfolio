@@ -14,8 +14,8 @@ import {
   Vector3,
   type Side,
   type Texture,
-} from 'three';
-import { curlPoint } from './book-path';
+} from "three";
+import { curlPoint } from "./book-path";
 
 /**
  * Page surfaces: flat page planes and the curling leaf of a page turn. Unlit on purpose: the
@@ -35,15 +35,22 @@ export function canvasTexture(canvas: HTMLCanvasElement, anisotropy: number): Ca
 }
 
 export function pageMaterial(map: Texture | null, side: Side = FrontSide, gain = PAGE_GAIN): MeshBasicMaterial {
-  const m = new MeshBasicMaterial({ map, side, color: new Color(gain, gain, gain), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-  m.name = 'reading_page';
+  const m = new MeshBasicMaterial({
+    map,
+    side,
+    color: new Color(gain, gain, gain),
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2,
+  });
+  m.name = "reading_page";
   return m;
 }
 
 /** A flat page: a plane `w` by `h` metres, +x across, +y up, facing +z. */
 export function pagePlane(w: number, h: number, map: Texture | null, gain = PAGE_GAIN): Mesh {
   const mesh = new Mesh(new PlaneGeometry(w, h), pageMaterial(map, FrontSide, gain));
-  mesh.name = 'reading_page';
+  mesh.name = "reading_page";
   mesh.renderOrder = 2;
   mesh.raycast = () => undefined;
   return mesh;
@@ -99,9 +106,9 @@ export class Leaf {
     }
     const make = (uv: Float32Array) => {
       const g = new BufferGeometry();
-      g.setAttribute('position', this.pos);
-      g.setAttribute('color', this.col);
-      g.setAttribute('uv', new BufferAttribute(uv, 2));
+      g.setAttribute("position", this.pos);
+      g.setAttribute("color", this.col);
+      g.setAttribute("uv", new BufferAttribute(uv, 2));
       g.setIndex(idx);
       return g;
     };
@@ -121,7 +128,7 @@ export class Leaf {
       m.raycast = () => undefined;
       this.group.add(m);
     }
-    this.group.name = 'reading_leaf';
+    this.group.name = "reading_leaf";
     this.set(0);
   }
 

@@ -1,6 +1,30 @@
-import { Color, DataTexture, NoColorSpace, RGBAFormat, SRGBColorSpace, ShaderChunk, Vector4, type Material, type Mesh, type Texture } from 'three';
-import { addShaderPatch, injectAfter, injectBefore } from '../../engine/shaderPatch';
-import { FRAG_ALBEDO, FRAG_END, FRAG_ENV, FRAG_NORMAL, FRAG_PARS, FRAG_ROUGH, FRAG_START, OVERLAY_PARS, OVERLAY_START, SCREEN_PARS, VERT_MAIN, VERT_PARS } from './glsl';
+import {
+  Color,
+  DataTexture,
+  NoColorSpace,
+  RGBAFormat,
+  SRGBColorSpace,
+  ShaderChunk,
+  Vector4,
+  type Material,
+  type Mesh,
+  type Texture,
+} from "three";
+import { addShaderPatch, injectAfter, injectBefore } from "../../engine/shaderPatch";
+import {
+  FRAG_ALBEDO,
+  FRAG_END,
+  FRAG_ENV,
+  FRAG_NORMAL,
+  FRAG_PARS,
+  FRAG_ROUGH,
+  FRAG_START,
+  OVERLAY_PARS,
+  OVERLAY_START,
+  SCREEN_PARS,
+  VERT_MAIN,
+  VERT_PARS,
+} from "./glsl";
 
 /** Uniforms every patched material shares (one object each: one write reaches every program). */
 export interface SkinShared {
@@ -187,7 +211,7 @@ export function newRecord(material: Material, owner: object | null = null): MatR
     props: new Set(),
     atlases: new Set(),
     interactive: false,
-    lightMapped: 'lightMap' in material && !!(material as Material & { lightMap: unknown }).lightMap,
+    lightMapped: "lightMap" in material && !!(material as Material & { lightMap: unknown }).lightMap,
     u: matUniforms(),
     overlay: null,
     screen: null,
@@ -199,7 +223,13 @@ export function newRecord(material: Material, owner: object | null = null): MatR
 /** Kinds of material the patch can take (three's built-in lit and unlit meshes). */
 export function patchable(m: Material): boolean {
   const t = m.type;
-  return t === 'MeshStandardMaterial' || t === 'MeshPhysicalMaterial' || t === 'MeshBasicMaterial' || t === 'MeshLambertMaterial' || t === 'MeshPhongMaterial';
+  return (
+    t === "MeshStandardMaterial" ||
+    t === "MeshPhysicalMaterial" ||
+    t === "MeshBasicMaterial" ||
+    t === "MeshLambertMaterial" ||
+    t === "MeshPhongMaterial"
+  );
 }
 
 const has = (s: string, a: string) => s.includes(a);
@@ -216,33 +246,47 @@ export function patchMaterial(rec: MatRecord, shared: SkinShared, withOverlay: b
   const screen = withScreen ? rec.screen : null;
   const u = rec.u;
   addShaderPatch(rec.material, {
-    key: `skin:${overlay ? 'ov' : 'b'}${screen ? 's' : ''}`,
+    key: `skin:${overlay ? "ov" : "b"}${screen ? "s" : ""}`,
     apply(shader) {
       Object.assign(shader.uniforms, shared, u, overlay ?? {}, screen ?? {});
       let vs = shader.vertexShader;
-      if (!has(vs, '#include <project_vertex>') || !has(vs, '#include <common>')) {
+      if (!has(vs, "#include <project_vertex>") || !has(vs, "#include <common>")) {
         console.warn(`[skin] material "${rec.name}": vertex anchors missing; not skinned`);
         return;
       }
-      vs = injectAfter(vs, '#include <common>', VERT_PARS, 'skin');
-      vs = injectAfter(vs, '#include <project_vertex>', VERT_MAIN, 'skin');
+      vs = injectAfter(vs, "#include <common>", VERT_PARS, "skin");
+      vs = injectAfter(vs, "#include <project_vertex>", VERT_MAIN, "skin");
       let fs = shader.fragmentShader;
-      if (!has(fs, '#include <common>') || !has(fs, '#include <clipping_planes_fragment>') || !has(fs, '#include <opaque_fragment>')) {
+      if (
+        !has(fs, "#include <common>") ||
+        !has(fs, "#include <clipping_planes_fragment>") ||
+        !has(fs, "#include <opaque_fragment>")
+      ) {
         console.warn(`[skin] material "${rec.name}": fragment anchors missing; not skinned`);
         return;
       }
       if (screen) {
         // every read of the screen's own picture (three's, or the TV's CRT patch) goes through the skin's switch
-        fs = fs.replace('#include <map_fragment>', ShaderChunk.map_fragment).replaceAll('texture2D( map, ', 'skScreenSample( map, ');
+        fs = fs
+          .replace("#include <map_fragment>", ShaderChunk.map_fragment)
+          .replaceAll("texture2D( map, ", "skScreenSample( map, ");
       }
-      fs = `#define ROOM_SKIN\n${overlay ? '#define SK_OVERLAY\n' : ''}${fs}`;
-      fs = injectAfter(fs, '#include <common>', FRAG_PARS + (overlay ? OVERLAY_PARS : '') + (screen ? SCREEN_PARS : ''), 'skin');
-      fs = injectAfter(fs, '#include <clipping_planes_fragment>', FRAG_START + (overlay ? OVERLAY_START : ''), 'skin');
-      if (has(fs, '#include <color_fragment>')) fs = injectAfter(fs, '#include <color_fragment>', FRAG_ALBEDO, 'skin');
-      if (has(fs, '#include <metalnessmap_fragment>')) fs = injectAfter(fs, '#include <metalnessmap_fragment>', FRAG_ROUGH, 'skin');
-      if (has(fs, '#include <normal_fragment_maps>') && has(fs, 'roughnessFactor')) fs = injectAfter(fs, '#include <normal_fragment_maps>', FRAG_NORMAL, 'skin');
-      if (has(fs, '#include <lights_fragment_end>')) fs = injectAfter(fs, '#include <lights_fragment_end>', FRAG_ENV, 'skin');
-      fs = injectBefore(fs, '#include <opaque_fragment>', FRAG_END, 'skin');
+      fs = `#define ROOM_SKIN\n${overlay ? "#define SK_OVERLAY\n" : ""}${fs}`;
+      fs = injectAfter(
+        fs,
+        "#include <common>",
+        FRAG_PARS + (overlay ? OVERLAY_PARS : "") + (screen ? SCREEN_PARS : ""),
+        "skin",
+      );
+      fs = injectAfter(fs, "#include <clipping_planes_fragment>", FRAG_START + (overlay ? OVERLAY_START : ""), "skin");
+      if (has(fs, "#include <color_fragment>")) fs = injectAfter(fs, "#include <color_fragment>", FRAG_ALBEDO, "skin");
+      if (has(fs, "#include <metalnessmap_fragment>"))
+        fs = injectAfter(fs, "#include <metalnessmap_fragment>", FRAG_ROUGH, "skin");
+      if (has(fs, "#include <normal_fragment_maps>") && has(fs, "roughnessFactor"))
+        fs = injectAfter(fs, "#include <normal_fragment_maps>", FRAG_NORMAL, "skin");
+      if (has(fs, "#include <lights_fragment_end>"))
+        fs = injectAfter(fs, "#include <lights_fragment_end>", FRAG_ENV, "skin");
+      fs = injectBefore(fs, "#include <opaque_fragment>", FRAG_END, "skin");
       shader.vertexShader = vs;
       shader.fragmentShader = fs;
     },

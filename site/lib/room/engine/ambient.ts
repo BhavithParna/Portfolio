@@ -1,7 +1,7 @@
-import { BufferAttribute, type BufferGeometry, type Material, type Mesh } from 'three';
-import { breath } from '../props/_shared/motion';
-import { makeGlow, type Glow } from '../props/_shared/parts';
-import { addShaderPatch, injectAfter, injectBefore } from './shaderPatch';
+import { BufferAttribute, type BufferGeometry, type Material, type Mesh } from "three";
+import { breath } from "../props/_shared/motion";
+import { makeGlow, type Glow } from "../props/_shared/parts";
+import { addShaderPatch, injectAfter, injectBefore } from "./shaderPatch";
 
 /**
  * Idle life for live meshes that belong to no prop (T-603): set dressing with its own light.
@@ -16,9 +16,9 @@ import { addShaderPatch, injectAfter, injectBefore } from './shaderPatch';
  * project's flash rule is 3 Hz).
  */
 
-const NIGHT_LIGHT = 'dressing_night_light_glow';
-const STRING_BULBS = 'string_lights__bulbs';
-const LAMP_GLOW = 'lamp_glow';
+const NIGHT_LIGHT = "dressing_night_light_glow";
+const STRING_BULBS = "string_lights__bulbs";
+const LAMP_GLOW = "lamp_glow";
 
 /** ===== TUNE HERE ===== */
 export const PRACTICALS = {
@@ -36,7 +36,7 @@ export interface Ambient {
 
 /** One random phase per connected piece of the mesh (each bulb is its own island). */
 export function islandPhases(geometry: BufferGeometry, seed = 7): Float32Array {
-  const pos = geometry.getAttribute('position');
+  const pos = geometry.getAttribute("position");
   const n = pos.count;
   const parent = new Int32Array(n);
   for (let i = 0; i < n; i++) parent[i] = i;
@@ -53,14 +53,16 @@ export function islandPhases(geometry: BufferGeometry, seed = 7): Float32Array {
     if (ra !== rb) parent[ra] = rb;
   };
   const index = geometry.index;
-  if (index) for (let i = 0; i < index.count; i += 3) {
-    join(index.getX(i), index.getX(i + 1));
-    join(index.getX(i), index.getX(i + 2));
-  }
-  else for (let i = 0; i < n; i += 3) {
-    join(i, i + 1);
-    join(i, i + 2);
-  }
+  if (index)
+    for (let i = 0; i < index.count; i += 3) {
+      join(index.getX(i), index.getX(i + 1));
+      join(index.getX(i), index.getX(i + 2));
+    }
+  else
+    for (let i = 0; i < n; i += 3) {
+      join(i, i + 1);
+      join(i, i + 2);
+    }
   // vertices split at seams (same place, other normal/uv) belong together
   const at = new Map<string, number>();
   for (let i = 0; i < n; i++) {
@@ -109,21 +111,26 @@ export function createAmbient(live: readonly Mesh[], reducedMotion: boolean): Am
     const mats = (Array.isArray(mesh.material) ? mesh.material : [mesh.material]) as Material[];
     if (mesh.name === STRING_BULBS || mesh.parent?.name === STRING_BULBS) {
       const geo = mesh.geometry;
-      if (!geo.getAttribute('roomPhase')) geo.setAttribute('roomPhase', new BufferAttribute(islandPhases(geo), 1));
+      if (!geo.getAttribute("roomPhase")) geo.setAttribute("roomPhase", new BufferAttribute(islandPhases(geo), 1));
       for (const m of mats) {
-        if (!('emissive' in m)) continue;
+        if (!("emissive" in m)) continue;
         addShaderPatch(m, {
-          key: 'bulbs',
+          key: "bulbs",
           apply(shader) {
             shader.uniforms.uBulbT = bulbT;
             shader.uniforms.uBulbGain = { value: PRACTICALS.bulbGain };
             shader.uniforms.uBulbAmp = { value: reducedMotion ? 0 : PRACTICALS.bulbFlicker };
             let vs = shader.vertexShader;
-            vs = injectAfter(vs, '#include <common>', 'attribute float roomPhase;\nvarying float vRoomPhase;', 'bulbs');
-            vs = injectAfter(vs, '#include <begin_vertex>', 'vRoomPhase = roomPhase;', 'bulbs');
+            vs = injectAfter(vs, "#include <common>", "attribute float roomPhase;\nvarying float vRoomPhase;", "bulbs");
+            vs = injectAfter(vs, "#include <begin_vertex>", "vRoomPhase = roomPhase;", "bulbs");
             let fs = shader.fragmentShader;
-            fs = injectAfter(fs, '#include <common>', FLICKER_GLSL, 'bulbs');
-            fs = injectAfter(fs, '#include <emissivemap_fragment>', 'totalEmissiveRadiance *= uBulbGain * ( 1.0 + uBulbAmp * roomFlicker( vRoomPhase ) );', 'bulbs');
+            fs = injectAfter(fs, "#include <common>", FLICKER_GLSL, "bulbs");
+            fs = injectAfter(
+              fs,
+              "#include <emissivemap_fragment>",
+              "totalEmissiveRadiance *= uBulbGain * ( 1.0 + uBulbAmp * roomFlicker( vRoomPhase ) );",
+              "bulbs",
+            );
             shader.vertexShader = vs;
             shader.fragmentShader = fs;
           },
@@ -133,14 +140,14 @@ export function createAmbient(live: readonly Mesh[], reducedMotion: boolean): Am
     for (const m of mats) {
       if (m.name !== LAMP_GLOW) continue;
       addShaderPatch(m, {
-        key: 'glowgain',
+        key: "glowgain",
         apply(shader) {
           shader.uniforms.uGlowGain = { value: PRACTICALS.lampGlowGain };
           shader.fragmentShader = injectBefore(
-            injectAfter(shader.fragmentShader, '#include <common>', 'uniform float uGlowGain;', 'glowgain'),
-            '#include <opaque_fragment>',
-            'outgoingLight *= uGlowGain;',
-            'glowgain',
+            injectAfter(shader.fragmentShader, "#include <common>", "uniform float uGlowGain;", "glowgain"),
+            "#include <opaque_fragment>",
+            "outgoingLight *= uGlowGain;",
+            "glowgain",
           );
         },
       });

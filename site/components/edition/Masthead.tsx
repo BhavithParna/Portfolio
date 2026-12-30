@@ -85,7 +85,9 @@ export default function Masthead() {
 
       <nav className="mh-links" aria-label="Sections">
         {LINKS.map((l) => {
-          const current = l.section ? onHome && active === l.section : !!l.href && l.href !== "/" && pathname.startsWith(l.href);
+          const current = l.section
+            ? onHome && active === l.section
+            : !!l.href && l.href !== "/" && pathname.startsWith(l.href);
           return (
             <Link
               key={l.label}

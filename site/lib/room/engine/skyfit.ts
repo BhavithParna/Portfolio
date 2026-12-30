@@ -1,4 +1,4 @@
-import { Matrix4, Quaternion, Vector3, type BufferAttribute, type Mesh } from 'three';
+import { Matrix4, Quaternion, Vector3, type BufferAttribute, type Mesh } from "three";
 
 /**
  * Where the camera has to stand and look for the sky dome to register with the portfolio's hero
@@ -59,8 +59,8 @@ export function heroUv(x: number, y: number, aspect: number, photoAspect: number
 }
 
 function triangles(mesh: Mesh): Tri[] {
-  const pos = mesh.geometry.getAttribute('position') as BufferAttribute;
-  const uv = mesh.geometry.getAttribute('uv') as BufferAttribute;
+  const pos = mesh.geometry.getAttribute("position") as BufferAttribute;
+  const uv = mesh.geometry.getAttribute("uv") as BufferAttribute;
   mesh.updateWorldMatrix(true, false);
   const P = (i: number) => new Vector3().fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
   const index = mesh.geometry.index;
@@ -71,8 +71,15 @@ function triangles(mesh: Mesh): Tri[] {
     const i1 = index ? index.getX(t * 3 + 1) : t * 3 + 1;
     const i2 = index ? index.getX(t * 3 + 2) : t * 3 + 2;
     out.push({
-      a: P(i0), b: P(i1), c: P(i2),
-      ua: uv.getX(i0), va: uv.getY(i0), ub: uv.getX(i1), vb: uv.getY(i1), uc: uv.getX(i2), vc: uv.getY(i2),
+      a: P(i0),
+      b: P(i1),
+      c: P(i2),
+      ua: uv.getX(i0),
+      va: uv.getY(i0),
+      ub: uv.getX(i1),
+      vb: uv.getY(i1),
+      uc: uv.getX(i2),
+      vc: uv.getY(i2),
     });
   }
   return out;
@@ -91,8 +98,16 @@ function surfaceAt(tris: readonly Tri[], u: number, v: number): Vector3 | null {
     const s1 = ((u - t.ua) * dv2 - (v - t.va) * du2) / det;
     const s2 = ((v - t.va) * du1 - (u - t.ua) * dv1) / det;
     const miss = Math.max(0, -s1, -s2, s1 + s2 - 1);
-    if (miss < 1e-7) return new Vector3().copy(t.a).addScaledVector(t.b.clone().sub(t.a), s1).addScaledVector(t.c.clone().sub(t.a), s2);
-    if (!best || miss < best.miss) best = { p: new Vector3().copy(t.a).addScaledVector(t.b.clone().sub(t.a), s1).addScaledVector(t.c.clone().sub(t.a), s2), miss };
+    if (miss < 1e-7)
+      return new Vector3()
+        .copy(t.a)
+        .addScaledVector(t.b.clone().sub(t.a), s1)
+        .addScaledVector(t.c.clone().sub(t.a), s2);
+    if (!best || miss < best.miss)
+      best = {
+        p: new Vector3().copy(t.a).addScaledVector(t.b.clone().sub(t.a), s1).addScaledVector(t.c.clone().sub(t.a), s2),
+        miss,
+      };
   }
   return best && best.miss < 2e-3 ? best.p : null;
 }
@@ -102,7 +117,8 @@ function sphereCentre(tris: readonly Tri[]): Vector3 {
   const rows: number[][] = [];
   for (const t of tris) for (const p of [t.a, t.b, t.c]) rows.push([2 * p.x, 2 * p.y, 2 * p.z, 1, p.lengthSq()]);
   const A = [0, 1, 2, 3].map(() => [0, 0, 0, 0, 0]);
-  for (const r of rows) for (let i = 0; i < 4; i++) for (let j = 0; j < 5; j++) A[i]![j]! += r[i]! * (j < 4 ? r[j]! : r[4]!);
+  for (const r of rows)
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 5; j++) A[i]![j]! += r[i]! * (j < 4 ? r[j]! : r[4]!);
   const x = gauss(A, 4);
   return new Vector3(x[0]!, x[1]!, x[2]!);
 }
@@ -184,7 +200,14 @@ export function fitSkyToHero(mesh: Mesh, opts: FitOptions): SkyFit | null {
     const p = base.clone();
     if (!opts.centred) p.add(new Vector3(x[4]!, x[5]!, x[6]!));
     if (opts.minZ !== undefined) p.z = Math.max(p.z, opts.minZ);
-    const q = q0.clone().multiply(new Quaternion().setFromAxisAngle(_v.set(x[0]!, x[1]!, x[2]!).normalize().multiplyScalar(1), Math.hypot(x[0]!, x[1]!, x[2]!)));
+    const q = q0
+      .clone()
+      .multiply(
+        new Quaternion().setFromAxisAngle(
+          _v.set(x[0]!, x[1]!, x[2]!).normalize().multiplyScalar(1),
+          Math.hypot(x[0]!, x[1]!, x[2]!),
+        ),
+      );
     return { p, q, fov: Math.min(150, Math.max(3, fov0 * Math.exp(x[3]!))), A: A0 * Math.exp(x[7]!) };
   };
   const residual = (x: number[]): number[] => {
@@ -220,7 +243,14 @@ export function fitSkyToHero(mesh: Mesh, opts: FitOptions): SkyFit | null {
       const r2 = residual(x2);
       J.push(r2.map((v, i) => (v - r[i]!) / 1e-5));
     }
-    const A = idx.map((_, a) => [...idx.map((__, b) => J[a]!.reduce((s, v, i) => s + v * J[b]![i]!, 0) + (a === b ? lambda * (J[a]!.reduce((s, v) => s + v * v, 0) + 1e-9) : 0)), -J[a]!.reduce((s, v, i) => s + v * r[i]!, 0)]);
+    const A = idx.map((_, a) => [
+      ...idx.map(
+        (__, b) =>
+          J[a]!.reduce((s, v, i) => s + v * J[b]![i]!, 0) +
+          (a === b ? lambda * (J[a]!.reduce((s, v) => s + v * v, 0) + 1e-9) : 0),
+      ),
+      -J[a]!.reduce((s, v, i) => s + v * r[i]!, 0),
+    ]);
     const d = gauss(A, n);
     const x3 = x.slice();
     idx.forEach((k, j) => (x3[k] = x3[k]! + d[j]!));
@@ -242,5 +272,13 @@ export function fitSkyToHero(mesh: Mesh, opts: FitOptions): SkyFit | null {
     maxPx = Math.max(maxPx, m);
     sum += m * m;
   }
-  return { position: p, quaternion: q, fov, aspect: A, maxErrorPx: maxPx, rmsErrorPx: Math.sqrt(sum / world.length), centre };
+  return {
+    position: p,
+    quaternion: q,
+    fov,
+    aspect: A,
+    maxErrorPx: maxPx,
+    rmsErrorPx: Math.sqrt(sum / world.length),
+    centre,
+  };
 }

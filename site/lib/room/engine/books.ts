@@ -1,7 +1,7 @@
-import { Box3, Matrix4, MeshBasicMaterial, Quaternion, Vector3, type Mesh, type Object3D, type Texture } from 'three';
-import { BOOK, coverAt, travelAt, turnAngle } from './book-path';
-import { effectiveFov, type CameraFrame, type Vec3 } from './camera';
-import { Leaf, pagePlane } from './leaf';
+import { Box3, Matrix4, MeshBasicMaterial, Quaternion, Vector3, type Mesh, type Object3D, type Texture } from "three";
+import { BOOK, coverAt, travelAt, turnAngle } from "./book-path";
+import { effectiveFov, type CameraFrame, type Vec3 } from "./camera";
+import { Leaf, pagePlane } from "./leaf";
 
 /**
  * The project books. Each `book__<slug>` node stands on the shelf. Chosen, it slides straight out
@@ -17,9 +17,9 @@ import { Leaf, pagePlane } from './leaf';
  * in book-path.ts.
  */
 
-export const BOOK_PREFIX = 'book__';
+export const BOOK_PREFIX = "book__";
 const BOOK_NAME = /^book__([a-z0-9-]+)$/;
-const COVER_SUFFIX = '__cover';
+const COVER_SUFFIX = "__cover";
 
 /** Gives every `book__<slug>` node (and what hangs under it) its own prop id, whatever the export tagged. */
 export function tagBooks(root: Object3D): string[] {
@@ -28,13 +28,13 @@ export function tagBooks(root: Object3D): string[] {
     if (!BOOK_NAME.test(o.name)) return;
     ids.push(o.name);
     o.traverse((c) => {
-      if (c === o || typeof c.userData.prop === 'string') c.userData.prop = o.name;
+      if (c === o || typeof c.userData.prop === "string") c.userData.prop = o.name;
     });
   });
   return ids;
 }
 
-type Phase = 'shelf' | 'out' | 'opening' | 'open' | 'closing' | 'back';
+type Phase = "shelf" | "out" | "opening" | "open" | "closing" | "back";
 
 /** Where the reader is looking from (the canvas), for framing the open book. */
 export interface ReadView {
@@ -120,7 +120,7 @@ function localBox(node: Object3D, skip: Object3D | null = null): Box3 {
   const inv = new Matrix4().copy(node.matrixWorld).invert();
   node.traverse((o) => {
     const mesh = o as Mesh;
-    if (!mesh.isMesh || o.name.startsWith('reading_')) return;
+    if (!mesh.isMesh || o.name.startsWith("reading_")) return;
     if (skip) for (let p: Object3D | null = o; p && p !== node; p = p.parent) if (p === skip) return;
     if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
     _box.copy(mesh.geometry.boundingBox!).applyMatrix4(_m.multiplyMatrices(inv, mesh.matrixWorld));
@@ -141,7 +141,8 @@ export class Bookshelf {
     deps.root.updateMatrixWorld(true);
     deps.root.traverse((o) => {
       if (!BOOK_NAME.test(o.name)) return;
-      const cover = o.getObjectByName(`${o.name}${COVER_SUFFIX}`) ?? o.children.find((c) => c.name.endsWith(COVER_SUFFIX)) ?? null;
+      const cover =
+        o.getObjectByName(`${o.name}${COVER_SUFFIX}`) ?? o.children.find((c) => c.name.endsWith(COVER_SUFFIX)) ?? null;
       this.books.set(o.name, {
         id: o.name,
         node: o,
@@ -150,7 +151,7 @@ export class Bookshelf {
         coverSign: 1,
         homePos: o.position.clone(),
         homeQuat: o.quaternion.clone(),
-        phase: 'shelf',
+        phase: "shelf",
         t: 0,
         u: 0,
         angle: 0,
@@ -175,7 +176,7 @@ export class Bookshelf {
 
   /** A book is moving (travelling, opening, closing, turning a page): keep the frame loop running. */
   get moving(): boolean {
-    for (const b of this.books.values()) if ((b.phase !== 'shelf' && b.phase !== 'open') || b.turn) return true;
+    for (const b of this.books.values()) if ((b.phase !== "shelf" && b.phase !== "open") || b.turn) return true;
     return false;
   }
 
@@ -187,7 +188,7 @@ export class Bookshelf {
   /** The open book's pages, once it is open and still (for the type laid over them). */
   restingPages(): { left: Mesh; right: Mesh } | null {
     const b = this.current ? this.books.get(this.current) : null;
-    if (!b || b.phase !== 'open' || b.turn || !b.left || !b.right) return null;
+    if (!b || b.phase !== "open" || b.turn || !b.left || !b.right) return null;
     return { left: b.left, right: b.right };
   }
 
@@ -217,14 +218,14 @@ export class Bookshelf {
     this.current = id;
     book.onOpened = onOpened;
     this.ensurePages(book);
-    if (book.phase === 'open') {
+    if (book.phase === "open") {
       book.onOpened = null;
       onOpened();
-    } else if (book.phase === 'shelf' || book.phase === 'back') {
-      if (book.phase === 'shelf') this.deps.cue('book-slide', id, 0.7);
-      book.phase = 'out';
-    } else if (book.phase === 'closing') {
-      book.phase = 'opening';
+    } else if (book.phase === "shelf" || book.phase === "back") {
+      if (book.phase === "shelf") this.deps.cue("book-slide", id, 0.7);
+      book.phase = "out";
+    } else if (book.phase === "closing") {
+      book.phase = "opening";
     }
     if (this.deps.reducedMotion) this.finish(book);
     return book.read.frame;
@@ -241,11 +242,11 @@ export class Bookshelf {
       this.reset(book);
       return;
     }
-    if (book.phase === 'open' || book.phase === 'opening') {
-      book.phase = 'closing';
-      this.deps.cue('book-page', book.id, 0.5);
-    } else if (book.phase === 'out') {
-      book.phase = 'back';
+    if (book.phase === "open" || book.phase === "opening") {
+      book.phase = "closing";
+      this.deps.cue("book-page", book.id, 0.5);
+    } else if (book.phase === "out") {
+      book.phase = "back";
     }
   }
 
@@ -262,9 +263,15 @@ export class Bookshelf {
    * leaf's face that lies on the right, `back` the face that lies on the left; `under` is what the
    * two pages show beneath the leaf while it moves. `onDone` runs when the leaf has landed.
    */
-  turn(dir: 1 | -1, front: Texture | null, back: Texture | null, under: { left: Texture | null; right: Texture | null }, onDone: () => void): boolean {
+  turn(
+    dir: 1 | -1,
+    front: Texture | null,
+    back: Texture | null,
+    under: { left: Texture | null; right: Texture | null },
+    onDone: () => void,
+  ): boolean {
     const b = this.current ? this.books.get(this.current) : null;
-    if (!b || b.phase !== 'open' || !b.leaf || b.turn) return false;
+    if (!b || b.phase !== "open" || !b.leaf || b.turn) return false;
     b.leaf.setMaps(front, back);
     this.setPages(under.left, under.right);
     if (this.deps.reducedMotion) {
@@ -274,52 +281,52 @@ export class Bookshelf {
     b.turn = { dir, t: 0, onDone };
     b.leaf.visible = true;
     b.leaf.set(dir === 1 ? 0 : BOOK.readAngle);
-    this.deps.cue('book-page', b.id, 0.45);
+    this.deps.cue("book-page", b.id, 0.45);
     return true;
   }
 
   update(dt: number): void {
     for (const book of this.books.values()) {
-      if (book.phase === 'shelf') continue;
+      if (book.phase === "shelf") continue;
       switch (book.phase) {
-        case 'out': {
+        case "out": {
           book.u = Math.min(1, book.u + dt / BOOK.travelSeconds);
           this.place(book, book.u);
           if (book.u >= 1) {
-            book.phase = 'opening';
+            book.phase = "opening";
             book.t = 0;
-            this.deps.cue('book-page', book.id);
+            this.deps.cue("book-page", book.id);
           }
           break;
         }
-        case 'opening': {
+        case "opening": {
           book.t += dt;
           // caught while closing: open from where the cover is
           const done = !book.cover || book.angle >= BOOK.readAngle - 1e-4 || book.t >= BOOK.openSeconds;
           book.angle = Math.max(book.angle, done ? BOOK.readAngle : coverAt(book.t));
           this.swing(book);
           if (done) {
-            book.phase = 'open';
+            book.phase = "open";
             const fn = book.onOpened;
             book.onOpened = null;
             fn?.();
           }
           break;
         }
-        case 'open': {
+        case "open": {
           if (book.turn) this.stepTurn(book, dt);
           break;
         }
-        case 'closing': {
+        case "closing": {
           book.angle = Math.max(0, book.angle - (BOOK.readAngle / BOOK.closeSeconds) * dt);
           this.swing(book);
           if (book.angle <= 0) {
-            book.phase = 'back';
-            this.deps.cue('book-slide', book.id, 0.5);
+            book.phase = "back";
+            this.deps.cue("book-slide", book.id, 0.5);
           }
           break;
         }
-        case 'back': {
+        case "back": {
           book.u = Math.max(0, book.u - dt / BOOK.returnSeconds);
           this.place(book, book.u);
           if (book.u <= 0) this.reset(book);
@@ -346,7 +353,10 @@ export class Bookshelf {
     // the left page lies a board's thickness proud of the right: the leaf rises to it as it lands
     const g = book.geo!;
     const gap = g.rightCentre.distanceTo(g.leftCentre);
-    book.leaf!.set(theta, 0.0012 / Math.max(1e-6, g.scale.x) + (gap + 0.0006 / Math.max(1e-6, g.scale.x)) * (theta / BOOK.readAngle));
+    book.leaf!.set(
+      theta,
+      0.0012 / Math.max(1e-6, g.scale.x) + (gap + 0.0006 / Math.max(1e-6, g.scale.x)) * (theta / BOOK.readAngle),
+    );
     if (turn.t >= BOOK.turnSeconds) this.endTurn(book);
   }
 
@@ -362,7 +372,7 @@ export class Bookshelf {
     this.place(book, 1);
     book.angle = BOOK.readAngle;
     this.swing(book);
-    book.phase = 'open';
+    book.phase = "open";
     const fn = book.onOpened;
     book.onOpened = null;
     fn?.();
@@ -372,7 +382,7 @@ export class Bookshelf {
     book.node.position.copy(book.homePos);
     book.node.quaternion.copy(book.homeQuat);
     if (book.cover) book.cover.quaternion.copy(book.coverHome);
-    book.phase = 'shelf';
+    book.phase = "shelf";
     book.t = 0;
     book.u = 0;
     book.angle = 0;
@@ -470,13 +480,23 @@ export class Bookshelf {
     }
     hinge.y = centre.y;
     // the hinge sits on the cover's face
-    hinge.addScaledVector(normal, centre.clone().addScaledVector(normal, thick / 2).sub(hinge).dot(normal));
+    hinge.addScaledVector(
+      normal,
+      centre
+        .clone()
+        .addScaledVector(normal, thick / 2)
+        .sub(hinge)
+        .dot(normal),
+    );
 
     const inset = 0.004 / Math.max(1e-6, scale.x);
     const pageW = depth - 2 * inset;
     const pageH = size.y - 2 * inset;
     const proud = PROUD / Math.max(1e-6, scale.x);
-    const rightCentre = hinge.clone().addScaledVector(spineToFore, inset + pageW / 2).addScaledVector(normal, proud);
+    const rightCentre = hinge
+      .clone()
+      .addScaledVector(spineToFore, inset + pageW / 2)
+      .addScaledVector(normal, proud);
     // the inside of the front board: the cover's thickness in from the face, on the same spot
     let coverThick = 0.003 / Math.max(1e-6, scale.x);
     if (book.cover) {

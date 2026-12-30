@@ -62,7 +62,9 @@ function trimBelow(node, y) {
     const src = idx.getArray();
     const keep = [];
     for (let t = 0; t < src.length; t += 3) {
-      const a = src[t], b = src[t + 1], c = src[t + 2];
+      const a = src[t],
+        b = src[t + 1],
+        c = src[t + 2];
       if (ys[a] < y && ys[b] < y && ys[c] < y) dropped++;
       else keep.push(a, b, c);
     }
@@ -80,7 +82,8 @@ const scene = doc.createScene("about");
 for (const [field, name] of OBJECTS) {
   const src = oldScene.listChildren().find((n) => n.getName() === name);
   if (!src) throw new Error(`room.glb has no top-level node "${name}"`);
-  if (TRIM_BELOW[name] !== undefined) console.log(`  ${name}: trimmed ${trimBelow(src, TRIM_BELOW[name])} triangles below y=${TRIM_BELOW[name]}`);
+  if (TRIM_BELOW[name] !== undefined)
+    console.log(`  ${name}: trimmed ${trimBelow(src, TRIM_BELOW[name])} triangles below y=${TRIM_BELOW[name]}`);
   oldScene.removeChild(src);
   const wrap = doc.createNode(field);
   wrap.addChild(src);
@@ -131,7 +134,11 @@ scene.traverse((n) => {
   }
 });
 
-await doc.transform(prune({ keepExtras: true, keepAttributes: true }), dedup(), meshopt({ encoder: MeshoptEncoder, level: "medium" }));
+await doc.transform(
+  prune({ keepExtras: true, keepAttributes: true }),
+  dedup(),
+  meshopt({ encoder: MeshoptEncoder, level: "medium" }),
+);
 
 mkdirSync(path.dirname(OUT), { recursive: true });
 await io.write(OUT, doc);
@@ -139,7 +146,26 @@ await io.write(OUT, doc);
 const r = root;
 console.log(`wrote ${path.relative(ROOT, OUT)}: ${(statSync(OUT).size / 1024).toFixed(1)} KB`);
 console.log(
-  `  nodes ${scene.listChildren().map((n) => `${n.getName()}(${n.getExtras().source} ${n.getExtras().size.map((v) => v.toFixed(3)).join("x")})`).join(", ")}`,
+  `  nodes ${scene
+    .listChildren()
+    .map(
+      (n) =>
+        `${n.getName()}(${n.getExtras().source} ${n
+          .getExtras()
+          .size.map((v) => v.toFixed(3))
+          .join("x")})`,
+    )
+    .join(", ")}`,
 );
-console.log(`  meshes ${r.listMeshes().length}, materials ${r.listMaterials().length} [${r.listMaterials().map((m) => m.getName()).join(", ")}], textures ${r.listTextures().length}`);
-console.log(`  extensions ${r.listExtensionsUsed().map((e) => e.extensionName).join(", ")}`);
+console.log(
+  `  meshes ${r.listMeshes().length}, materials ${r.listMaterials().length} [${r
+    .listMaterials()
+    .map((m) => m.getName())
+    .join(", ")}], textures ${r.listTextures().length}`,
+);
+console.log(
+  `  extensions ${r
+    .listExtensionsUsed()
+    .map((e) => e.extensionName)
+    .join(", ")}`,
+);

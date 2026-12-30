@@ -1,4 +1,4 @@
-import type { Painter } from '../types';
+import type { Painter } from "../types";
 
 /**
  * Rain on the window glass, painted as a colour layer over the panes (overlay mode 'color').
@@ -206,7 +206,16 @@ export function makeRain(seed = 7): Rain {
       best.r = Math.max(best.r, 4.2 + rnd() * 2);
     }
     beads.splice(beads.indexOf(best), 1);
-    runners.push({ x: best.x, y: best.y, r: best.r, vy: 0, slope: (rnd() - 0.5) * 0.5, run: 8 + rnd() * 30, stall: 0.3 + rnd() * 0.8, shed: 4 + rnd() * 8 });
+    runners.push({
+      x: best.x,
+      y: best.y,
+      r: best.r,
+      vy: 0,
+      slope: (rnd() - 0.5) * 0.5,
+      run: 8 + rnd() * 30,
+      stall: 0.3 + rnd() * 0.8,
+      shed: 4 + rnd() * 8,
+    });
   }
 
   function init(w: number, h: number) {
@@ -472,14 +481,18 @@ export function makeRain(seed = 7): Rain {
 }
 
 /** Linear RGB floats from an image (rows top first), shrunk to `width` px wide. */
-export function skyData(image: CanvasImageSource & { width: number; height: number }, width: number, flipped: boolean): SkyData | null {
-  if (typeof document === 'undefined') return null;
+export function skyData(
+  image: CanvasImageSource & { width: number; height: number },
+  width: number,
+  flipped: boolean,
+): SkyData | null {
+  if (typeof document === "undefined") return null;
   const w = width;
   const h = Math.max(1, Math.round((image.height / image.width) * width));
-  const c = document.createElement('canvas');
+  const c = document.createElement("canvas");
   c.width = w;
   c.height = h;
-  const g = c.getContext('2d', { willReadFrequently: true });
+  const g = c.getContext("2d", { willReadFrequently: true });
   if (!g) return null;
   if (flipped) {
     g.translate(0, h);

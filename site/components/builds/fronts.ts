@@ -23,21 +23,33 @@ export function frontOf(slug: string, cells: readonly Cell[]): [number, number] 
   if (typeof named === "object") return named;
   const found = named ? cells.findIndex((c) => c.ch === named) : -1;
   if (found >= 0) return [found % COLS, Math.floor(found / COLS)];
-  const weigh = (coloured: boolean) => cells.map(({ ch, tone }) =>
-    ch === " " || WORD.test(ch) || (coloured && tone !== "accent" && tone !== "alert") ? 0 : 1);
+  const weigh = (coloured: boolean) =>
+    cells.map(({ ch, tone }) =>
+      ch === " " || WORD.test(ch) || (coloured && tone !== "accent" && tone !== "alert") ? 0 : 1,
+    );
   let ink = weigh(true);
   if (!ink.includes(1)) ink = weigh(false);
-  let best = 0, at: [number, number] = [COLS / 2, ROWS / 2];
+  let best = 0,
+    at: [number, number] = [COLS / 2, ROWS / 2];
   for (let y = 0; y < ROWS; y++) {
     for (let x = 0; x < COLS; x++) {
       if (!ink[y * COLS + x]) continue;
-      let n = 0, sx = 0, sy = 0;
+      let n = 0,
+        sx = 0,
+        sy = 0;
       for (let j = Math.max(0, y - 2); j <= Math.min(ROWS - 1, y + 2); j++) {
         for (let i = Math.max(0, x - REACH); i <= Math.min(COLS - 1, x + REACH); i++) {
-          if (ink[j * COLS + i]) { n++; sx += i; sy += j; }
+          if (ink[j * COLS + i]) {
+            n++;
+            sx += i;
+            sy += j;
+          }
         }
       }
-      if (n > best) { best = n; at = [sx / n, sy / n]; }
+      if (n > best) {
+        best = n;
+        at = [sx / n, sy / n];
+      }
     }
   }
   return at;

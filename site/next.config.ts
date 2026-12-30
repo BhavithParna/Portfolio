@@ -41,8 +41,14 @@ const nextConfig: NextConfig = {
       // versioned by ?v= (lib/room/engine/net.ts roomUrl): safe to keep for good
       // in dev the ?v= hash is computed once at server start, so a rebake mid-session would keep
       // the old files: never cache them in dev
-      { source: "/room/:path*", headers: [{ key: "Cache-Control", value: process.env.NODE_ENV === "production" ? IMMUTABLE : "no-store" }] },
-      { source: "/images/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }] },
+      {
+        source: "/room/:path*",
+        headers: [{ key: "Cache-Control", value: process.env.NODE_ENV === "production" ? IMMUTABLE : "no-store" }],
+      },
+      {
+        source: "/images/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
+      },
     ];
   },
   // the old Workshop (/projects) is gone: its links land on the build log, at the project's entry

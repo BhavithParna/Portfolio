@@ -127,7 +127,17 @@ export class Occupancy {
   }
 
   /** Marks every cell a triangle passes through (sampled at half a cell). */
-  markTriangle(ax: number, ay: number, az: number, bx: number, by: number, bz: number, cx: number, cy: number, cz: number): void {
+  markTriangle(
+    ax: number,
+    ay: number,
+    az: number,
+    bx: number,
+    by: number,
+    bz: number,
+    cx: number,
+    cy: number,
+    cz: number,
+  ): void {
     const longest = Math.max(
       Math.hypot(bx - ax, by - ay, bz - az),
       Math.hypot(cx - ax, cy - ay, cz - az),
@@ -258,7 +268,9 @@ export function pathCandidates(a: V3, b: V3, safe: readonly V3[]): V3[] {
   const mid: V3 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
   const out: V3[] = [mid];
   // toward open air in the middle of the room
-  for (const k of DETOURS) for (const s of safe) out.push([mid[0] + k * (s[0] - mid[0]), mid[1] + k * (s[1] - mid[1]), mid[2] + k * (s[2] - mid[2])]);
+  for (const k of DETOURS)
+    for (const s of safe)
+      out.push([mid[0] + k * (s[0] - mid[0]), mid[1] + k * (s[1] - mid[1]), mid[2] + k * (s[2] - mid[2])]);
   // over, or round either side
   const len = dist(a, b);
   const hx = b[0] - a[0];
@@ -276,7 +288,9 @@ export function pathCandidates(a: V3, b: V3, safe: readonly V3[]): V3[] {
   // arrive at (or leave) an end along one direction: for a pose tucked in beside furniture
   const reach = Math.min(1.2, Math.max(0.3, len));
   for (const k of APPROACH) {
-    for (const end of [b, a]) for (const d of AROUND) out.push([end[0] + d[0] * reach * k, end[1] + d[1] * reach * k, end[2] + d[2] * reach * k]);
+    for (const end of [b, a])
+      for (const d of AROUND)
+        out.push([end[0] + d[0] * reach * k, end[1] + d[1] * reach * k, end[2] + d[2] * reach * k]);
   }
   return out;
 }

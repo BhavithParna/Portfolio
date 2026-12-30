@@ -1,5 +1,5 @@
-import { Vector3 } from 'three';
-import { defineProp, type PropModule } from '../types';
+import { Vector3 } from "three";
+import { defineProp, type PropModule } from "../types";
 
 const DURATION = 0.55; // seconds; under the 0.6 s budget
 const AMPLITUDE = 0.004; // metres
@@ -7,7 +7,7 @@ const AMPLITUDE = 0.004; // metres
 const PULL = new Vector3(0, 0, -1);
 
 export default defineProp({
-  ids: ['drawer'],
+  ids: ["drawer"],
   create(ctx): PropModule {
     const node = ctx.nodes[0] ?? null;
     const base = new Vector3();
@@ -31,9 +31,9 @@ export default defineProp({
         node.position.copy(base).addScaledVector(axis, d);
       },
       pointer(e) {
-        if (e.type === 'click' && node && !ctx.reducedMotion) {
+        if (e.type === "click" && node && !ctx.reducedMotion) {
           age = 0;
-          ctx.audio.play('drawer');
+          ctx.audio.play("drawer");
         }
       },
       focus() {},

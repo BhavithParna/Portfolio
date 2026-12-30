@@ -16,8 +16,8 @@ export interface FetchOptions {
 
 export function isAbortError(err: unknown): boolean {
   return (
-    (err instanceof DOMException && err.name === 'AbortError') ||
-    (typeof err === 'object' && err !== null && (err as { name?: string }).name === 'AbortError')
+    (err instanceof DOMException && err.name === "AbortError") ||
+    (typeof err === "object" && err !== null && (err as { name?: string }).name === "AbortError")
   );
 }
 
@@ -27,7 +27,7 @@ export function isAbortError(err: unknown): boolean {
  */
 export function roomUrl(url: string): string {
   const v = process.env.NEXT_PUBLIC_ROOM_VERSION;
-  if (!v || url.includes('?') || !url.includes('/room/')) return url;
+  if (!v || url.includes("?") || !url.includes("/room/")) return url;
   return `${url}?v=${v}`;
 }
 
@@ -40,14 +40,14 @@ export async function fetchBytes(url: string, opts: FetchOptions = {}): Promise<
     signal: opts.signal,
     headers: opts.accept ? { Accept: opts.accept } : undefined,
   });
-  const contentType = res.headers.get('content-type') ?? '';
-  if (!res.ok || contentType.includes('text/html')) {
+  const contentType = res.headers.get("content-type") ?? "";
+  if (!res.ok || contentType.includes("text/html")) {
     // Drain so the connection is released.
     await res.body?.cancel().catch(() => undefined);
     return null;
   }
-  const lengthHeader = res.headers.get('content-length');
-  const encoded = res.headers.get('content-encoding');
+  const lengthHeader = res.headers.get("content-length");
+  const encoded = res.headers.get("content-encoding");
   // content-length is the compressed size when the server gzips; don't present it as a total.
   const total = lengthHeader && !encoded ? Number(lengthHeader) || null : null;
 
@@ -79,7 +79,7 @@ export async function fetchBytes(url: string, opts: FetchOptions = {}): Promise<
 }
 
 export async function fetchJSON<T = unknown>(url: string, signal?: AbortSignal): Promise<T | null> {
-  const got = await fetchBytes(url, { signal, accept: 'application/json' });
+  const got = await fetchBytes(url, { signal, accept: "application/json" });
   if (!got) return null;
   try {
     return JSON.parse(new TextDecoder().decode(got.buffer)) as T;
@@ -90,18 +90,18 @@ export async function fetchJSON<T = unknown>(url: string, signal?: AbortSignal):
 }
 
 export function mimeFromUrl(url: string): string {
-  const ext = url.split('?')[0]?.split('.').pop()?.toLowerCase() ?? '';
+  const ext = url.split("?")[0]?.split(".").pop()?.toLowerCase() ?? "";
   switch (ext) {
-    case 'avif':
-      return 'image/avif';
-    case 'jpg':
-    case 'jpeg':
-      return 'image/jpeg';
-    case 'png':
-      return 'image/png';
-    case 'webp':
-      return 'image/webp';
+    case "avif":
+      return "image/avif";
+    case "jpg":
+    case "jpeg":
+      return "image/jpeg";
+    case "png":
+      return "image/png";
+    case "webp":
+      return "image/webp";
     default:
-      return 'application/octet-stream';
+      return "application/octet-stream";
   }
 }

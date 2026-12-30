@@ -1,11 +1,11 @@
 /**
- * The city outside the window (plan/reviews/reference-felix.md S3, I2). Pure scheduling: what
+ * The city outside the window (docs/reviews/reference-felix.md S3, I2). Pure scheduling: what
  * happens out there and when. The window (engine/outside.ts) may show an event and announce it on
  * the room bus as `outside` { kind, pan, distance, duration }; sound plays it in step. When the
  * window has said nothing for a while, the city keeps itself going with sparse events of its own.
  */
 
-export type CityKind = 'car' | 'siren' | 'train' | 'plane' | 'gust' | 'rain' | 'dog' | 'horn';
+export type CityKind = "car" | "siren" | "train" | "plane" | "gust" | "rain" | "dog" | "horn";
 
 export interface CityEvent {
   kind: CityKind;
@@ -18,7 +18,7 @@ export interface CityEvent {
 }
 
 /** Sparse own events: weights and the quiet gap between them. Never two within MIN_GAP seconds. */
-export const OWN: ReadonlyArray<readonly [CityKind, number]> = [['gust', 1]];
+export const OWN: ReadonlyArray<readonly [CityKind, number]> = [["gust", 1]];
 export const MIN_GAP = 120;
 export const GAP: readonly [number, number] = [120, 300];
 /**
@@ -28,7 +28,7 @@ export const GAP: readonly [number, number] = [120, 300];
  */
 export const COOLDOWN: Partial<Record<CityKind, number>> = { gust: 120 };
 /** Never played, whoever asks: the window shows sky now, and these would startle. */
-export const MUTED: readonly CityKind[] = ['car', 'siren', 'train', 'plane', 'horn', 'dog'];
+export const MUTED: readonly CityKind[] = ["car", "siren", "train", "plane", "horn", "dog"];
 /** The window counts as driving the city for this long after its last event. */
 export const WINDOW_QUIET = 90;
 
@@ -50,7 +50,7 @@ export class CityClock {
   /** The window announced an event at `now`. Returns false when it is too soon after the last to play. */
   heard(now: number, kind: CityKind): boolean {
     this.lastWindow = now;
-    if (kind === 'rain') return true;
+    if (kind === "rain") return true;
     if (MUTED.includes(kind)) return false;
     // the window's own cadence is its business; only stop pile-ups and the same take again and again
     const ok = now - this.lastAny >= 2.5 && now - (this.lastOf.get(kind) ?? -Infinity) >= (COOLDOWN[kind] ?? 0);
@@ -90,7 +90,7 @@ export class CityClock {
 
 /** Is this `outside` payload a city event (rather than the window flight's phase)? */
 export function isCityEvent(e: unknown): e is CityEvent {
-  return !!e && typeof e === 'object' && typeof (e as { kind?: unknown }).kind === 'string';
+  return !!e && typeof e === "object" && typeof (e as { kind?: unknown }).kind === "string";
 }
 
 /** Seconds from `nowMs` (wall clock) to the next whole second, and that second. */

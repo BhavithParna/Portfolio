@@ -1,4 +1,4 @@
-import type { Material, WebGLProgramParametersWithUniforms, WebGLRenderer } from 'three';
+import type { Material, WebGLProgramParametersWithUniforms, WebGLRenderer } from "three";
 
 /**
  * Lets several independent shader patches (light-map decode, hover rim, ...)
@@ -21,16 +21,16 @@ export function addShaderPatch(material: Material, patch: ShaderPatch): void {
     material.onBeforeCompile = (shader, renderer) => {
       for (const p of own) p.apply(shader, renderer);
     };
-    material.customProgramCacheKey = () => own.map((p) => p.key).join('|');
+    material.customProgramCacheKey = () => own.map((p) => p.key).join("|");
   }
-  const existing = list.findIndex((p) => p.key.split(':')[0] === patch.key.split(':')[0]);
+  const existing = list.findIndex((p) => p.key.split(":")[0] === patch.key.split(":")[0]);
   if (existing >= 0) list[existing] = patch;
   else list.push(patch);
   material.needsUpdate = true;
 }
 
 export function hasShaderPatch(material: Material, name: string): boolean {
-  return (patches.get(material) ?? []).some((p) => p.key.split(':')[0] === name);
+  return (patches.get(material) ?? []).some((p) => p.key.split(":")[0] === name);
 }
 
 /** Replace `search` once in `source`; warn if the anchor vanished in a three.js update. */

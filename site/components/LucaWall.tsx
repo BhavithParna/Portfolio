@@ -41,12 +41,15 @@ export default function LucaWall() {
   const [open, setOpen] = useState<{ i: number; rect: DOMRect } | null>(null);
   const [vp, setVp] = useState({ w: 1280, h: 800 });
 
-  useEffect(() => { openRef.current = open !== null; }, [open]);
+  useEffect(() => {
+    openRef.current = open !== null;
+  }, [open]);
 
   /* masonry: each photo goes to the shortest column, at its own proportions */
   useEffect(() => {
     const fit = () => {
-      const vw = window.innerWidth, vh = window.innerHeight;
+      const vw = window.innerWidth,
+        vh = window.innerHeight;
       // ~7.5 columns across a desktop, ~3 on a phone; the wall is always wider than the screen
       const colW = Math.max(vw / 7.6, 118, (vh * 1.35) / 9);
       const heights = new Array<number>(COLS).fill(0);
@@ -56,9 +59,14 @@ export default function LucaWall() {
         const ratio = Math.min(1.5, Math.max(0.72, h / w));
         const th = Math.round(colW * ratio);
         const t = tilesRef.current[i];
-        t.col = c; t.y = heights[c]; t.h = th;
+        t.col = c;
+        t.y = heights[c];
+        t.h = th;
         heights[c] += th + GAP;
-        if (t.el) { t.el.style.width = `${colW}px`; t.el.style.height = `${th}px`; }
+        if (t.el) {
+          t.el.style.width = `${colW}px`;
+          t.el.style.height = `${th}px`;
+        }
       });
       geo.current = { colW, colH: heights, wallW: COLS * (colW + GAP), vw, vh };
       m.current.dirty = true;
@@ -67,7 +75,10 @@ export default function LucaWall() {
     fit();
     window.addEventListener("resize", fit);
     const id = requestAnimationFrame(() => setReady(true));
-    return () => { window.removeEventListener("resize", fit); cancelAnimationFrame(id); };
+    return () => {
+      window.removeEventListener("resize", fit);
+      cancelAnimationFrame(id);
+    };
   }, []);
 
   /* the loop: glide, settle, drift, wrap */
@@ -78,13 +89,19 @@ export default function LucaWall() {
       raf = requestAnimationFrame(tick);
       const s = m.current;
       if (!s.drag) {
-        s.x += s.vx; s.y += s.vy;
-        s.vx *= 0.945; s.vy *= 0.945;
+        s.x += s.vx;
+        s.y += s.vy;
+        s.vx *= 0.945;
+        s.vy *= 0.945;
         if (Math.abs(s.vx) < 0.02) s.vx = 0;
         if (Math.abs(s.vy) < 0.02) s.vy = 0;
         // left alone for a moment, it drifts
         s.idle++;
-        if (!reduce && !openRef.current && s.idle > 90) { s.x -= 0.22; s.y -= 0.12; s.dirty = true; }
+        if (!reduce && !openRef.current && s.idle > 90) {
+          s.x -= 0.22;
+          s.y -= 0.12;
+          s.dirty = true;
+        }
       }
       // the wall leans toward the cursor and into the direction it's thrown, and sinks back while held
       const tl = tilt.current;
@@ -122,7 +139,13 @@ export default function LucaWall() {
   const onPointerDown = (e: React.PointerEvent) => {
     if (open || (e.pointerType === "mouse" && e.button !== 0)) return;
     const s = m.current;
-    s.drag = true; s.moved = 0; s.px = e.clientX; s.py = e.clientY; s.pt = performance.now(); s.vx = s.vy = 0; s.idle = 0;
+    s.drag = true;
+    s.moved = 0;
+    s.px = e.clientX;
+    s.py = e.clientY;
+    s.pt = performance.now();
+    s.vx = s.vy = 0;
+    s.idle = 0;
   };
   const onPointerMove = (e: React.PointerEvent) => {
     const s = m.current;
@@ -133,12 +156,16 @@ export default function LucaWall() {
       }
       return;
     }
-    const dx = e.clientX - s.px, dy = e.clientY - s.py;
+    const dx = e.clientX - s.px,
+      dy = e.clientY - s.py;
     const now = performance.now();
     const dt = Math.max(1, now - s.pt);
-    s.px = e.clientX; s.py = e.clientY; s.pt = now;
+    s.px = e.clientX;
+    s.py = e.clientY;
+    s.pt = now;
     s.moved += Math.abs(dx) + Math.abs(dy);
-    s.x += dx; s.y += dy;
+    s.x += dx;
+    s.y += dy;
     // velocity in px per frame, smoothed, so the throw matches the hand
     s.vx = s.vx * 0.6 + (dx / dt) * 16.7 * 0.4;
     s.vy = s.vy * 0.6 + (dy / dt) * 16.7 * 0.4;
@@ -147,8 +174,9 @@ export default function LucaWall() {
   const endDrag = () => {
     const s = m.current;
     if (!s.drag) return;
-    s.drag = false; s.idle = 0;
-    if (performance.now() - s.pt > 80) s.vx = s.vy = 0;      // held still before letting go: no throw
+    s.drag = false;
+    s.idle = 0;
+    if (performance.now() - s.pt > 80) s.vx = s.vy = 0; // held still before letting go: no throw
     stageRef.current?.removeAttribute("data-drag");
   };
 
@@ -160,14 +188,17 @@ export default function LucaWall() {
       e.preventDefault();
       if (openRef.current) return;
       const s = m.current;
-      s.x -= e.deltaX; s.y -= e.deltaY; s.idle = 0; s.dirty = true;
+      s.x -= e.deltaX;
+      s.y -= e.deltaY;
+      s.idle = 0;
+      s.dirty = true;
     };
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => el.removeEventListener("wheel", onWheel);
   }, []);
 
   const openTile = (i: number, el: HTMLElement) => {
-    if (m.current.moved > 7) return;            // that was a drag, not a click
+    if (m.current.moved > 7) return; // that was a drag, not a click
     m.current.vx = m.current.vy = 0;
     setOpen({ i, rect: el.getBoundingClientRect() });
   };
@@ -191,7 +222,8 @@ export default function LucaWall() {
   const target = (i: number) => {
     const [, w, h] = LUCA[i];
     const k = Math.min((vp.w * 0.9) / w, (vp.h * 0.8) / h);
-    const tw = w * k, th = h * k;
+    const tw = w * k,
+      th = h * k;
     return { left: (vp.w - tw) / 2, top: (vp.h - th) / 2 - vp.h * 0.03, width: tw, height: th };
   };
 
@@ -214,7 +246,9 @@ export default function LucaWall() {
             type="button"
             className="lw-tile"
             aria-label={`Open photo ${i + 1} of Luca`}
-            ref={(el) => { tilesRef.current[i].el = el; }}
+            ref={(el) => {
+              tilesRef.current[i].el = el;
+            }}
             onClick={(e) => openTile(i, e.currentTarget)}
           >
             <span className="lw-tile-in" style={{ animationDelay: `${0.15 + ((i * 37) % 60) * 0.012}s` }}>
@@ -245,7 +279,10 @@ export default function LucaWall() {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.3 }}
             onClick={() => {
-              if (swiped.current) { swiped.current = false; return; }
+              if (swiped.current) {
+                swiped.current = false;
+                return;
+              }
               setOpen(null);
             }}
             onPointerDown={(e) => {
@@ -258,7 +295,8 @@ export default function LucaWall() {
               const s0 = swipe.current;
               swipe.current = null;
               if (!s0) return;
-              const dx = e.clientX - s0.x, dy = e.clientY - s0.y;
+              const dx = e.clientX - s0.x,
+                dy = e.clientY - s0.y;
               if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
                 swiped.current = true;
                 step(dx < 0 ? 1 : -1);
@@ -267,7 +305,13 @@ export default function LucaWall() {
           >
             <motion.figure
               className="lw-photo"
-              initial={{ left: open.rect.left, top: open.rect.top, width: open.rect.width, height: open.rect.height, borderRadius: 14 }}
+              initial={{
+                left: open.rect.left,
+                top: open.rect.top,
+                width: open.rect.width,
+                height: open.rect.height,
+                borderRadius: 14,
+              }}
               animate={{ ...target(open.i), borderRadius: 10 }}
               exit={{ scale: 0.92, opacity: 0 }}
               transition={{ type: "spring", stiffness: 190, damping: 24, mass: 0.9 }}
@@ -288,9 +332,31 @@ export default function LucaWall() {
               </AnimatePresence>
             </motion.figure>
 
-            <button type="button" className="lw-nav lw-prev" aria-label="Previous photo" onClick={(e) => { e.stopPropagation(); step(-1); }}>←</button>
-            <button type="button" className="lw-nav lw-next" aria-label="Next photo" onClick={(e) => { e.stopPropagation(); step(1); }}>→</button>
-            <button type="button" className="lw-close" aria-label="Close photo" onClick={() => setOpen(null)}>×</button>
+            <button
+              type="button"
+              className="lw-nav lw-prev"
+              aria-label="Previous photo"
+              onClick={(e) => {
+                e.stopPropagation();
+                step(-1);
+              }}
+            >
+              ←
+            </button>
+            <button
+              type="button"
+              className="lw-nav lw-next"
+              aria-label="Next photo"
+              onClick={(e) => {
+                e.stopPropagation();
+                step(1);
+              }}
+            >
+              →
+            </button>
+            <button type="button" className="lw-close" aria-label="Close photo" onClick={() => setOpen(null)}>
+              ×
+            </button>
           </motion.div>
         )}
       </AnimatePresence>

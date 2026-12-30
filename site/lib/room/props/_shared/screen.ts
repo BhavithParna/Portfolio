@@ -1,5 +1,5 @@
-import { CanvasTexture, LinearMipmapLinearFilter, SRGBColorSpace } from 'three';
-import { defineProp, type PropContext, type PropDefinition, type PropModule } from '../types';
+import { CanvasTexture, LinearMipmapLinearFilter, SRGBColorSpace } from "three";
+import { defineProp, type PropContext, type PropDefinition, type PropModule } from "../types";
 
 export interface ScreenSpec<S> {
   /** Prop id this module drives (also the manifest key). */
@@ -54,10 +54,10 @@ export function defineScreenProp<S = undefined>(spec: ScreenSpec<S>): PropDefini
             console.warn(`[room] ${spec.prop}: no "${spec.screen}" screen mesh`);
             return;
           }
-          canvas = document.createElement('canvas');
+          canvas = document.createElement("canvas");
           canvas.width = spec.width;
           canvas.height = spec.height;
-          g = canvas.getContext('2d');
+          g = canvas.getContext("2d");
           texture = new CanvasTexture(canvas);
           texture.colorSpace = SRGBColorSpace;
           texture.minFilter = LinearMipmapLinearFilter;

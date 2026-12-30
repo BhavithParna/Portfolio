@@ -1,5 +1,5 @@
-import type { Camera, Object3D, Texture } from 'three';
-import type { Vec3, WaveEase } from './wave';
+import type { Camera, Object3D, Texture } from "three";
+import type { Vec3, WaveEase } from "./wave";
 
 /**
  * ===== The skin format =====
@@ -47,7 +47,7 @@ export interface SurfaceTexture {
   normal?: string;
   normalStrength?: number;
   /** 'world' (default): projected in world space from three sides, no UVs needed. 'uv0': the mesh's own UVs. */
-  projection?: 'world' | 'uv0';
+  projection?: "world" | "uv0";
   /** Metres per repeat of the image ('world'), or repeats per UV unit ('uv0'). Default 1. */
   scale?: number;
   /** How much the image replaces the albedo, 0..1. Default 1. */
@@ -112,10 +112,10 @@ export interface LightPool {
   softness?: number;
   color: ColorInput;
   /** 'add': adds light (units of the bake: 0.1 is a soft wash, 1 is strong). 'tint': multiplies. */
-  mode?: 'add' | 'tint';
+  mode?: "add" | "tint";
   intensity?: number;
   /** 'wave' (default): only where the new look has arrived. 'source': fades in once the front reaches `at`. */
-  follow?: 'wave' | 'source';
+  follow?: "wave" | "source";
   /** Seconds to fade in once the front passes `at` (default 0.8). */
   fadeSeconds?: number;
 }
@@ -185,7 +185,7 @@ export interface WaveSettings {
    */
   band?: {
     seconds: number;
-    look?: 'new' | 'old';
+    look?: "new" | "old";
     /** 0..1 saturation removed in the band. */
     desaturate?: number;
     /** 0..1 albedo darkening in the band. */
@@ -200,10 +200,10 @@ export interface WaveSettings {
 /** How the skin leaves when the tape goes back to one without a skin. */
 export interface RecedeSettings extends WaveSettings {
   /** 'in' (default): the skin draws back into the deck. 'out': the normal room spreads over it. */
-  direction?: 'in' | 'out';
+  direction?: "in" | "out";
 }
 
-export type Reveal = 'wave' | 'rise' | 'scale' | 'fade';
+export type Reveal = "wave" | "rise" | "scale" | "fade";
 
 /** An added object: a glb placed in the room, never interactive. */
 export interface SkinObject {
@@ -233,7 +233,7 @@ export interface SkinObject {
 /** A small emissive part: a strip, a bulb, a candle flame, a soft glow. */
 export interface SkinEmitter {
   id: string;
-  shape: 'box' | 'sphere' | 'cylinder' | 'plane' | 'glow';
+  shape: "box" | "sphere" | "cylinder" | "plane" | "glow";
   at: Vec3;
   /** Size in metres: box/plane [w, h, d]; sphere/glow radius; cylinder [radius, height]. */
   size: number | Vec3 | readonly [number, number];
@@ -243,7 +243,7 @@ export interface SkinEmitter {
   intensity?: number;
   /** Flicker: depth 0..1 and speed (Hz, keep under 3). */
   flicker?: { amount: number; speed?: number };
-  reveal?: Exclude<Reveal, 'rise'>;
+  reveal?: Exclude<Reveal, "rise">;
   revealSeconds?: number;
   delay?: number;
 }
@@ -263,7 +263,7 @@ export interface SkinParticles {
   wander?: number;
   /** 0..1: how much each particle pulses. */
   twinkle?: number;
-  blending?: 'add' | 'normal';
+  blending?: "add" | "normal";
 }
 
 /**
@@ -332,7 +332,7 @@ export interface SkinScreen {
 export interface SkinOverlay {
   match: Selector;
   draw: Painter;
-  mode?: 'color' | 'refract';
+  mode?: "color" | "refract";
   width?: number;
   height?: number;
   fps?: number;
@@ -342,7 +342,10 @@ export interface SkinOverlay {
 
 /** The window's outside view: a picture, or a vertical gradient (top first). */
 export interface SkinWindow {
-  sky?: { url: string } | { gradient: ReadonlyArray<readonly [number, ColorInput]> } | { draw: Painter; width?: number; height?: number };
+  sky?:
+    | { url: string }
+    | { gradient: ReadonlyArray<readonly [number, ColorInput]> }
+    | { draw: Painter; width?: number; height?: number };
   /** Brightness of the sky (default: the room's own). */
   intensity?: number;
 }

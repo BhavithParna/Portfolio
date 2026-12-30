@@ -9,10 +9,10 @@
  * did not set alone, so the marks survive re-renders; elements mounted during the tape are caught
  * by a MutationObserver.
  */
-const MARK = 'data-tape-hide';
-const FADE = 'data-tape-fade';
-const STYLE_ID = 'room-tape-ui';
-const OWN = 'data-tape-own';
+const MARK = "data-tape-hide";
+const FADE = "data-tape-fade";
+const STYLE_ID = "room-tape-ui";
+const OWN = "data-tape-own";
 
 const CSS = `
 [${FADE}] { transition: opacity 0.6s ease, visibility 0s linear 0s !important; }
@@ -31,26 +31,27 @@ export class TapeUi {
   constructor(private readonly canvas: HTMLCanvasElement | null) {}
 
   hide(): void {
-    if (this.on || !this.canvas || typeof document === 'undefined') return;
+    if (this.on || !this.canvas || typeof document === "undefined") return;
     this.on = true;
     window.clearTimeout(this.restoreTimer);
     if (!document.getElementById(STYLE_ID)) {
-      const style = document.createElement('style');
+      const style = document.createElement("style");
       style.id = STYLE_ID;
       style.textContent = CSS;
       document.head.appendChild(style);
     }
     const chain = new Set<Element>();
-    for (let el: Element | null = this.canvas; el && el !== document.documentElement; el = el.parentElement) chain.add(el);
+    for (let el: Element | null = this.canvas; el && el !== document.documentElement; el = el.parentElement)
+      chain.add(el);
     const markAll = () => {
       for (const el of chain) {
         const parent = el.parentElement;
         if (!parent) continue;
         for (const sib of Array.from(parent.children)) {
-          if (chain.has(sib) || sib.hasAttribute(OWN) || sib.tagName === 'SCRIPT' || sib.tagName === 'STYLE') continue;
+          if (chain.has(sib) || sib.hasAttribute(OWN) || sib.tagName === "SCRIPT" || sib.tagName === "STYLE") continue;
           if (!sib.hasAttribute(MARK)) {
-            sib.setAttribute(FADE, '');
-            sib.setAttribute(MARK, '');
+            sib.setAttribute(FADE, "");
+            sib.setAttribute(MARK, "");
             this.marked.add(sib);
           }
         }
@@ -82,6 +83,6 @@ export class TapeUi {
 
 /** Marks an element as the tape's own (never hidden by TapeUi). */
 export function tapeOwned<T extends Element>(el: T): T {
-  el.setAttribute(OWN, '');
+  el.setAttribute(OWN, "");
   return el;
 }

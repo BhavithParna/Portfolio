@@ -14,15 +14,29 @@ import {
   type Object3D,
   type PerspectiveCamera,
   type Texture,
-} from 'three';
-import type { Manifest } from '../manifest';
-import { docFor, noteFor, type PropNote, type ReadDoc } from '../reading/content';
-import { PAGE_H, fontsReady, layoutDoc, resetMeasure, type Page, type Theme } from '../reading/layout';
-import { pageCanvas, pageImage, paintInk, paintPaper, type Gutter } from '../reading/paint';
-import { READ_FOV, type Bookshelf, type ReadView } from './books';
-import { effectiveFov, type CameraFrame, type Vec3 } from './camera';
-import { canvasTexture, pagePlane } from './leaf';
-import { boxPoints, clearSight, placeLog, fitDistance, frameAt, frameFault, placeNote, rectGrid, rectPoints, solveFrame, type Placement, type Probe, type Sight } from './notes';
+} from "three";
+import type { Manifest } from "../manifest";
+import { docFor, noteFor, type PropNote, type ReadDoc } from "../reading/content";
+import { PAGE_H, fontsReady, layoutDoc, resetMeasure, type Page, type Theme } from "../reading/layout";
+import { pageCanvas, pageImage, paintInk, paintPaper, type Gutter } from "../reading/paint";
+import { READ_FOV, type Bookshelf, type ReadView } from "./books";
+import { effectiveFov, type CameraFrame, type Vec3 } from "./camera";
+import { canvasTexture, pagePlane } from "./leaf";
+import {
+  boxPoints,
+  clearSight,
+  placeLog,
+  fitDistance,
+  frameAt,
+  frameFault,
+  placeNote,
+  rectGrid,
+  rectPoints,
+  solveFrame,
+  type Placement,
+  type Probe,
+  type Sight,
+} from "./notes";
 
 /**
  * Reading in the room: whatever an object has to say is set on the object itself. A book opens
@@ -37,7 +51,7 @@ import { boxPoints, clearSight, placeLog, fitDistance, frameAt, frameFault, plac
  * the canvas's pixel ratio or the grain does. Both are drawn from one layout (reading/layout.ts).
  */
 
-export type SurfaceKind = 'book' | 'paper' | 'screen' | 'note' | 'caption';
+export type SurfaceKind = "book" | "paper" | "screen" | "note" | "caption";
 
 export interface ReadFace {
   key: string;
@@ -91,8 +105,13 @@ export interface ReadingDeps {
 }
 
 /** Objects that show their words on their own screen; the CV goes on its paper. */
-const SCREENS: Record<string, string> = { monitor: 'monitor', laptop: 'laptop', phone: 'phone', wall_screen: 'wall_screen' };
-const PAPER = 'cv_clipboard';
+const SCREENS: Record<string, string> = {
+  monitor: "monitor",
+  laptop: "laptop",
+  phone: "phone",
+  wall_screen: "wall_screen",
+};
+const PAPER = "cv_clipboard";
 
 interface Surface {
   kind: SurfaceKind;
@@ -106,11 +125,11 @@ interface Surface {
   appear: number;
   /** A note's own short text (the whole of it stays the doc, for the sheet and screen readers). */
   noteDoc?: ReadDoc;
-  caption?: Extract<PropNote, { kind: 'caption' }>;
+  caption?: Extract<PropNote, { kind: "caption" }>;
   /** World box of the object (captions anchor to it). */
   box?: Box3;
   /** Where a note went. */
-  mount?: Placement['mount'];
+  mount?: Placement["mount"];
 }
 
 /** A note's width in layout units, and its type size. */
@@ -169,7 +188,7 @@ export class Reading {
       try {
         fn();
       } catch (err) {
-        console.error('[room] reading listener failed', err);
+        console.error("[room] reading listener failed", err);
       }
     }
   }
@@ -183,19 +202,21 @@ export class Reading {
       views: this.views(),
       resting: this.resting(),
       narrow: this.narrow,
-      caption: this.surface?.caption ? { line: this.surface.caption.line, title: this.surface.caption.title, link: this.surface.caption.link } : null,
+      caption: this.surface?.caption
+        ? { line: this.surface.caption.line, title: this.surface.caption.title, link: this.surface.caption.link }
+        : null,
     };
   }
 
   private views(): number {
-    const per = this.surface?.kind === 'book' || this.surface?.cols === 2 ? 2 : 1;
+    const per = this.surface?.kind === "book" || this.surface?.cols === 2 ? 2 : 1;
     return Math.max(1, Math.ceil(this.pages.length / per));
   }
 
   private resting(): boolean {
     if (!this.propId || !this.surface || !this.opened || this.deps.flying()) return false;
-    if (this.surface.kind === 'book') return !!this.deps.bookshelf?.restingPages();
-    if (this.surface.kind === 'caption') return true;
+    if (this.surface.kind === "book") return !!this.deps.bookshelf?.restingPages();
+    if (this.surface.kind === "caption") return true;
     return this.surface.appear >= 1;
   }
 
@@ -216,7 +237,16 @@ export class Reading {
     this.opened = false;
     if (shelf?.owns(propId)) {
       const size = shelf.pageSize(propId)!;
-      this.surface = { kind: 'book', group: null, face: null, w: (PAGE_H * size.w) / size.h, h: PAGE_H, cols: 1, theme: 'paper', appear: 1 };
+      this.surface = {
+        kind: "book",
+        group: null,
+        face: null,
+        w: (PAGE_H * size.w) / size.h,
+        h: PAGE_H,
+        cols: 1,
+        theme: "paper",
+        appear: 1,
+      };
       this.setPages();
       frame = shelf.open(propId, view, () => {
         this.opened = true;
@@ -252,7 +282,7 @@ export class Reading {
   close(): void {
     if (!this.propId) return;
     const s = this.surface;
-    if (s?.kind === 'book') {
+    if (s?.kind === "book") {
       // the cover closes on what was showing, in ink
       this.showMoving();
       this.deps.bookshelf?.close();
@@ -289,11 +319,11 @@ export class Reading {
     if (!s || !this.propId || !this.opened) return false;
     const next = this.view + dir;
     if (next < 0 || next >= this.views()) return false;
-    if (s.kind === 'book') {
+    if (s.kind === "book") {
       const shelf = this.deps.bookshelf!;
       if (shelf.turning) return false;
-      const L = (v: number) => this.pageTex(v * 2, 'right');
-      const Rt = (v: number) => this.pageTex(v * 2 + 1, 'left');
+      const L = (v: number) => this.pageTex(v * 2, "right");
+      const Rt = (v: number) => this.pageTex(v * 2 + 1, "left");
       const cur = this.view;
       // forward: the leaf carries this right page away and brings the next left page;
       // the pages under it already show the next right page and still this left page
@@ -310,7 +340,7 @@ export class Reading {
     this.view = next;
     this.overlay = -1;
     this.showMoving();
-    this.deps.cue('book-page', this.propId, 0.35);
+    this.deps.cue("book-page", this.propId, 0.35);
     this.notify();
     this.deps.wake();
     return true;
@@ -346,7 +376,7 @@ export class Reading {
       s.appear = this.deps.reducedMotion ? 1 : Math.min(1, s.appear + dt / 0.55);
       if (s.group) {
         const k = 1 - (1 - s.appear) ** 3;
-        if (s.kind === 'note') s.group.scale.setScalar(0.92 + 0.08 * k);
+        if (s.kind === "note") s.group.scale.setScalar(0.92 + 0.08 * k);
         for (const m of s.group.children as Mesh[]) {
           const mat = m.material as MeshBasicMaterial;
           const full = (mat.userData.opacity as number | undefined) ?? 1;
@@ -367,20 +397,29 @@ export class Reading {
   }
 
   /** The faces of the current view and what is set on them (no screen position). */
-  facesPlan(): Omit<ReadFace, 'corners'>[] {
+  facesPlan(): Omit<ReadFace, "corners">[] {
     const s = this.surface;
     if (!s) return [];
-    if (s.kind === 'book') {
+    if (s.kind === "book") {
       const lp = this.pages[this.view * 2];
       const rp = this.pages[this.view * 2 + 1];
       return [
-        { key: 'left', pages: lp ? [lp] : [], w: s.w, h: s.h, cols: 1, theme: 'paper' },
-        { key: 'right', pages: rp ? [rp] : [], w: s.w, h: s.h, cols: 1, theme: 'paper' },
+        { key: "left", pages: lp ? [lp] : [], w: s.w, h: s.h, cols: 1, theme: "paper" },
+        { key: "right", pages: rp ? [rp] : [], w: s.w, h: s.h, cols: 1, theme: "paper" },
       ];
     }
     if (!s.face) return [];
     const per = s.cols;
-    return [{ key: 'face', pages: this.pages.slice(this.view * per, this.view * per + per), w: s.w, h: s.h, cols: s.cols, theme: s.theme }];
+    return [
+      {
+        key: "face",
+        pages: this.pages.slice(this.view * per, this.view * per + per),
+        w: s.w,
+        h: s.h,
+        cols: s.cols,
+        theme: s.theme,
+      },
+    ];
   }
 
   /** The faces at rest with their projected corners (empty while anything moves). */
@@ -390,7 +429,7 @@ export class Reading {
     const { w: vw, h: vh } = this.deps.viewport();
     const cam = this.deps.camera;
     const corners = (mesh: Mesh): [number, number][] | null => {
-      const pos = mesh.geometry.getAttribute('position') as BufferAttribute;
+      const pos = mesh.geometry.getAttribute("position") as BufferAttribute;
       // PlaneGeometry: 0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right
       const out: [number, number][] = [];
       mesh.updateWorldMatrix(true, false);
@@ -403,7 +442,7 @@ export class Reading {
       }
       return out;
     };
-    if (s.kind === 'book') {
+    if (s.kind === "book") {
       const pages = this.deps.bookshelf?.restingPages();
       if (!pages) return [];
       const l = corners(pages.left);
@@ -411,15 +450,25 @@ export class Reading {
       const out: ReadFace[] = [];
       const lp = this.pages[this.view * 2];
       const rp = this.pages[this.view * 2 + 1];
-      if (l) out.push({ key: 'left', pages: lp ? [lp] : [], w: s.w, h: s.h, cols: 1, theme: 'paper', corners: l });
-      if (r) out.push({ key: 'right', pages: rp ? [rp] : [], w: s.w, h: s.h, cols: 1, theme: 'paper', corners: r });
+      if (l) out.push({ key: "left", pages: lp ? [lp] : [], w: s.w, h: s.h, cols: 1, theme: "paper", corners: l });
+      if (r) out.push({ key: "right", pages: rp ? [rp] : [], w: s.w, h: s.h, cols: 1, theme: "paper", corners: r });
       return out;
     }
     if (!s.face) return [];
     const c = corners(s.face);
     if (!c) return [];
     const per = s.cols;
-    return [{ key: 'face', pages: this.pages.slice(this.view * per, this.view * per + per), w: s.w, h: s.h, cols: s.cols, theme: s.theme, corners: c }];
+    return [
+      {
+        key: "face",
+        pages: this.pages.slice(this.view * per, this.view * per + per),
+        w: s.w,
+        h: s.h,
+        cols: s.cols,
+        theme: s.theme,
+        corners: c,
+      },
+    ];
   }
 
   dispose(): void {
@@ -435,7 +484,7 @@ export class Reading {
   private setPages(): void {
     const s = this.surface;
     if (!s || !this.doc) return;
-    if (s.kind === 'caption') {
+    if (s.kind === "caption") {
       this.pages = [];
       return;
     }
@@ -444,8 +493,13 @@ export class Reading {
       return;
     }
     const colW = s.cols === 2 ? s.w / 2 : s.w;
-    const scale = s.kind === 'screen' ? (s.cols === 2 ? 1.12 : 1.02) : s.kind === 'paper' ? 0.9 : 1;
-    this.pages = layoutDoc(this.doc, { w: colW, scale, twoUp: s.kind === 'book' || s.cols === 2, folio: s.kind === 'book' });
+    const scale = s.kind === "screen" ? (s.cols === 2 ? 1.12 : 1.02) : s.kind === "paper" ? 0.9 : 1;
+    this.pages = layoutDoc(this.doc, {
+      w: colW,
+      scale,
+      twoUp: s.kind === "book" || s.cols === 2,
+      folio: s.kind === "book",
+    });
   }
 
   private relayout(): void {
@@ -491,7 +545,7 @@ export class Reading {
       const { canvas, g, scale } = pageCanvas(s.w, s.h);
       const per = s.cols;
       const draw = () => {
-        paintPaper(g, canvas.width, canvas.height, s.theme, 'none');
+        paintPaper(g, canvas.width, canvas.height, s.theme, "none");
         for (let c = 0; c < per; c++) {
           const page = this.pages[v * per + c];
           if (!page) continue;
@@ -525,7 +579,8 @@ export class Reading {
   private showMoving(): void {
     const s = this.surface;
     if (!s) return;
-    if (s.kind === 'book') this.deps.bookshelf?.setPages(this.pageTex(this.view * 2, 'right'), this.pageTex(this.view * 2 + 1, 'left'));
+    if (s.kind === "book")
+      this.deps.bookshelf?.setPages(this.pageTex(this.view * 2, "right"), this.pageTex(this.view * 2 + 1, "left"));
     else if (s.face) setMap(s.face, this.faceTex(this.view));
   }
 
@@ -533,8 +588,9 @@ export class Reading {
   private showRest(): void {
     const s = this.surface;
     if (!s || !this.lastResting || this.overlay !== this.view) return;
-    if (s.kind === 'book') this.deps.bookshelf?.setPages(this.blank('paper', 'right', s.w), this.blank('paper', 'left', s.w));
-    else if (s.face) setMap(s.face, this.blank(s.theme, 'none', s.w, s.h));
+    if (s.kind === "book")
+      this.deps.bookshelf?.setPages(this.blank("paper", "right", s.w), this.blank("paper", "left", s.w));
+    else if (s.face) setMap(s.face, this.blank(s.theme, "none", s.w, s.h));
   }
 
   // --- surfaces other than books -------------------------------------------------------------
@@ -544,18 +600,18 @@ export class Reading {
     const screen = screenId ? this.deps.screens.get(screenId)?.[0] : undefined;
     if (screen) {
       const plane = fitPlane([screen], this.viewerFor(propId));
-      if (plane) return this.flat(propId, plane, 'screen', view, 0.025, 0.0015);
+      if (plane) return this.flat(propId, plane, "screen", view, 0.025, 0.0015);
     }
     if (propId === PAPER) {
       const meshes = this.deps.propMeshes(propId);
       const paper = meshes.find((m) => /paper/i.test(materialName(m))) ?? largestFlat(meshes);
       const plane = paper ? fitPlane([paper], this.viewerFor(propId)) : null;
       // the clip holds the top of the sheet
-      if (plane) return this.flat(propId, plane, 'paper', view, 0.012, 0.0012);
+      if (plane) return this.flat(propId, plane, "paper", view, 0.012, 0.0012);
     }
     const n = noteFor(propId, this.deps.manifest);
     if (!n) return null;
-    return n.kind === 'note' ? this.note(propId, view, n) : this.caption(propId, view, n);
+    return n.kind === "note" ? this.note(propId, view, n) : this.caption(propId, view, n);
   }
 
   private viewerFor(propId: string): Vector3 {
@@ -564,27 +620,51 @@ export class Reading {
   }
 
   /** Type on a flat part of the object: a screen's glass, the clipboard's sheet. */
-  private flat(propId: string, plane: Plane, kind: 'paper' | 'screen', view: ReadView, inset: number, proud: number, topCut = 0): { surface: Surface; frame: CameraFrame } {
+  private flat(
+    propId: string,
+    plane: Plane,
+    kind: "paper" | "screen",
+    view: ReadView,
+    inset: number,
+    proud: number,
+    topCut = 0,
+  ): { surface: Surface; frame: CameraFrame } {
     const w = plane.w * (1 - 2 * inset);
     const h = plane.h * (1 - 2 * inset - topCut);
-    const centre = plane.centre.clone().addScaledVector(plane.normal, proud).addScaledVector(plane.up, (-topCut * plane.h) / 2);
-    const theme: Theme = kind === 'screen' ? 'screen' : 'paper';
+    const centre = plane.centre
+      .clone()
+      .addScaledVector(plane.normal, proud)
+      .addScaledVector(plane.up, (-topCut * plane.h) / 2);
+    const theme: Theme = kind === "screen" ? "screen" : "paper";
     const aspect = w / h;
-    const cols: 1 | 2 = kind === 'screen' && aspect > 1.25 ? 2 : 1;
+    const cols: 1 | 2 = kind === "screen" && aspect > 1.25 ? 2 : 1;
     const group = new Group();
-    group.name = 'reading_surface';
-    const face = pagePlane(w, h, null, theme === 'screen' ? 1.15 : undefined);
+    group.name = "reading_surface";
+    const face = pagePlane(w, h, null, theme === "screen" ? 1.15 : undefined);
     (face.material as MeshBasicMaterial).transparent = true;
     (face.material as MeshBasicMaterial).opacity = 0;
     group.add(face);
     group.position.copy(centre);
     group.quaternion.copy(basis(plane.right, plane.up, plane.normal));
     this.deps.scene.add(group);
-    const surface: Surface = { kind, group, face, w: PAGE_H * aspect, h: PAGE_H, cols, theme, appear: this.deps.reducedMotion ? 1 : 0 };
+    const surface: Surface = {
+      kind,
+      group,
+      face,
+      w: PAGE_H * aspect,
+      h: PAGE_H,
+      cols,
+      theme,
+      appear: this.deps.reducedMotion ? 1 : 0,
+    };
     const own = new Set<Object3D>(this.deps.propMeshes(propId));
-    const rect: Placement = { centre, normal: plane.normal, up: plane.up, right: plane.right, mount: 'wall', side: 1 };
+    const rect: Placement = { centre, normal: plane.normal, up: plane.up, right: plane.right, mount: "wall", side: 1 };
     const pts = rectPoints(rect, w, h);
-    const frame = this.safe(propId, this.frameFor(centre, plane.normal, plane.up, w, h, view), centre, view, () => ({ points: pts, own, need: 0.8 }));
+    const frame = this.safe(propId, this.frameFor(centre, plane.normal, plane.up, w, h, view), centre, view, () => ({
+      points: pts,
+      own,
+      need: 0.8,
+    }));
     return { surface, frame };
   }
 
@@ -592,7 +672,13 @@ export class Reading {
    * A frame that passes the room's checks (notes.ts frameFault): `ideal` if it does, else the
    * nearest turn or pull-back of it that does, else the prop's authored frame, else `ideal`.
    */
-  private safe(propId: string, ideal: CameraFrame, centre: Vector3, view: ReadView, sight: (f: CameraFrame) => Sight): CameraFrame {
+  private safe(
+    propId: string,
+    ideal: CameraFrame,
+    centre: Vector3,
+    view: ReadView,
+    sight: (f: CameraFrame) => Sight,
+  ): CameraFrame {
     const keep = (f: CameraFrame) => {
       this.sight = sight(f);
       return f;
@@ -606,7 +692,10 @@ export class Reading {
     const solved = solveFrame(
       dir0,
       (dir, scale) => ({
-        position: centre.clone().addScaledVector(dir, d * scale).toArray() as Vec3,
+        position: centre
+          .clone()
+          .addScaledVector(dir, d * scale)
+          .toArray() as Vec3,
         target: centre.clone().add(shift).toArray() as Vec3,
         fov: ideal.fov,
       }),
@@ -625,7 +714,11 @@ export class Reading {
   }
 
   /** A small note beside the object, pinned to the wall or standing on the desk, sized to its words. */
-  private note(propId: string, view: ReadView, n: Extract<PropNote, { kind: 'note' }>): { surface: Surface; frame: CameraFrame; doc: ReadDoc } | null {
+  private note(
+    propId: string,
+    view: ReadView,
+    n: Extract<PropNote, { kind: "note" }>,
+  ): { surface: Surface; frame: CameraFrame; doc: ReadDoc } | null {
     const meshes = this.deps.propMeshes(propId);
     if (!meshes.length) return null;
     const box = focusBox(meshes);
@@ -634,7 +727,7 @@ export class Reading {
     // the words first: the note is as long as they need
     // as wide as its longest unbreakable line (an address) needs
     // a line or two is set larger on the same card
-    const chars = n.doc.blocks.reduce((k, b) => k + ('text' in b ? b.text.length : 60), 0);
+    const chars = n.doc.blocks.reduce((k, b) => k + ("text" in b ? b.text.length : 60), 0);
     const base = chars < 120 ? 400 : NOTE_U;
     let unitsW = base;
     let pages = noteLayout(n.doc, unitsW);
@@ -652,7 +745,10 @@ export class Reading {
     const used = pages.length === 1 ? contentHeight(pages[0]!, NOTE_SCALE) : PAGE_H;
     // 9.5 to 15 cm across: bigger beside a bigger object, so it still reads in the same picture
     const objectSize = box.getSize(new Vector3()).length();
-    const noteW = Math.min(0.16, Math.min(0.15, Math.max(n.image ? 0.11 : 0.095, 0.08 + 0.08 * objectSize)) * (unitsW / base));
+    const noteW = Math.min(
+      0.16,
+      Math.min(0.15, Math.max(n.image ? 0.11 : 0.095, 0.08 + 0.08 * objectSize)) * (unitsW / base),
+    );
     const noteH = (noteW * used) / unitsW;
     let photoW = 0;
     let photoH = 0;
@@ -673,22 +769,35 @@ export class Reading {
     // all of the note in sight
     const own = new Set<Object3D>(meshes);
     const faceAt = (at: Placement) => {
-      const align = at.mount === 'wall' ? 1 : -1;
+      const align = at.mount === "wall" ? 1 : -1;
       const noteX = at.side > 0 ? groupW / 2 - noteW / 2 : -groupW / 2 + noteW / 2;
       return { noteX, faceY: (align * (groupH - noteH)) / 2, align };
     };
     let sight: Sight | null = null;
     const poseFor = (at: Placement): CameraFrame | null => {
       const { noteX, faceY } = faceAt(at);
-      const noteRect: Placement = { ...at, centre: at.centre.clone().addScaledVector(at.right, noteX).addScaledVector(at.up, faceY) };
+      const noteRect: Placement = {
+        ...at,
+        centre: at.centre.clone().addScaledVector(at.right, noteX).addScaledVector(at.up, faceY),
+      };
       const union = box.clone();
       for (const q of rectPoints(at, groupW / 0.84, groupH / 0.84)) union.expandByPoint(q);
       const mid = union.getCenter(new Vector3());
       const toEye = eye.clone().sub(mid).normalize();
       // square-ish to the note, but from the reader's side of the object
-      const dir0 = toEye.clone().add(at.normal.clone().multiplyScalar(at.mount === 'air' ? 0 : 1.2)).normalize();
+      const dir0 = toEye
+        .clone()
+        .add(at.normal.clone().multiplyScalar(at.mount === "air" ? 0 : 1.2))
+        .normalize();
       const corners: Vector3[] = [];
-      for (let i = 0; i < 8; i++) corners.push(new Vector3(i & 1 ? union.max.x : union.min.x, i & 2 ? union.max.y : union.min.y, i & 4 ? union.max.z : union.min.z));
+      for (let i = 0; i < 8; i++)
+        corners.push(
+          new Vector3(
+            i & 1 ? union.max.x : union.min.x,
+            i & 2 ? union.max.y : union.min.y,
+            i & 4 ? union.max.z : union.min.z,
+          ),
+        );
       const tv = Math.tan((effectiveFov(READ_FOV, view.aspect) * Math.PI) / 360);
       const make = (dir: Vector3, scale: number): CameraFrame => {
         const r = new Vector3().crossVectors(UP, dir).normalize();
@@ -706,7 +815,12 @@ export class Reading {
         const d = Math.max(0.26, Math.min(fit, Math.max(readable, fit * 0.75))) * scale;
         return frameAt(mid, dir, d, view.aspect, READ_FOV, view.narrow ? -0.4 : 0.02);
       };
-      const s: Sight = { points: boxPoints(box), own, need: 0.7, all: rectGrid(noteRect, noteW * 0.96, noteH * 0.96, 4) };
+      const s: Sight = {
+        points: boxPoints(box),
+        own,
+        need: 0.7,
+        all: rectGrid(noteRect, noteW * 0.96, noteH * 0.96, 4),
+      };
       const f = solveFrame(dir0, make, view.aspect, () => s, this.probe, {
         yaw: [0, 0.15, -0.15, 0.3, -0.3, 0.5, -0.5],
         pitch: [0, 0.12, -0.08, 0.24],
@@ -726,11 +840,14 @@ export class Reading {
       const size = box.getSize(new Vector3());
       const half = (Math.abs(size.x * right.x) + Math.abs(size.z * right.z)) / 2;
       at = {
-        centre: centre.clone().addScaledVector(right, half + groupW / 2 + 0.04).addScaledVector(toEye, 0.04),
+        centre: centre
+          .clone()
+          .addScaledVector(right, half + groupW / 2 + 0.04)
+          .addScaledVector(toEye, 0.04),
         normal: toEye,
         up: UP.clone(),
         right,
-        mount: 'air',
+        mount: "air",
         side: 1,
       };
       console.warn(`[room] ${propId}: no surface for its note; it stands beside the object`);
@@ -745,9 +862,12 @@ export class Reading {
     const photoX = at.side > 0 ? -groupW / 2 + photoW / 2 : groupW / 2 - photoW / 2;
 
     const group = new Group();
-    group.name = 'reading_surface';
+    group.name = "reading_surface";
     const shadow = (w: number, h: number, x: number, y: number) => {
-      const m = new Mesh(new PlaneGeometry(w * 1.03, h * 1.03), new MeshBasicMaterial({ color: new Color('#1a120b'), transparent: true, opacity: 0, depthWrite: false }));
+      const m = new Mesh(
+        new PlaneGeometry(w * 1.03, h * 1.03),
+        new MeshBasicMaterial({ color: new Color("#1a120b"), transparent: true, opacity: 0, depthWrite: false }),
+      );
       (m.material as MeshBasicMaterial).userData.opacity = 0.32;
       m.position.set(x + 0.0012, y - 0.0018, -0.001);
       m.raycast = () => undefined;
@@ -759,7 +879,7 @@ export class Reading {
     (face.material as MeshBasicMaterial).opacity = 0;
     group.add(shadow(noteW, noteH, face.position.x, face.position.y), face);
     const pins: Vector3[] = [];
-    if (at.mount === 'wall') pins.push(new Vector3(noteX, face.position.y + noteH / 2 - 0.008, 0.002));
+    if (at.mount === "wall") pins.push(new Vector3(noteX, face.position.y + noteH / 2 - 0.008, 0.002));
     if (n.image) {
       const print = photoPrint(n.image.src, photoW, photoH, this.deps.anisotropy, () => this.deps.wake());
       print.position.set(photoX, (align * (groupH - photoH)) / 2, 0.0004);
@@ -767,10 +887,13 @@ export class Reading {
       const sh = shadow(photoW, photoH, print.position.x, print.position.y);
       sh.rotation.z = print.rotation.z;
       group.add(sh, print);
-      if (at.mount === 'wall') pins.push(new Vector3(photoX, print.position.y + photoH / 2 - 0.007, 0.0024));
+      if (at.mount === "wall") pins.push(new Vector3(photoX, print.position.y + photoH / 2 - 0.007, 0.0024));
     }
     for (const p of pins) {
-      const pin = new Mesh(new SphereGeometry(0.0032, 12, 8), new MeshBasicMaterial({ color: new Color('#9b3f24'), transparent: true, opacity: 0 }));
+      const pin = new Mesh(
+        new SphereGeometry(0.0032, 12, 8),
+        new MeshBasicMaterial({ color: new Color("#9b3f24"), transparent: true, opacity: 0 }),
+      );
       pin.position.copy(p);
       pin.raycast = () => undefined;
       group.add(pin);
@@ -780,12 +903,28 @@ export class Reading {
     this.deps.scene.add(group);
     group.updateMatrixWorld(true);
 
-    const surface: Surface = { kind: 'note', group, face, w: unitsW, h: used, cols: 1, theme: 'paper', appear: this.deps.reducedMotion ? 1 : 0, noteDoc: n.doc, box, mount: at.mount };
+    const surface: Surface = {
+      kind: "note",
+      group,
+      face,
+      w: unitsW,
+      h: used,
+      cols: 1,
+      theme: "paper",
+      appear: this.deps.reducedMotion ? 1 : 0,
+      noteDoc: n.doc,
+      box,
+      mount: at.mount,
+    };
     return { surface, frame, doc: n.doc };
   }
 
   /** A single line: the camera goes to the object, the line stands by it (the overlay draws it). */
-  private caption(propId: string, view: ReadView, n: Extract<PropNote, { kind: 'caption' }>): { surface: Surface; frame: CameraFrame; doc: ReadDoc } | null {
+  private caption(
+    propId: string,
+    view: ReadView,
+    n: Extract<PropNote, { kind: "caption" }>,
+  ): { surface: Surface; frame: CameraFrame; doc: ReadDoc } | null {
     const meshes = this.deps.propMeshes(propId);
     if (!meshes.length) return null;
     const box = focusBox(meshes);
@@ -794,24 +933,43 @@ export class Reading {
     const centre = box.getCenter(new Vector3());
     const size = box.getSize(new Vector3());
     const authored = this.deps.frameFor(propId);
-    let frame: CameraFrame | null = authored && !frameFault(authored, view.aspect, sight(), this.probe) ? authored : null;
+    let frame: CameraFrame | null =
+      authored && !frameFault(authored, view.aspect, sight(), this.probe) ? authored : null;
     if (!frame) {
       const eye = this.viewerFor(propId);
       const dir0 = eye.clone().sub(centre).normalize();
       const r = size.length();
       const d = Math.max(0.35, fitDistance(r, r, view.aspect, READ_FOV, 0.45, 0.45));
       frame =
-        solveFrame(dir0, (dir, scale) => frameAt(centre, dir, d * scale, view.aspect, READ_FOV, 0), view.aspect, sight, this.probe, {
-          yaw: [0, 0.2, -0.2, 0.4, -0.4],
-          pitch: [0, 0.15, -0.1],
-          scale: [1, 1.25, 1.5],
-        }) ??
+        solveFrame(
+          dir0,
+          (dir, scale) => frameAt(centre, dir, d * scale, view.aspect, READ_FOV, 0),
+          view.aspect,
+          sight,
+          this.probe,
+          {
+            yaw: [0, 0.2, -0.2, 0.4, -0.4],
+            pitch: [0, 0.15, -0.1],
+            scale: [1, 1.25, 1.5],
+          },
+        ) ??
         authored ??
         frameAt(centre, dir0, d, view.aspect, READ_FOV, 0);
     }
     this.sight = sight();
-    const doc: ReadDoc = { id: propId, title: n.title, blocks: [{ t: 'para', text: n.line }], link: n.link };
-    const surface: Surface = { kind: 'caption', group: null, face: null, w: 0, h: 0, cols: 1, theme: 'paper', appear: 1, caption: n, box };
+    const doc: ReadDoc = { id: propId, title: n.title, blocks: [{ t: "para", text: n.line }], link: n.link };
+    const surface: Surface = {
+      kind: "caption",
+      group: null,
+      face: null,
+      w: 0,
+      h: 0,
+      cols: 1,
+      theme: "paper",
+      appear: 1,
+      caption: n,
+      box,
+    };
     return { surface, frame, doc };
   }
 
@@ -844,7 +1002,15 @@ export class Reading {
    * Tooling (the per-prop check): from where the camera is now, is it in free space, and how many
    * of the points it is there to show are on screen with nothing in the way?
    */
-  check(): { propId: string | null; kind: SurfaceKind | null; mount?: string; cameraFree: boolean; seen: number; total: number; facePx: number } {
+  check(): {
+    propId: string | null;
+    kind: SurfaceKind | null;
+    mount?: string;
+    cameraFree: boolean;
+    seen: number;
+    total: number;
+    facePx: number;
+  } {
     const cam = this.deps.camera;
     const C = cam.position;
     const sight = this.sight;
@@ -858,8 +1024,18 @@ export class Reading {
       }
     }
     const face = this.faces()[0];
-    const facePx = face ? Math.hypot(face.corners[3]![0] - face.corners[0]![0], face.corners[3]![1] - face.corners[0]![1]) : 0;
-    return { propId: this.propId, kind: this.surface?.kind ?? null, mount: this.surface?.mount, cameraFree: this.deps.isFree(C.x, C.y, C.z, 0.1), seen, total: (sight?.points.length ?? 0) + (sight?.all?.length ?? 0), facePx };
+    const facePx = face
+      ? Math.hypot(face.corners[3]![0] - face.corners[0]![0], face.corners[3]![1] - face.corners[0]![1])
+      : 0;
+    return {
+      propId: this.propId,
+      kind: this.surface?.kind ?? null,
+      mount: this.surface?.mount,
+      cameraFree: this.deps.isFree(C.x, C.y, C.z, 0.1),
+      seen,
+      total: (sight?.points.length ?? 0) + (sight?.all?.length ?? 0),
+      facePx,
+    };
   }
 
   /** A frame square to a surface (`normal` toward the reader) that fills most of the picture. */
@@ -899,7 +1075,10 @@ function focusBox(meshes: Mesh[]): Box3 {
   for (const b of boxes) all.union(b);
   let main = 0;
   meshes.forEach((m, i) => {
-    if ((m.geometry.getAttribute('position')?.count ?? 0) > (meshes[main]!.geometry.getAttribute('position')?.count ?? 0)) main = i;
+    if (
+      (m.geometry.getAttribute("position")?.count ?? 0) > (meshes[main]!.geometry.getAttribute("position")?.count ?? 0)
+    )
+      main = i;
   });
   const core = boxes[main]!.clone();
   const reach = core.clone().expandByScalar(0.1);
@@ -935,14 +1114,14 @@ function contentHeight(page: Page, k: number): number {
 
 /** A small photographic print with a white border, on its own texture (disposed with it). */
 function photoPrint(src: string, w: number, h: number, anisotropy: number, wake: () => void): Mesh {
-  const canvas = document.createElement('canvas');
+  const canvas = document.createElement("canvas");
   const px = 900;
   canvas.width = Math.round(px * Math.min(1, w / h));
   canvas.height = Math.round(px * Math.min(1, h / w));
-  const g = canvas.getContext('2d')!;
+  const g = canvas.getContext("2d")!;
   const tex = canvasTexture(canvas, anisotropy);
   const draw = () => {
-    g.fillStyle = '#f3efe6';
+    g.fillStyle = "#f3efe6";
     g.fillRect(0, 0, canvas.width, canvas.height);
     const b = Math.round(Math.min(canvas.width, canvas.height) * 0.055);
     const img = pageImage(src, () => {
@@ -957,7 +1136,7 @@ function photoPrint(src: string, w: number, h: number, anisotropy: number, wake:
       const sh = ih / k;
       g.drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - sh) / 2, sw, sh, b, b, iw, ih);
     } else {
-      g.fillStyle = '#d8d2c6';
+      g.fillStyle = "#d8d2c6";
       g.fillRect(b, b, iw, ih);
     }
     tex.needsUpdate = true;
@@ -968,28 +1147,29 @@ function photoPrint(src: string, w: number, h: number, anisotropy: number, wake:
   mat.userData.ownMap = true;
   mat.transparent = true;
   mat.opacity = 0;
-  mesh.name = 'reading_photo';
+  mesh.name = "reading_photo";
   return mesh;
 }
 
 function materialName(m: Mesh): string {
   const mat = Array.isArray(m.material) ? m.material[0] : m.material;
-  return mat?.name ?? '';
+  return mat?.name ?? "";
 }
 
 function worldPoints(m: Mesh, max = 4000): Vector3[] {
-  const pos = m.geometry.getAttribute('position');
+  const pos = m.geometry.getAttribute("position");
   if (!pos) return [];
   m.updateWorldMatrix(true, false);
   const step = Math.max(1, Math.floor(pos.count / max));
   const out: Vector3[] = [];
-  for (let i = 0; i < pos.count; i += step) out.push(new Vector3().fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld));
+  for (let i = 0; i < pos.count; i += step)
+    out.push(new Vector3().fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld));
   return out;
 }
 
 function areaNormal(m: Mesh): Vector3 {
   const g = m.geometry;
-  const pos = g.getAttribute('position');
+  const pos = g.getAttribute("position");
   const idx = g.getIndex();
   const n = new Vector3();
   const a = new Vector3();
@@ -1045,7 +1225,11 @@ function fitPlane(meshes: Mesh[], viewer: Vector3): Plane | null {
     y1 = Math.max(y1, y);
     z1 = Math.max(z1, _v.dot(normal));
   }
-  const c = centre.clone().addScaledVector(right, (x0 + x1) / 2).addScaledVector(up, (y0 + y1) / 2).addScaledVector(normal, z1);
+  const c = centre
+    .clone()
+    .addScaledVector(right, (x0 + x1) / 2)
+    .addScaledVector(up, (y0 + y1) / 2)
+    .addScaledVector(normal, z1);
   return { centre: c, normal, up, right, w: x1 - x0, h: y1 - y0 };
 }
 

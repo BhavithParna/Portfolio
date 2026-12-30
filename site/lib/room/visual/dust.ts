@@ -8,7 +8,7 @@ import {
   Vector3,
   Vector4,
   type Scene,
-} from 'three';
+} from "three";
 
 /**
  * Dust in the light (reference review V4): a few hundred GPU points drifting slowly in the desk
@@ -120,7 +120,7 @@ export interface DustOptions {
 
 export interface Dust {
   update(dt: number, lampOn: number, red: number, viewportHeight: number, fovDeg: number): void;
-  setLevel(level: 'full' | 'reduced' | 'off'): void;
+  setLevel(level: "full" | "reduced" | "off"): void;
   readonly visible: boolean;
   dispose(): void;
 }
@@ -158,7 +158,11 @@ export function createDust(opts: DustOptions): Dust {
       const along = 0.08 + Math.pow(rand(), 0.8) * 0.42;
       const rad = Math.sqrt(rand()) * tanOuter * along * 1.05;
       const a = rand() * Math.PI * 2;
-      tmp.copy(position).addScaledVector(axis, along).addScaledVector(side, Math.cos(a) * rad).addScaledVector(side2, Math.sin(a) * rad);
+      tmp
+        .copy(position)
+        .addScaledVector(axis, along)
+        .addScaledVector(side, Math.cos(a) * rad)
+        .addScaledVector(side2, Math.sin(a) * rad);
       pos.set([tmp.x, tmp.y, tmp.z], i * 3);
       seed.set([rand(), rand(), rand(), 0], i * 4);
     }
@@ -177,8 +181,8 @@ export function createDust(opts: DustOptions): Dust {
     }
   }
   const geometry = new BufferGeometry();
-  geometry.setAttribute('position', new BufferAttribute(pos, 3));
-  geometry.setAttribute('seed', new BufferAttribute(seed, 4));
+  geometry.setAttribute("position", new BufferAttribute(pos, 3));
+  geometry.setAttribute("seed", new BufferAttribute(seed, 4));
   geometry.computeBoundingSphere();
 
   const lamp = opts.lamp;
@@ -207,9 +211,9 @@ export function createDust(opts: DustOptions): Dust {
       uWinColor: { value: DUST.windowColor.clone() },
     },
   });
-  material.name = 'room_dust';
+  material.name = "room_dust";
   const points = new Points(geometry, material);
-  points.name = 'room_dust';
+  points.name = "room_dust";
   points.frustumCulled = false;
   points.renderOrder = 10;
   points.matrixAutoUpdate = false;
@@ -232,9 +236,9 @@ export function createDust(opts: DustOptions): Dust {
       (u.uWin!.value as Vector4).w = DUST.windowGain * calm;
     },
     setLevel(level) {
-      points.visible = level !== 'off';
+      points.visible = level !== "off";
       // reduced: a share of the lamp's motes only (they are first in the buffer), none at the window
-      geometry.setDrawRange(0, level === 'reduced' ? Math.round(lampN * DUST.reducedShare) : n);
+      geometry.setDrawRange(0, level === "reduced" ? Math.round(lampN * DUST.reducedShare) : n);
     },
     dispose() {
       points.removeFromParent();

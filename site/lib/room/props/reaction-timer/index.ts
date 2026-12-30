@@ -1,8 +1,17 @@
-import { CanvasTexture, Color, LinearMipmapLinearFilter, Quaternion, SRGBColorSpace, Vector3, type Mesh, type Object3D } from 'three';
-import { findPart, makeGlow, type Glow } from '../_shared/parts';
-import { MONO } from '../_shared/palette';
-import { defineProp, type PropModule } from '../types';
-import { ReactionTimer } from './machine';
+import {
+  CanvasTexture,
+  Color,
+  LinearMipmapLinearFilter,
+  Quaternion,
+  SRGBColorSpace,
+  Vector3,
+  type Mesh,
+  type Object3D,
+} from "three";
+import { findPart, makeGlow, type Glow } from "../_shared/parts";
+import { MONO } from "../_shared/palette";
+import { defineProp, type PropModule } from "../types";
+import { ReactionTimer } from "./machine";
 
 const COLS = 16;
 const ROWS = 2;
@@ -23,19 +32,19 @@ const DIP_UP = 0.12; // seconds to come back
 const BEZEL = 6;
 const PAD_X = 14;
 const PAD_Y = 12;
-const GLYPH = '#0f1704';
+const GLYPH = "#0f1704";
 const LCD_FONT_EM = 0.86; // of the cell height; Geist Mono advances 0.6 em, so 16 columns fit
 const CAP_HEIGHT = 0.73; // Geist Mono cap height, em
 
 function drawLcd(g: CanvasRenderingContext2D, lines: readonly [string, string]): void {
-  g.fillStyle = '#0d120a';
+  g.fillStyle = "#0d120a";
   g.fillRect(0, 0, W, H);
-  g.fillStyle = '#b6e41c';
+  g.fillStyle = "#b6e41c";
   g.fillRect(BEZEL, BEZEL, W - 2 * BEZEL, H - 2 * BEZEL);
   // soft backlight falloff towards the edges
   const glow = g.createRadialGradient(W / 2, H / 2, 40, W / 2, H / 2, W * 0.6);
-  glow.addColorStop(0, 'rgba(230,255,120,0.28)');
-  glow.addColorStop(1, 'rgba(60,90,0,0.22)');
+  glow.addColorStop(0, "rgba(230,255,120,0.28)");
+  glow.addColorStop(1, "rgba(60,90,0,0.22)");
   g.fillStyle = glow;
   g.fillRect(BEZEL, BEZEL, W - 2 * BEZEL, H - 2 * BEZEL);
 
@@ -43,22 +52,22 @@ function drawLcd(g: CanvasRenderingContext2D, lines: readonly [string, string]):
   const ch = (H - 2 * PAD_Y) / ROWS;
   const size = Math.round(ch * LCD_FONT_EM);
   g.font = `700 ${size}px ${MONO}`;
-  g.textAlign = 'center';
-  g.textBaseline = 'alphabetic';
-  g.lineJoin = 'round';
+  g.textAlign = "center";
+  g.textBaseline = "alphabetic";
+  g.lineJoin = "round";
   g.lineWidth = Math.max(1.5, size * 0.035);
   for (let r = 0; r < ROWS; r++) {
-    const text = lines[r] ?? '';
+    const text = lines[r] ?? "";
     const start = Math.max(0, Math.floor((COLS - text.length) / 2));
     for (let c = 0; c < COLS; c++) {
       const x = PAD_X + c * cw;
       const y = PAD_Y + r * ch;
       // the empty cell: a faint darker block, like the unlit pixels of a real module
-      g.fillStyle = 'rgba(40,70,0,0.12)';
+      g.fillStyle = "rgba(40,70,0,0.12)";
       g.fillRect(x + 2, y + 3, cw - 4, ch - 6);
       const idx = c - start;
-      const char = idx >= 0 && idx < text.length ? text[idx]! : ' ';
-      if (char !== ' ') {
+      const char = idx >= 0 && idx < text.length ? text[idx]! : " ";
+      if (char !== " ") {
         const bx = x + cw / 2;
         const by = y + ch / 2 + (size * CAP_HEIGHT) / 2;
         g.fillStyle = GLYPH;
@@ -78,7 +87,7 @@ const LED_ON = new Color(1, 0.075, 0.035);
 const LED_INTENSITY = 24;
 
 export default defineProp({
-  ids: ['reaction_timer'],
+  ids: ["reaction_timer"],
   create(ctx): PropModule {
     const machine = new ReactionTimer();
     let focused = false;
@@ -103,10 +112,10 @@ export default defineProp({
       if (phase === heardPhase) return;
       const from = heardPhase;
       heardPhase = phase;
-      if (phase === 'waiting') ctx.audio.play('timer-arm');
-      else if (phase === 'go') ctx.audio.play('timer-go');
-      else if (phase === 'result' || phase === 'summary') ctx.audio.play('timer-result');
-      else if (phase === 'toosoon' && from === 'waiting') ctx.audio.play('timer-toosoon');
+      if (phase === "waiting") ctx.audio.play("timer-arm");
+      else if (phase === "go") ctx.audio.play("timer-go");
+      else if (phase === "result" || phase === "summary") ctx.audio.play("timer-result");
+      else if (phase === "toosoon" && from === "waiting") ctx.audio.play("timer-toosoon");
     };
 
     const redraw = () => {
@@ -116,7 +125,7 @@ export default defineProp({
       drawn = machine.version;
       // read-only state for the capture harness (.work/build/verify.mjs); not used by the page
       canvas.dataset.phase = machine.phase;
-      canvas.dataset.lines = machine.lines.join(' / ');
+      canvas.dataset.lines = machine.lines.join(" / ");
     };
     // The LCD only redraws on a state change, so a web font that arrives after mount would leave
     // the fallback face on screen until the first press: redraw once the fonts are in.
@@ -132,51 +141,55 @@ export default defineProp({
       machine.press(t);
       dipAge = 0;
       if (machine.version !== before) {
-        ctx.audio.play('timer-press');
+        ctx.audio.play("timer-press");
         announce();
       }
     };
 
     const onKey = (e: KeyboardEvent) => {
       if (!focused || e.repeat || e.defaultPrevented) return;
-      if (e.key !== ' ' && e.key !== 'Enter') return;
+      if (e.key !== " " && e.key !== "Enter") return;
       // Any focused control keeps its keys: the room's own (sound, detail, credit, the top bar),
       // the sheet's links and Back button, and the object list (whose click already presses the
       // button through the engine's keyboard select).
-      if (e.target instanceof Element && e.target.closest('button, a[href], input, select, textarea, [contenteditable], [role="button"]')) return;
+      if (
+        e.target instanceof Element &&
+        e.target.closest('button, a[href], input, select, textarea, [contenteditable], [role="button"]')
+      )
+        return;
       e.preventDefault();
       press(e.timeStamp);
     };
 
     return {
       mount() {
-        const lcd = ctx.screens.includes('timer_lcd');
+        const lcd = ctx.screens.includes("timer_lcd");
         if (lcd) {
-          canvas = document.createElement('canvas');
+          canvas = document.createElement("canvas");
           canvas.width = W;
           canvas.height = H;
-          g = canvas.getContext('2d');
+          g = canvas.getContext("2d");
           texture = new CanvasTexture(canvas);
           texture.colorSpace = SRGBColorSpace;
           texture.minFilter = LinearMipmapLinearFilter;
           texture.anisotropy = 4;
           redraw();
-          unregister = ctx.registerScreen('timer_lcd', texture, { intensity: 1 });
-          const fonts = typeof document !== 'undefined' ? document.fonts : undefined;
+          unregister = ctx.registerScreen("timer_lcd", texture, { intensity: 1 });
+          const fonts = typeof document !== "undefined" ? document.fonts : undefined;
           if (fonts) {
-            fonts.addEventListener('loadingdone', onFonts);
-            void fonts.load(`700 64px ${MONO}`, 'Trial 0123456789').then(onFonts, () => undefined);
+            fonts.addEventListener("loadingdone", onFonts);
+            void fonts.load(`700 64px ${MONO}`, "Trial 0123456789").then(onFonts, () => undefined);
             void fonts.ready.then(onFonts);
           }
         } else console.warn('[room] reaction_timer: no "timer_lcd" screen mesh');
-        const ledMesh = findPart(ctx, 'reaction_timer__led') as Mesh | null;
+        const ledMesh = findPart(ctx, "reaction_timer__led") as Mesh | null;
         if (ledMesh) {
           led = makeGlow(ledMesh, { onColor: LED_ON, onIntensity: LED_INTENSITY });
           led?.set(0);
         }
-        button = findPart(ctx, 'reaction_timer__button');
+        button = findPart(ctx, "reaction_timer__button");
         if (button) buttonBase.copy(button.position);
-        window.addEventListener('keydown', onKey);
+        window.addEventListener("keydown", onKey);
       },
 
       frame(dt) {
@@ -192,7 +205,7 @@ export default defineProp({
         if (on !== ledShown) {
           ledShown = on;
           led?.set(on ? 1 : 0);
-          if (canvas) canvas.dataset.led = on ? '1' : '0';
+          if (canvas) canvas.dataset.led = on ? "1" : "0";
         }
         if (button && dipAge < DIP_DOWN + DIP_UP + 0.05) {
           dipAge += dt;
@@ -207,7 +220,7 @@ export default defineProp({
 
       pointer(e) {
         // The first click only focuses the prop (the engine's select); presses count once focused.
-        if (e.type === 'click' && focused) press(e.pressedAt ?? e.originalEvent?.timeStamp);
+        if (e.type === "click" && focused) press(e.pressedAt ?? e.originalEvent?.timeStamp);
       },
 
       focus() {
@@ -222,13 +235,13 @@ export default defineProp({
         if (ledShown) {
           ledShown = false;
           led?.set(0);
-          if (canvas) canvas.dataset.led = '0';
+          if (canvas) canvas.dataset.led = "0";
         }
       },
 
       dispose() {
-        window.removeEventListener('keydown', onKey);
-        if (typeof document !== 'undefined') document.fonts?.removeEventListener('loadingdone', onFonts);
+        window.removeEventListener("keydown", onKey);
+        if (typeof document !== "undefined") document.fonts?.removeEventListener("loadingdone", onFonts);
         g = null;
         unregister?.();
         unregister = null;

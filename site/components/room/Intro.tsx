@@ -271,7 +271,13 @@ export default function Intro({ core, onEnter }: { core: RoomCore | null; onEnte
           <i />
         </div>
         <span className="intro-status" role="status" aria-live="polite">
-          {error ? `The room could not load (${error}).` : phase === "loading" ? <span ref={pct}>Loading</span> : "The room is ready"}
+          {error ? (
+            `The room could not load (${error}).`
+          ) : phase === "loading" ? (
+            <span ref={pct}>Loading</span>
+          ) : (
+            "The room is ready"
+          )}
         </span>
       </div>
       <button

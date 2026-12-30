@@ -8,38 +8,77 @@ import { MEAN, PICTURE, SET, VERT } from "./shaders";
 const DIR = "/images/index/";
 /** design units: the render is 2000 x 1180, and these are where the parts landed in it */
 export const GEO = {
-  w: 2000, h: 1180,
-  glass: [[299.1, 195.1], [868.8, 194.7], [866.9, 623.7], [301.9, 635.1]] as Pt[],
-  plate: [[912, 157.3], [1088.2, 157.4], [1087.9, 200.6], [911.8, 200.8]] as Pt[],
-  knob: [1005.5, 283.3] as Pt, knobHalf: 63.13,
-  left: 194, right: 1118, top: 113.8, bottom: 793,
+  w: 2000,
+  h: 1180,
+  glass: [
+    [299.1, 195.1],
+    [868.8, 194.7],
+    [866.9, 623.7],
+    [301.9, 635.1],
+  ] as Pt[],
+  plate: [
+    [912, 157.3],
+    [1088.2, 157.4],
+    [1087.9, 200.6],
+    [911.8, 200.8],
+  ] as Pt[],
+  knob: [1005.5, 283.3] as Pt,
+  knobHalf: 63.13,
+  left: 194,
+  right: 1118,
+  top: 113.8,
+  bottom: 793,
 };
 type Pt = [number, number];
 export type Cam = { s: number; x: number; y: number };
 
-const PW = 1280, PH = 960;
+const PW = 1280,
+  PH = 960;
 const TUNE_MS = 820;
 const STEP = 1 / 20;
 
 type Tex = { tex: WebGLTexture; w: number; h: number };
 type Slot = {
-  ch: Channel; index: number; type: WebGLTexture; pics: (Tex | null)[]; at: number; since: number;
-  video?: HTMLVideoElement; videoTex?: WebGLTexture; ready: boolean; shown?: boolean;
+  ch: Channel;
+  index: number;
+  type: WebGLTexture;
+  pics: (Tex | null)[];
+  at: number;
+  since: number;
+  video?: HTMLVideoElement;
+  videoTex?: WebGLTexture;
+  ready: boolean;
+  shown?: boolean;
 };
 
 /** maps the quad to the unit square (returned as a column-major inverse homography) */
 function toUnit(q: Pt[]): number[] {
   const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = q;
-  const dx1 = x1 - x2, dx2 = x3 - x2, sx = x0 - x1 + x2 - x3;
-  const dy1 = y1 - y2, dy2 = y3 - y2, sy = y0 - y1 + y2 - y3;
+  const dx1 = x1 - x2,
+    dx2 = x3 - x2,
+    sx = x0 - x1 + x2 - x3;
+  const dy1 = y1 - y2,
+    dy2 = y3 - y2,
+    sy = y0 - y1 + y2 - y3;
   const D = dx1 * dy2 - dx2 * dy1;
-  const g = (sx * dy2 - dx2 * sy) / D, h = (dx1 * sy - sx * dy1) / D;
-  const a = x1 - x0 + g * x1, b = x3 - x0 + h * x3, c = x0;
-  const d = y1 - y0 + g * y1, e = y3 - y0 + h * y3, f = y0;
+  const g = (sx * dy2 - dx2 * sy) / D,
+    h = (dx1 * sy - sx * dy1) / D;
+  const a = x1 - x0 + g * x1,
+    b = x3 - x0 + h * x3,
+    c = x0;
+  const d = y1 - y0 + g * y1,
+    e = y3 - y0 + h * y3,
+    f = y0;
   const m = [
-    e - f * h, c * h - b, b * f - c * e,
-    f * g - d, a - c * g, c * d - a * f,
-    d * h - e * g, b * g - a * h, a * e - b * d,
+    e - f * h,
+    c * h - b,
+    b * f - c * e,
+    f * g - d,
+    a - c * g,
+    c * d - a * f,
+    d * h - e * g,
+    b * g - a * h,
+    a * e - b * d,
   ];
   return [m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]];
 }
@@ -87,7 +126,11 @@ export class Television {
   private sync: WebGLSync | null = null;
   still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  constructor(private canvas: HTMLCanvasElement, small: boolean, private ready: () => void) {
+  constructor(
+    private canvas: HTMLCanvasElement,
+    small: boolean,
+    private ready: () => void,
+  ) {
     const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, powerPreference: "high-performance" });
     if (!gl) throw new Error("no webgl2");
     this.gl = gl;
@@ -99,22 +142,35 @@ export class Television {
     this.digitCanvas.height = 130;
     this.digitTex = this.blank();
     const s = small ? "-m" : "";
-    const load = async (k: string, src: string) => { this.tex[k] = (await this.image(DIR + src)).tex; };
-    void Promise.all([load("amb", `amb${s}.webp`), load("glow", `glow${s}.webp`), load("mask", `mask${s}.webp`), load("dial", "dial.webp")])
-      .then(() => {
-        if (this.dead) return;
-        this.onAt = performance.now();
-        this.ready();
-        this.raf = requestAnimationFrame(this.frame);
-      });
+    const load = async (k: string, src: string) => {
+      this.tex[k] = (await this.image(DIR + src)).tex;
+    };
+    void Promise.all([
+      load("amb", `amb${s}.webp`),
+      load("glow", `glow${s}.webp`),
+      load("mask", `mask${s}.webp`),
+      load("dial", "dial.webp"),
+    ]).then(() => {
+      if (this.dead) return;
+      this.onAt = performance.now();
+      this.ready();
+      this.raf = requestAnimationFrame(this.frame);
+    });
   }
 
   // ── the page's side ──
 
   size(w: number, h: number, dpr: number, fade: number, big: boolean) {
-    this.w = w; this.h = h; this.dpr = dpr; this.fade = fade;
-    const W = Math.round(w * dpr), H = Math.round(h * dpr);
-    if (this.canvas.width !== W || this.canvas.height !== H) { this.canvas.width = W; this.canvas.height = H; }
+    this.w = w;
+    this.h = h;
+    this.dpr = dpr;
+    this.fade = fade;
+    const W = Math.round(w * dpr),
+      H = Math.round(h * dpr);
+    if (this.canvas.width !== W || this.canvas.height !== H) {
+      this.canvas.width = W;
+      this.canvas.height = H;
+    }
     if (big !== this.big) {
       this.big = big;
       if (this.now) this.title(this.now);
@@ -125,8 +181,10 @@ export class Television {
     const n = performance.now();
     this.camFrom = this.cam(n);
     this.dimFrom = this.dim(n);
-    this.camTo = cam; this.dimTo = dim;
-    this.camAt = n; this.camMs = this.still || !ms ? 1 : ms;
+    this.camTo = cam;
+    this.dimTo = dim;
+    this.camAt = n;
+    this.camMs = this.still || !ms ? 1 : ms;
   }
 
   tune(ch: Channel, index: number, dir: number, cut = false) {
@@ -139,9 +197,22 @@ export class Television {
     this.now = slot;
     this.title(slot);
     ch.pics.forEach((p, i) => {
-      const take = () => this.image(p.src).then((t) => { slot.pics[i] = t; }, () => undefined);
-      if (i === 0) void take().then(() => { slot.ready = true; slot.since = performance.now(); });
-      else setTimeout(() => { if (this.now === slot) void take(); }, 900 * i);
+      const take = () =>
+        this.image(p.src).then(
+          (t) => {
+            slot.pics[i] = t;
+          },
+          () => undefined,
+        );
+      if (i === 0)
+        void take().then(() => {
+          slot.ready = true;
+          slot.since = performance.now();
+        });
+      else
+        setTimeout(() => {
+          if (this.now === slot) void take();
+        }, 900 * i);
     });
     if (!ch.pics.length) slot.ready = true;
     this.dir = dir < 0 ? -1 : 1;
@@ -164,7 +235,9 @@ export class Television {
   }
 
   /** fetch the neighbours so a change never waits on the network */
-  warm(list: Channel[]) { for (const c of list) if (c.pics[0]) void this.image(c.pics[0].src).catch(() => undefined); }
+  warm(list: Channel[]) {
+    for (const c of list) if (c.pics[0]) void this.image(c.pics[0].src).catch(() => undefined);
+  }
 
   /** run the tape on the glass, with its sound; only ever called from a click */
   async play(v: HTMLVideoElement) {
@@ -178,10 +251,13 @@ export class Television {
     const s = this.now;
     s.video?.pause();
     if (s.videoTex) this.gl.deleteTexture(s.videoTex);
-    s.video = undefined; s.videoTex = undefined;
+    s.video = undefined;
+    s.videoTex = undefined;
   }
   /** redraw the words on the glass (the song that is playing) */
-  retitle(line?: string) { this.title(this.now, line); }
+  retitle(line?: string) {
+    this.title(this.now, line);
+  }
 
   destroy() {
     this.dead = true;
@@ -191,9 +267,13 @@ export class Television {
 
   // ── drawing ──
 
-  private p01(n: number, at: number, ms: number) { return Math.min(1, Math.max(0, (n - at) / ms)); }
+  private p01(n: number, at: number, ms: number) {
+    return Math.min(1, Math.max(0, (n - at) / ms));
+  }
   private cam(n: number): Cam {
-    const k = ease(this.p01(n, this.camAt, this.camMs)), a = this.camFrom, b = this.camTo;
+    const k = ease(this.p01(n, this.camAt, this.camMs)),
+      a = this.camFrom,
+      b = this.camTo;
     // zoom about the fixed point of the move: scale in log space, and the offsets follow it
     const s = a.s * (b.s / a.s) ** k;
     const m = Math.abs(b.s - a.s) < 1e-4 ? k : (s - a.s) / (b.s - a.s);
@@ -217,8 +297,10 @@ export class Television {
   private crop(t: Tex | null, ch: Channel, i: number): [number, number, number, number] {
     if (!t) return [0, 0, 1, 1];
     const { x = 0.5, y = 0.5 } = ch.pics[i] ?? {};
-    const a = t.w / t.h, b = PW / PH;
-    const sx = a > b ? b / a : 1, sy = a > b ? 1 : a / b;
+    const a = t.w / t.h,
+      b = PW / PH;
+    const sx = a > b ? b / a : 1,
+      sy = a > b ? 1 : a / b;
     const fit = (c: number, s: number) => Math.min(1 - s, Math.max(0, c - s / 2));
     return [fit(x, sx), fit(y, sy), sx, sy];
   }
@@ -228,20 +310,25 @@ export class Television {
     this.raf = requestAnimationFrame(this.frame);
     if (document.hidden || !this.now) return;
     const gl = this.gl;
-    const cam = this.cam(n), dim = this.dim(n);
+    const cam = this.cam(n),
+      dim = this.dim(n);
     this.onCam?.(cam, dim);
     // the canvas can be scrolled out of sight on a phone
     if (this.canvas.getBoundingClientRect().bottom < 0) return;
     const s = this.now;
     let p = this.p01(n, this.tuneAt, TUNE_MS);
     // hold on snow until the picture has arrived
-    if (!s.ready && p >= 0.44) { p = 0.44; this.tuneAt = n - TUNE_MS * 0.44; }
+    if (!s.ready && p >= 0.44) {
+      p = 0.44;
+      this.tuneAt = n - TUNE_MS * 0.44;
+    }
     if (s.pics.length > 1 && !this.still && s.pics[(s.at + 1) % s.pics.length] && n - s.since > 7000) {
       s.at = (s.at + 1) % s.pics.length;
       s.since = n;
     }
     // the picture for this frame: each photo drifts very slowly, and dissolves into the next
-    const cur = s.at, prev = (s.at - 1 + s.pics.length) % s.pics.length;
+    const cur = s.at,
+      prev = (s.at - 1 + s.pics.length) % s.pics.length;
     const age = n - s.since;
     const mixing = s.pics.length > 1 && age < 1400 && s.pics[prev] && s.shown;
     const zoom = (ms: number) => (this.still ? 1.02 : 1.02 + 0.055 * (1 - Math.exp(-ms / 9000)));
@@ -318,7 +405,8 @@ export class Television {
     gl.uniformMatrix3fv(C.u.uH, false, H_GLASS);
     gl.uniformMatrix3fv(C.u.uHD, false, H_PLATE);
     gl.uniform3f(C.u.uKn, GEO.knob[0], GEO.knob[1], GEO.knobHalf);
-    const d = (((this.dial(n) % 1) + 1) % 1) * 20, f = Math.floor(d);
+    const d = (((this.dial(n) % 1) + 1) % 1) * 20,
+      f = Math.floor(d);
     gl.uniform3f(C.u.uKnF, f % 20, (f + 1) % 20, d - f);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
@@ -365,19 +453,30 @@ export class Television {
     gl.linkProgram(p);
     const u: Record<string, WebGLUniformLocation | null> = {};
     const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) as number;
-    for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i)!; u[a.name] = gl.getUniformLocation(p, a.name); }
+    for (let i = 0; i < n; i++) {
+      const a = gl.getActiveUniform(p, i)!;
+      u[a.name] = gl.getUniformLocation(p, a.name);
+    }
     return { p, u };
   }
-  private bind(pr: { u: Record<string, WebGLUniformLocation | null> }, name: string, unit: number, t?: WebGLTexture | null) {
+  private bind(
+    pr: { u: Record<string, WebGLUniformLocation | null> },
+    name: string,
+    unit: number,
+    t?: WebGLTexture | null,
+  ) {
     const gl = this.gl;
     gl.activeTexture(gl.TEXTURE0 + unit);
     gl.bindTexture(gl.TEXTURE_2D, t ?? this.none());
     gl.uniform1i(pr.u[name], unit);
   }
   private empty: WebGLTexture | null = null;
-  private none() { return (this.empty ??= this.blank()); }
+  private none() {
+    return (this.empty ??= this.blank());
+  }
   private blank() {
-    const gl = this.gl, t = gl.createTexture();
+    const gl = this.gl,
+      t = gl.createTexture();
     gl.activeTexture(gl.TEXTURE7);
     gl.bindTexture(gl.TEXTURE_2D, t);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
@@ -401,7 +500,8 @@ export class Television {
     this.params(mip);
   }
   private target(w: number, h: number, mip: boolean): [WebGLTexture, WebGLFramebuffer] {
-    const gl = this.gl, t = this.blank();
+    const gl = this.gl,
+      t = this.blank();
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
     if (mip) gl.generateMipmap(gl.TEXTURE_2D);
     this.params(mip);

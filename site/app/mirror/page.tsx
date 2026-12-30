@@ -33,7 +33,7 @@ const PINCH_ON = 0.45;
 const PINCH_OFF = 0.62;
 const PEN_UP_GRACE = 320; // ms a dropped detection is tolerated before lifting
 const DETECT_INTERVAL = 33; // ms between hand detections (frees frames to interpolate)
-const PEN_EASE = 0.32;      // 0..1 — how fast the drawn pen chases the target each frame
+const PEN_EASE = 0.32; // 0..1 — how fast the drawn pen chases the target each frame
 
 type Pt = { x: number; y: number };
 
@@ -68,14 +68,25 @@ class OneEuro {
   private tPrev: number | null = null;
   private xPrev = 0;
   private dxPrev = 0;
-  constructor(private minCutoff = 1.2, private beta = 0.025, private dCutoff = 1.0) {}
+  constructor(
+    private minCutoff = 1.2,
+    private beta = 0.025,
+    private dCutoff = 1.0,
+  ) {}
   private alpha(cutoff: number, dt: number) {
     const tau = 1 / (2 * Math.PI * cutoff);
     return 1 / (1 + tau / dt);
   }
-  reset() { this.tPrev = null; }
+  reset() {
+    this.tPrev = null;
+  }
   filter(x: number, t: number) {
-    if (this.tPrev === null) { this.tPrev = t; this.xPrev = x; this.dxPrev = 0; return x; }
+    if (this.tPrev === null) {
+      this.tPrev = t;
+      this.xPrev = x;
+      this.dxPrev = 0;
+      return x;
+    }
     const dt = Math.max(1e-3, t - this.tPrev);
     const dx = (x - this.xPrev) / dt;
     const aD = this.alpha(this.dCutoff, dt);
@@ -83,7 +94,9 @@ class OneEuro {
     const cutoff = this.minCutoff + this.beta * Math.abs(dxHat);
     const a = this.alpha(cutoff, dt);
     const xHat = a * x + (1 - a) * this.xPrev;
-    this.tPrev = t; this.xPrev = xHat; this.dxPrev = dxHat;
+    this.tPrev = t;
+    this.xPrev = xHat;
+    this.dxPrev = dxHat;
     return xHat;
   }
 }
@@ -101,7 +114,7 @@ export default function MirrorPage() {
   const audioBufRef = useRef<Uint8Array<ArrayBuffer> | null>(null);
   const euroX = useRef(new OneEuro());
   const euroY = useRef(new OneEuro());
-  const penGraceRef = useRef(0);   // last ts we were drawing (grace window)
+  const penGraceRef = useRef(0); // last ts we were drawing (grace window)
   const handOnRef = useRef(false); // avoid per-frame setState
   const penDownRef = useRef(false); // pinch state (hysteresis)
   const cursorElRef = useRef<HTMLDivElement | null>(null);
@@ -169,95 +182,104 @@ export default function MirrorPage() {
 
   // a named function expression, so each frame re-queues itself without
   // reading `loop` before its declaration finishes
-  const loop = useCallback(function frame() {
-    rafRef.current = requestAnimationFrame(frame);
-    const c = canvasRef.current;
-    const v = videoRef.current;
-    if (!c || !v || v.readyState < 2) return;
-    const ctx = c.getContext("2d");
-    if (!ctx) return;
+  const loop = useCallback(
+    function frame() {
+      rafRef.current = requestAnimationFrame(frame);
+      const c = canvasRef.current;
+      const v = videoRef.current;
+      if (!c || !v || v.readyState < 2) return;
+      const ctx = c.getContext("2d");
+      if (!ctx) return;
 
-    // 1) Breath → fog up
-    const analyser = analyserRef.current;
-    const buf = audioBufRef.current;
-    if (analyser && buf) {
-      analyser.getByteTimeDomainData(buf);
-      const lvl = rms(buf);
-      if (lvl > BREATH_THRESHOLD) {
-        paintFrost(ctx, Math.min(lvl, 0.4) * 0.12);
+      // 1) Breath → fog up
+      const analyser = analyserRef.current;
+      const buf = audioBufRef.current;
+      if (analyser && buf) {
+        analyser.getByteTimeDomainData(buf);
+        const lvl = rms(buf);
+        if (lvl > BREATH_THRESHOLD) {
+          paintFrost(ctx, Math.min(lvl, 0.4) * 0.12);
+        }
       }
-    }
 
-    // 2) Hand → wipe.  Detection runs on its own (throttled) cadence and only
-    //    updates a *target* point + pen state; the actual drawing is done in
-    //    step 3 every frame by easing toward that target → smooth 60fps lines.
-    const lm = landmarkerRef.current;
-    const ts = performance.now();
-    if (lm && ts - lastDetectRef.current >= DETECT_INTERVAL) {
-      lastDetectRef.current = ts;
-      const res = lm.detectForVideo(v, ts);
-      const hand = res.landmarks?.[0];
-      if (hand) {
-        if (!handOnRef.current) { handOnRef.current = true; setHandOn(true); }
-        const thumb = hand[4];  // thumb tip
-        const tip = hand[8];    // index fingertip (the pen)
-        const wrist = hand[0];
-        const midMcp = hand[9]; // middle knuckle (for hand-size scale)
+      // 2) Hand → wipe.  Detection runs on its own (throttled) cadence and only
+      //    updates a *target* point + pen state; the actual drawing is done in
+      //    step 3 every frame by easing toward that target → smooth 60fps lines.
+      const lm = landmarkerRef.current;
+      const ts = performance.now();
+      if (lm && ts - lastDetectRef.current >= DETECT_INTERVAL) {
+        lastDetectRef.current = ts;
+        const res = lm.detectForVideo(v, ts);
+        const hand = res.landmarks?.[0];
+        if (hand) {
+          if (!handOnRef.current) {
+            handOnRef.current = true;
+            setHandOn(true);
+          }
+          const thumb = hand[4]; // thumb tip
+          const tip = hand[8]; // index fingertip (the pen)
+          const wrist = hand[0];
+          const midMcp = hand[9]; // middle knuckle (for hand-size scale)
 
-        // Pinch detection, normalized by hand size → distance-invariant.
-        const handSize = Math.hypot(midMcp.x - wrist.x, midMcp.y - wrist.y) || 0.0001;
-        const pinch = Math.hypot(thumb.x - tip.x, thumb.y - tip.y) / handSize;
-        const wasDown = penDownRef.current;
-        const down = wasDown ? pinch < PINCH_OFF : pinch < PINCH_ON; // hysteresis
-        penDownRef.current = down;
+          // Pinch detection, normalized by hand size → distance-invariant.
+          const handSize = Math.hypot(midMcp.x - wrist.x, midMcp.y - wrist.y) || 0.0001;
+          const pinch = Math.hypot(thumb.x - tip.x, thumb.y - tip.y) / handSize;
+          const wasDown = penDownRef.current;
+          const down = wasDown ? pinch < PINCH_OFF : pinch < PINCH_ON; // hysteresis
+          penDownRef.current = down;
 
-        // Smooth the raw fingertip, then store as the target to ease toward.
-        const t = ts / 1000;
-        const sx = euroX.current.filter(tip.x, t);
-        const sy = euroY.current.filter(tip.y, t);
-        targetPenRef.current = mapPoint(sx, sy);
-        if (down) penGraceRef.current = ts;
-      } else if (ts - penGraceRef.current > PEN_UP_GRACE) {
-        // Tolerate brief detection dropouts; only really lift after the grace
-        // window, and don't reset the filter until then (avoids jumps).
-        if (handOnRef.current) { handOnRef.current = false; setHandOn(false); }
-        euroX.current.reset();
-        euroY.current.reset();
-        penDownRef.current = false;
-        targetPenRef.current = null;
+          // Smooth the raw fingertip, then store as the target to ease toward.
+          const t = ts / 1000;
+          const sx = euroX.current.filter(tip.x, t);
+          const sy = euroY.current.filter(tip.y, t);
+          targetPenRef.current = mapPoint(sx, sy);
+          if (down) penGraceRef.current = ts;
+        } else if (ts - penGraceRef.current > PEN_UP_GRACE) {
+          // Tolerate brief detection dropouts; only really lift after the grace
+          // window, and don't reset the filter until then (avoids jumps).
+          if (handOnRef.current) {
+            handOnRef.current = false;
+            setHandOn(false);
+          }
+          euroX.current.reset();
+          euroY.current.reset();
+          penDownRef.current = false;
+          targetPenRef.current = null;
+        }
       }
-    }
 
-    // 2b) Every frame: ease the drawn pen toward the target and erase the
-    //     interpolated segment. This is what makes the line smooth.
-    const target = targetPenRef.current;
-    const down = penDownRef.current;
-    if (target && down) {
-      const prev = drawPenRef.current ?? target;
-      const next = {
-        x: prev.x + (target.x - prev.x) * PEN_EASE,
-        y: prev.y + (target.y - prev.y) * PEN_EASE,
-      };
-      erase(ctx, drawPenRef.current, next);
-      drawPenRef.current = next;
-    } else {
-      drawPenRef.current = null; // pen up → next stroke starts clean
-    }
-
-    // 3) Move the on-screen cursor dot (DOM, no React re-render)
-    const cel = cursorElRef.current;
-    const cur = drawPenRef.current ?? target;
-    if (cel) {
-      if (cur) {
-        cel.style.opacity = "1";
-        cel.style.transform = `translate(${cur.x}px, ${cur.y}px) translate(-50%, -50%) scale(${down ? 1 : 0.6})`;
-        cel.style.background = down ? "var(--accent)" : "rgba(237,232,223,0.5)";
-        cel.style.boxShadow = down ? "0 0 14px 4px rgba(200,109,83,0.55)" : "none";
+      // 2b) Every frame: ease the drawn pen toward the target and erase the
+      //     interpolated segment. This is what makes the line smooth.
+      const target = targetPenRef.current;
+      const down = penDownRef.current;
+      if (target && down) {
+        const prev = drawPenRef.current ?? target;
+        const next = {
+          x: prev.x + (target.x - prev.x) * PEN_EASE,
+          y: prev.y + (target.y - prev.y) * PEN_EASE,
+        };
+        erase(ctx, drawPenRef.current, next);
+        drawPenRef.current = next;
       } else {
-        cel.style.opacity = "0";
+        drawPenRef.current = null; // pen up → next stroke starts clean
       }
-    }
-  }, [erase, mapPoint, paintFrost]);
+
+      // 3) Move the on-screen cursor dot (DOM, no React re-render)
+      const cel = cursorElRef.current;
+      const cur = drawPenRef.current ?? target;
+      if (cel) {
+        if (cur) {
+          cel.style.opacity = "1";
+          cel.style.transform = `translate(${cur.x}px, ${cur.y}px) translate(-50%, -50%) scale(${down ? 1 : 0.6})`;
+          cel.style.background = down ? "var(--accent)" : "rgba(237,232,223,0.5)";
+          cel.style.boxShadow = down ? "0 0 14px 4px rgba(200,109,83,0.55)" : "none";
+        } else {
+          cel.style.opacity = "0";
+        }
+      }
+    },
+    [erase, mapPoint, paintFrost],
+  );
 
   const start = useCallback(async () => {
     setStarted(true);
@@ -283,7 +305,7 @@ export default function MirrorPage() {
       // MediaPipe hand landmarker (wasm + model from CDN)
       const { FilesetResolver, HandLandmarker } = await import("@mediapipe/tasks-vision");
       const fileset = await FilesetResolver.forVisionTasks(
-        "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35/wasm"
+        "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35/wasm",
       );
       landmarkerRef.current = await HandLandmarker.createFromOptions(fileset, {
         baseOptions: {
@@ -363,10 +385,7 @@ export default function MirrorPage() {
           transform: "scaleX(-1)", // mirror
         }}
       />
-      <canvas
-        ref={canvasRef}
-        style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}
-      />
+      <canvas ref={canvasRef} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} />
 
       {/* Live fingertip cursor — accent when pinching (pen down) */}
       <div
@@ -402,7 +421,7 @@ export default function MirrorPage() {
             fontFamily: "var(--font-ui)",
             fontSize: "0.75rem",
             letterSpacing: "0.02em",
-            
+
             cursor: "pointer",
           }}
         >
@@ -449,7 +468,7 @@ export default function MirrorPage() {
             fontFamily: "var(--font-ui)",
             fontSize: "0.7rem",
             letterSpacing: "0.02em",
-            
+
             background: "rgba(13,10,8,0.4)",
             border: "1px solid rgba(237,232,223,0.18)",
             borderRadius: 22,

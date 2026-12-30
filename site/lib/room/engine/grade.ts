@@ -1,5 +1,5 @@
-import { DataTexture, Matrix3, RGBAFormat, Vector2, Vector3, Vector4 } from 'three';
-import { OutputShader } from 'three/addons/shaders/OutputShader.js';
+import { DataTexture, Matrix3, RGBAFormat, Vector2, Vector3, Vector4 } from "three";
+import { OutputShader } from "three/addons/shaders/OutputShader.js";
 
 /**
  * Grade and grain (direction 2): the last step of the picture, folded into the output pass that
@@ -69,9 +69,17 @@ export const GRADE = {
  */
 export const SKY_MATCH = {
   /** Rows: output r, g, b from input r, g, b. */
-  linear: [[0.5771, -0.3629, 0.078], [0.093, 0.1423, -0.0727], [0.0903, 0.1662, -0.3032]] as ReadonlyArray<readonly [number, number, number]>,
+  linear: [
+    [0.5771, -0.3629, 0.078],
+    [0.093, 0.1423, -0.0727],
+    [0.0903, 0.1662, -0.3032],
+  ] as ReadonlyArray<readonly [number, number, number]>,
   /** Rows: output from the squares of input r, g, b (the contrast AgX takes out of the highlights). */
-  square: [[0.4169, 1.1612, -0.8507], [-0.2468, 1.3554, -0.0125], [-0.3246, 0.0176, 1.8104]] as ReadonlyArray<readonly [number, number, number]>,
+  square: [
+    [0.4169, 1.1612, -0.8507],
+    [-0.2468, 1.3554, -0.0125],
+    [-0.3246, 0.0176, 1.8104],
+  ] as ReadonlyArray<readonly [number, number, number]>,
   offset: [0.0793, 0.1091, 0.171] as readonly [number, number, number],
 };
 
@@ -154,13 +162,13 @@ const FINISH = `
 		// split tone: cool shadows, amber highlights
 		float sh = ( 1.0 - smoothstep( 0.0, 0.45, l ) );
 		float hi = smoothstep( 0.45, 1.0, l );
-		vec3 shadowTint = mix( vec3( ${GRADE.shadowColor.map(f).join(', ')} ), vec3( 1.0, -0.2, -0.4 ), uGradeRed );
+		vec3 shadowTint = mix( vec3( ${GRADE.shadowColor.map(f).join(", ")} ), vec3( 1.0, -0.2, -0.4 ), uGradeRed );
 		c += shadowTint * ${f(GRADE.shadowTint)} * sh * ( 0.25 + l );
 		c += vec3( 1.0, 0.42, -0.75 ) * ${f(GRADE.warmHighlights)} * hi;
 		// crushed toe, then lifted blacks
 		vec3 toe = c * c * ( 3.0 - 2.0 * c );
 		c = mix( c, toe, ${f(GRADE.blackCrush)} * ( 1.0 - smoothstep( 0.0, 0.5, l ) ) );
-		vec3 lift = mix( vec3( ${GRADE.blackColor.map(f).join(', ')} ), vec3( 1.0, 0.25, 0.2 ), uGradeRed ) * ${f(GRADE.blackLift)};
+		vec3 lift = mix( vec3( ${GRADE.blackColor.map(f).join(", ")} ), vec3( 1.0, 0.25, 0.2 ), uGradeRed ) * ${f(GRADE.blackLift)};
 		c = lift + c * ( 1.0 - lift );
 		// vignette
 		float vg = smoothstep( ${f(GRADE.vignetteStart)}, 1.05, gR );
@@ -222,8 +230,16 @@ export function gradeUniforms(): GradeUniforms {
     uGradePx: { value: new Vector2(1 / 1920, 1 / 1080) },
     uGradeScale: { value: 1 },
     uSkyMatch: { value: 0 },
-    uSkyLin: { value: new Matrix3().set(...(SKY_MATCH.linear.flat() as [number, number, number, number, number, number, number, number, number])) },
-    uSkySq: { value: new Matrix3().set(...(SKY_MATCH.square.flat() as [number, number, number, number, number, number, number, number, number])) },
+    uSkyLin: {
+      value: new Matrix3().set(
+        ...(SKY_MATCH.linear.flat() as [number, number, number, number, number, number, number, number, number]),
+      ),
+    },
+    uSkySq: {
+      value: new Matrix3().set(
+        ...(SKY_MATCH.square.flat() as [number, number, number, number, number, number, number, number, number]),
+      ),
+    },
     uSkyOff: { value: new Vector3(...SKY_MATCH.offset) },
     uSkinPost: { value: 0 },
     uSkinPostA: { value: new Vector4(1, 0, 0, 0) },
@@ -237,15 +253,15 @@ export function gradeUniforms(): GradeUniforms {
 /** three's output shader (tone mapping, sRGB) with the grade around it. */
 export function gradedOutputShader(): string {
   let fs = OutputShader.fragmentShader;
-  const sample = 'gl_FragColor = texture2D( tDiffuse, vUv );';
+  const sample = "gl_FragColor = texture2D( tDiffuse, vUv );";
   if (!fs.includes(sample)) {
-    console.warn('[room] grade: output shader changed; the grade is off');
-    const end = fs.lastIndexOf('}');
+    console.warn("[room] grade: output shader changed; the grade is off");
+    const end = fs.lastIndexOf("}");
     return fs.slice(0, end) + DITHER_GLSL + fs.slice(end);
   }
-  fs = fs.replace('void main() {', `${PARS}\nvoid main() {`);
+  fs = fs.replace("void main() {", `${PARS}\nvoid main() {`);
   fs = fs.replace(sample, SAMPLE);
-  const end = fs.lastIndexOf('}');
+  const end = fs.lastIndexOf("}");
   return fs.slice(0, end) + FINISH + DITHER_GLSL + fs.slice(end);
 }
 
@@ -259,5 +275,5 @@ export function grainSeed(seconds: number, fps: number = GRADE.grainFps, still =
 
 /** `?grade=0` switches the grade off (a comparison flag; anything else leaves it on). */
 export function gradeEnabledFromUrl(search: string): boolean {
-  return new URLSearchParams(search).get('grade') !== '0';
+  return new URLSearchParams(search).get("grade") !== "0";
 }

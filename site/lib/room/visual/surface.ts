@@ -11,8 +11,8 @@ import {
   type MeshStandardMaterial,
   type Object3D,
   type WebGLRenderer,
-} from 'three';
-import { addShaderPatch, injectAfter, injectBefore } from '../engine/shaderPatch';
+} from "three";
+import { addShaderPatch, injectAfter, injectBefore } from "../engine/shaderPatch";
 
 /**
  * Surface life on top of the diffuse bake (reference review V2, V3). One shader patch per material,
@@ -24,7 +24,7 @@ import { addShaderPatch, injectAfter, injectBefore } from '../engine/shaderPatch
  *      the roughness given there: the glTF's own roughness factors are palette-wide guesses (every
  *      "satin" part shares one), and the specular here is a look, not a measurement.
  *   V3 detail: a tiled micro-relief texture (public/room/tex/detail/micro.webp; R plaster, G wood,
- *      B fabric; CC0 Poly Haven sources, plan/LICENSES.md), projected in world space
+ *      B fabric; CC0 Poly Haven sources, docs/LICENSES.md), projected in world space
  *      (triplanar, so no UV work), modulating albedo by a few per cent, full strength within
  *      DETAIL_NEAR metres of the eye and gone by DETAIL_FAR. Walls, wood and cloth hold up close.
  *
@@ -188,7 +188,7 @@ float roomDetail( float dist ) {
 }
 `;
 
-const DETAIL_VERT_PARS = 'varying vec3 vRoomWPos;\nvarying vec3 vRoomWNrm;';
+const DETAIL_VERT_PARS = "varying vec3 vRoomWPos;\nvarying vec3 vRoomWNrm;";
 const DETAIL_VERT = `
 {
 	vec4 roomW = modelMatrix * vec4( transformed, 1.0 );
@@ -216,7 +216,7 @@ export interface Surface {
   /** Per frame: the lamp's share of light (1 on, 0 off) and the red event (0..1). */
   update(lampOn: number, red: number): void;
   /** Quality: 'full' everything, 'low' nothing (the branches skip). */
-  setLevel(level: 'full' | 'low'): void;
+  setLevel(level: "full" | "low"): void;
   /** The detail texture arrived (loaded after the first frame). */
   setDetailMap(tex: Texture | null): void;
   readonly materials: number;
@@ -248,7 +248,7 @@ export function createSurface(opts: SurfaceOptions): Surface {
     shared.uRoomLampDir.value.set(opts.lamp.axis.x, opts.lamp.axis.y, opts.lamp.axis.z, 0);
   }
   const detailOn: Vector3[] = [];
-  let level: 'full' | 'low' = 'full';
+  let level: "full" | "low" = "full";
   let hasMap = false;
   const seen = new Set<Material>();
 
@@ -260,7 +260,7 @@ export function createSurface(opts: SurfaceOptions): Surface {
     const detU = { value: new Vector3(detail ? 1 / detail.scale : 1, detail?.amt ?? 0, 0) };
     if (detail) detailOn.push(detU.value);
     const chU = { value: CH[detail?.ch ?? 0]! };
-    const key = `roomsurf:${gloss ? 's' : ''}${detail ? 'd' : ''}`;
+    const key = `roomsurf:${gloss ? "s" : ""}${detail ? "d" : ""}`;
     addShaderPatch(m, {
       key,
       apply(shader) {
@@ -268,27 +268,27 @@ export function createSurface(opts: SurfaceOptions): Surface {
         let vs = shader.vertexShader;
         let fs = shader.fragmentShader;
         if (detail) {
-          vs = injectAfter(vs, '#include <common>', DETAIL_VERT_PARS, 'surface');
-          vs = injectAfter(vs, '#include <project_vertex>', DETAIL_VERT, 'surface');
+          vs = injectAfter(vs, "#include <common>", DETAIL_VERT_PARS, "surface");
+          vs = injectAfter(vs, "#include <project_vertex>", DETAIL_VERT, "surface");
         }
-        let pars = '';
+        let pars = "";
         if (detail) pars += DETAIL_PARS;
         if (gloss) pars += SPEC_PARS;
-        if (!detail) pars += 'float roomDetail( float dist ) { return 0.0; }\nuniform vec3 uRoomDetail;\n';
-        fs = injectAfter(fs, '#include <lightmap_pars_fragment>', pars, 'surface');
+        if (!detail) pars += "float roomDetail( float dist ) { return 0.0; }\nuniform vec3 uRoomDetail;\n";
+        fs = injectAfter(fs, "#include <lightmap_pars_fragment>", pars, "surface");
         // detail: albedo, before lighting
         fs = injectAfter(
           fs,
-          '#include <map_fragment>',
-          'float roomH = roomDetail( length( vViewPosition ) );\ndiffuseColor.rgb *= max( 0.0, 1.0 + roomH * uRoomDetail.y );',
-          'surface',
+          "#include <map_fragment>",
+          "float roomH = roomDetail( length( vViewPosition ) );\ndiffuseColor.rgb *= max( 0.0, 1.0 + roomH * uRoomDetail.y );",
+          "surface",
         );
         if (gloss) {
           fs = injectAfter(
             fs,
-            '#include <lights_fragment_end>',
-            'reflectedLight.directSpecular += roomSpecular( -vViewPosition, normal, roomH * uRoomDetail.y * 4.0 );',
-            'surface',
+            "#include <lights_fragment_end>",
+            "reflectedLight.directSpecular += roomSpecular( -vViewPosition, normal, roomH * uRoomDetail.y * 4.0 );",
+            "surface",
           );
         }
         shader.vertexShader = vs;
@@ -303,19 +303,29 @@ export function createSurface(opts: SurfaceOptions): Surface {
     if (!gloss) return;
     const glossU = { value: new Vector4(gloss.rough, gloss.k, gloss.f0 ?? 0.04, LIGHTS.moonRoughMin) };
     addShaderPatch(m, {
-      key: 'roomsurf:screen',
+      key: "roomsurf:screen",
       apply(shader) {
         Object.assign(shader.uniforms, shared, { uRoomGloss: glossU });
         let vs = shader.vertexShader;
-        vs = injectAfter(vs, '#include <common>', 'varying vec3 vRoomVPos;\nvarying vec3 vRoomVNrm;', 'surface');
-        vs = injectAfter(vs, '#include <project_vertex>', 'vRoomVPos = mvPosition.xyz;\nvRoomVNrm = normalize( normalMatrix * normal );', 'surface');
+        vs = injectAfter(vs, "#include <common>", "varying vec3 vRoomVPos;\nvarying vec3 vRoomVNrm;", "surface");
+        vs = injectAfter(
+          vs,
+          "#include <project_vertex>",
+          "vRoomVPos = mvPosition.xyz;\nvRoomVNrm = normalize( normalMatrix * normal );",
+          "surface",
+        );
         let fs = shader.fragmentShader;
-        fs = injectAfter(fs, '#include <common>', `varying vec3 vRoomVPos;\nvarying vec3 vRoomVNrm;\n${SPEC_PARS}`, 'surface');
+        fs = injectAfter(
+          fs,
+          "#include <common>",
+          `varying vec3 vRoomVPos;\nvarying vec3 vRoomVNrm;\n${SPEC_PARS}`,
+          "surface",
+        );
         fs = injectBefore(
           fs,
-          '#include <opaque_fragment>',
-          'outgoingLight += roomSpecular( vRoomVPos, normalize( vRoomVNrm ) * ( gl_FrontFacing ? 1.0 : -1.0 ), 0.0 );',
-          'surface',
+          "#include <opaque_fragment>",
+          "outgoingLight += roomSpecular( vRoomVPos, normalize( vRoomVNrm ) * ( gl_FrontFacing ? 1.0 : -1.0 ), 0.0 );",
+          "surface",
         );
         shader.vertexShader = vs;
         shader.fragmentShader = fs;
@@ -332,14 +342,15 @@ export function createSurface(opts: SurfaceOptions): Surface {
       seen.add(m);
       const before = count;
       if ((m as MeshStandardMaterial).isMeshStandardMaterial) patchStandard(m as MeshStandardMaterial);
-      else if ((m as MeshBasicMaterial).isMeshBasicMaterial && mesh.userData.room?.screen) patchScreen(m as MeshBasicMaterial);
+      else if ((m as MeshBasicMaterial).isMeshBasicMaterial && mesh.userData.room?.screen)
+        patchScreen(m as MeshBasicMaterial);
       else continue;
       count = before + 1;
     }
   });
 
   const applyDetail = () => {
-    const on = level === 'full' && hasMap ? 1 : 0;
+    const on = level === "full" && hasMap ? 1 : 0;
     for (const v of detailOn) v.z = on;
   };
 
@@ -354,7 +365,7 @@ export function createSurface(opts: SurfaceOptions): Surface {
     },
     setLevel(l) {
       level = l;
-      shared.uRoomSpecOn.value = l === 'full' ? 1 : 0;
+      shared.uRoomSpecOn.value = l === "full" ? 1 : 0;
       applyDetail();
     },
     setDetailMap(tex) {
@@ -370,11 +381,15 @@ export function createSurface(opts: SurfaceOptions): Surface {
 }
 
 /** The detail texture: tiled, mipmapped, data (not colour). */
-export async function loadDetailMap(url: string, renderer: WebGLRenderer, signal: AbortSignal): Promise<Texture | null> {
+export async function loadDetailMap(
+  url: string,
+  renderer: WebGLRenderer,
+  signal: AbortSignal,
+): Promise<Texture | null> {
   const res = await fetch(url, { signal });
   if (!res.ok) return null;
   const blob = await res.blob();
-  const bitmap = await createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+  const bitmap = await createImageBitmap(blob, { premultiplyAlpha: "none", colorSpaceConversion: "none" });
   if (signal.aborted) {
     bitmap.close();
     return null;

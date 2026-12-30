@@ -21,10 +21,18 @@ export default function StarePage() {
 
       <div
         style={{
-          position: "absolute", bottom: "calc(1.5rem + env(safe-area-inset-bottom, 0px))", left: 0, right: 0, zIndex: 2,
+          position: "absolute",
+          bottom: "calc(1.5rem + env(safe-area-inset-bottom, 0px))",
+          left: 0,
+          right: 0,
+          zIndex: 2,
           padding: "0 1.25rem",
-          display: "flex", flexDirection: "column", alignItems: "center", gap: "0.35rem",
-          pointerEvents: "none", textAlign: "center",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          gap: "0.35rem",
+          pointerEvents: "none",
+          textAlign: "center",
         }}
       >
         <p className="t-label" style={{ color: "rgba(237,232,223,0.85)" }}>
@@ -32,8 +40,11 @@ export default function StarePage() {
         </p>
         <p
           style={{
-            fontFamily: "var(--font-display)", fontWeight: 500,
-            fontSize: "1.2rem", lineHeight: 1.3, color: "rgba(244,236,216,0.85)",
+            fontFamily: "var(--font-display)",
+            fontWeight: 500,
+            fontSize: "1.2rem",
+            lineHeight: 1.3,
+            color: "rgba(244,236,216,0.85)",
             textShadow: "0 1px 12px rgba(10,6,4,0.6)",
           }}
         >

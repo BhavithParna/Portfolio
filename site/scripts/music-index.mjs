@@ -27,7 +27,10 @@ export function tapeLabel(folder) {
 /** "03 - Song name.mp3" / "3. Song name.m4a" / "Song name.ogg" -> "Song name". */
 export function songTitle(file) {
   const base = file.replace(/\.[^.]+$/, "");
-  const s = base.replace(/^\s*\d+\s*(?:[.)_-]\s*|\s+)/, "").replace(/_/g, " ").trim();
+  const s = base
+    .replace(/^\s*\d+\s*(?:[.)_-]\s*|\s+)/, "")
+    .replace(/_/g, " ")
+    .trim();
   return s || base.trim();
 }
 
@@ -71,6 +74,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const here = path.dirname(fileURLToPath(import.meta.url));
   const dir = path.resolve(process.argv[2] ?? path.join(here, "../public/room/music"));
   const r = writeIndex(dir);
-  console.log(`[music] ${r.tapes.length} tape(s)${r.tapes.length ? ": " + r.tapes.map((t) => `${t.name || "(no name)"} (${t.tracks.length})`).join(", ") : ""}`);
-  if (r.skipped.length) console.warn(`[music] only ${MAX_TAPES} tapes fit by the deck; left out: ${r.skipped.join(", ")}`);
+  console.log(
+    `[music] ${r.tapes.length} tape(s)${r.tapes.length ? ": " + r.tapes.map((t) => `${t.name || "(no name)"} (${t.tracks.length})`).join(", ") : ""}`,
+  );
+  if (r.skipped.length)
+    console.warn(`[music] only ${MAX_TAPES} tapes fit by the deck; left out: ${r.skipped.join(", ")}`);
 }

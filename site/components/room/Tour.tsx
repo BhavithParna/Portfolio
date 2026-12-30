@@ -190,7 +190,7 @@ export default function Tour({
         e.preventDefault();
         e.stopPropagation();
         end(true);
-      } else if ((e.key === "ArrowRight" || e.key === "ArrowLeft")) {
+      } else if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
         e.preventDefault();
         e.stopPropagation();
         if (e.repeat) return;

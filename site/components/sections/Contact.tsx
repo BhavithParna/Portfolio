@@ -32,9 +32,13 @@ function useCvExists(): boolean {
   useEffect(() => {
     let live = true;
     fetch(CV, { method: "HEAD" })
-      .then((r) => { if (live && r.ok && !r.headers.get("content-type")?.includes("text/html")) setOk(true); })
+      .then((r) => {
+        if (live && r.ok && !r.headers.get("content-type")?.includes("text/html")) setOk(true);
+      })
       .catch(() => undefined);
-    return () => { live = false; };
+    return () => {
+      live = false;
+    };
   }, []);
   return ok;
 }
@@ -55,12 +59,22 @@ export default function Contact() {
       const mm = gsap.matchMedia();
       mm.add("(prefers-reduced-motion: no-preference)", () => {
         /* dawn: rises as the section comes up the screen, full by the time the colophon is in view */
-        gsap.fromTo(q(".ct-dawn"), { opacity: 0, yPercent: 18 }, {
-          opacity: 1, yPercent: 0, ease: "none",
-          scrollTrigger: { trigger: el, start: "top 85%", end: "bottom bottom", scrub: 1 },
-        });
+        gsap.fromTo(
+          q(".ct-dawn"),
+          { opacity: 0, yPercent: 18 },
+          {
+            opacity: 1,
+            yPercent: 0,
+            ease: "none",
+            scrollTrigger: { trigger: el, start: "top 85%", end: "bottom bottom", scrub: 1 },
+          },
+        );
         gsap.from(q(".ct-links a, .ct-colophon > *"), {
-          opacity: 0, y: 16, duration: 1, ease: "power3.out", stagger: 0.09,
+          opacity: 0,
+          y: 16,
+          duration: 1,
+          ease: "power3.out",
+          stagger: 0.09,
           scrollTrigger: { trigger: q(".ct-links")[0], start: "top 92%", once: true },
         });
       });
@@ -73,9 +87,13 @@ export default function Contact() {
   const turn = (to: boolean) => {
     const box = mail.current;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (!box || reduce) { setCopied(to); return Promise.resolve(); }
+    if (!box || reduce) {
+      setCopied(to);
+      return Promise.resolve();
+    }
     return new Promise<void>((done) => {
-      gsap.timeline({ onComplete: done })
+      gsap
+        .timeline({ onComplete: done })
         .to(box, { yPercent: -105, duration: 0.38, ease: "power3.in" })
         .add(() => setCopied(to))
         .fromTo(box, { yPercent: 105 }, { yPercent: 0, duration: 0.6, ease: "power4.out", immediateRender: false });
@@ -114,19 +132,37 @@ export default function Contact() {
           title="Copy email address"
           onClick={onCopy}
           onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onCopy(); }
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              onCopy();
+            }
           }}
         >
           <div className="ct-mail-roll" ref={mail}>
-            <Echo as="p" layers={4} className="ct-mail-text">{copied ? "copied" : EMAIL}</Echo>
+            <Echo as="p" layers={4} className="ct-mail-text">
+              {copied ? "copied" : EMAIL}
+            </Echo>
           </div>
         </div>
-        <p className="sr-only" aria-live="polite">{copied ? "Email address copied" : ""}</p>
+        <p className="sr-only" aria-live="polite">
+          {copied ? "Email address copied" : ""}
+        </p>
 
         <p className="ct-links">
-          <a href="https://github.com/BhavithParna" target="_blank" rel="noreferrer">GitHub<Arrow /></a>
-          <a href="https://www.linkedin.com/in/bhavith-parna-2920b0178/" target="_blank" rel="noreferrer">LinkedIn<Arrow /></a>
-          {cv && <a href={CV} download>CV<Arrow down /></a>}
+          <a href="https://github.com/BhavithParna" target="_blank" rel="noreferrer">
+            GitHub
+            <Arrow />
+          </a>
+          <a href="https://www.linkedin.com/in/bhavith-parna-2920b0178/" target="_blank" rel="noreferrer">
+            LinkedIn
+            <Arrow />
+          </a>
+          {cv && (
+            <a href={CV} download>
+              CV
+              <Arrow down />
+            </a>
+          )}
         </p>
       </div>
 
@@ -134,12 +170,18 @@ export default function Contact() {
         <h2 className="ct-colophon-h">Colophon</h2>
         <p>
           Cover photograph by{" "}
-          <a href="https://unsplash.com/@ilevyv" target="_blank" rel="noreferrer">Ivan Levy</a>{" "}
+          <a href="https://unsplash.com/@ilevyv" target="_blank" rel="noreferrer">
+            Ivan Levy
+          </a>{" "}
           on Unsplash.
         </p>
         <p>Set in Playfair Display, Newsreader and Martian Mono.</p>
         <p>&copy; 2026 Bhavith Parna, Hyderabad.</p>
-        <p><Link href="/" className="ct-room">Back to the room</Link></p>
+        <p>
+          <Link href="/" className="ct-room">
+            Back to the room
+          </Link>
+        </p>
       </footer>
     </section>
   );

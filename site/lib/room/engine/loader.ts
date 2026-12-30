@@ -7,13 +7,13 @@ import {
   type Material,
   type Object3D,
   type Texture,
-} from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { closeBitmap, disposeTexture, type LightMaps } from './lightmap';
-import { fetchBytes, type BytesCallback } from './net';
-import { resolvePropId, type HoverFx } from './picking';
+} from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { closeBitmap, disposeTexture, type LightMaps } from "./lightmap";
+import { fetchBytes, type BytesCallback } from "./net";
+import { resolvePropId, type HoverFx } from "./picking";
 
 /** Node/mesh extras from the asset contract, resolved nearest-ancestor-first. */
 export interface RoomExtras {
@@ -24,10 +24,10 @@ export interface RoomExtras {
   /** Runtime material name for live meshes; falls back to the glTF material name. */
   mat?: string;
   /** Light states this part exists in (extras `states`: "on", "off" or "on,off"); absent = both. */
-  states?: ('on' | 'off')[];
+  states?: ("on" | "off")[];
 }
 
-const str = (v: unknown) => (typeof v === 'string' && v.length > 0 ? v : undefined);
+const str = (v: unknown) => (typeof v === "string" && v.length > 0 ? v : undefined);
 
 export function readExtras(object: Object3D): RoomExtras {
   const out: RoomExtras = {};
@@ -41,11 +41,12 @@ export function readExtras(object: Object3D): RoomExtras {
     out.atlas ??= str(ud.atlas);
     out.screen ??= str(ud.screen);
     out.mat ??= str(ud.mat);
-    if (out.states === undefined && typeof ud.states === 'string') {
-      const list = ud.states.split(/[\s,|]+/).filter((x): x is 'on' | 'off' => x === 'on' || x === 'off');
+    if (out.states === undefined && typeof ud.states === "string") {
+      const list = ud.states.split(/[\s,|]+/).filter((x): x is "on" | "off" => x === "on" || x === "off");
       if (list.length) out.states = list;
     }
-    if (out.live === undefined && ud.live !== undefined) out.live = ud.live === 1 || ud.live === true || ud.live === '1';
+    if (out.live === undefined && ud.live !== undefined)
+      out.live = ud.live === 1 || ud.live === true || ud.live === "1";
   }
   return out;
 }
@@ -57,7 +58,7 @@ export async function loadGLB(
   // `room.glb.gz` (written next to the glb by scripts/sync-room.mjs) is a fifth smaller on hosts that do
   // not compress model files themselves; the plain file is the fallback
   let got: Awaited<ReturnType<typeof fetchBytes>> = null;
-  if (typeof DecompressionStream !== 'undefined') {
+  if (typeof DecompressionStream !== "undefined") {
     got = await fetchBytes(`${url}.gz`, { signal: opts.signal, onProgress: opts.onProgress }).catch((err: unknown) => {
       if (opts.signal.aborted) throw err;
       return null;
@@ -68,13 +69,18 @@ export async function loadGLB(
     // (a host that already undid the encoding hands over the glb itself)
     if (head[0] === 0x1f && head[1] === 0x8b) {
       try {
-        got = { ...got, buffer: await new Response(new Blob([got.buffer]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() };
+        got = {
+          ...got,
+          buffer: await new Response(
+            new Blob([got.buffer]).stream().pipeThrough(new DecompressionStream("gzip")),
+          ).arrayBuffer(),
+        };
       } catch {
         got = null;
       }
     }
   }
-  got ??= await fetchBytes(url, { signal: opts.signal, accept: 'model/gltf-binary', onProgress: opts.onProgress });
+  got ??= await fetchBytes(url, { signal: opts.signal, accept: "model/gltf-binary", onProgress: opts.onProgress });
   if (!got) return null;
   if (got.buffer.byteLength < 12 || new DataView(got.buffer).getUint32(0, true) !== 0x46546c67) {
     console.warn(`[room] ${url} is not a binary glTF`);
@@ -82,7 +88,7 @@ export async function loadGLB(
   }
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
-  const base = url.slice(0, url.lastIndexOf('/') + 1);
+  const base = url.slice(0, url.lastIndexOf("/") + 1);
   const gltf = await loader.parseAsync(got.buffer, base);
   return gltf.scene;
 }
@@ -152,9 +158,11 @@ export function prepareRoom(root: Object3D, opts: PrepareOptions): PreparedRoom 
     const ex = readExtras(mesh);
     mesh.userData.room = ex;
 
-    if ((ex.screen || mesh.name === 'sky_backdrop') && !mesh.geometry.getAttribute('uv')) {
+    if ((ex.screen || mesh.name === "sky_backdrop") && !mesh.geometry.getAttribute("uv")) {
       // a picture is drawn onto this at runtime: with no TEXCOORD_0 it shows as one flat colour
-      console.warn(`[room] mesh "${mesh.name}" has no TEXCOORD_0: its picture cannot be shown (asset export dropped the uv)`);
+      console.warn(
+        `[room] mesh "${mesh.name}" has no TEXCOORD_0: its picture cannot be shown (asset export dropped the uv)`,
+      );
     }
 
     if (ex.screen) {
@@ -179,14 +187,14 @@ export function prepareRoom(root: Object3D, opts: PrepareOptions): PreparedRoom 
       atlasMissing.add(atlas);
       atlas = undefined;
     }
-    if (atlas && !mesh.geometry.getAttribute('uv1')) {
+    if (atlas && !mesh.geometry.getAttribute("uv1")) {
       console.warn(`[room] mesh "${mesh.name}" names atlas "${atlas}" but has no TEXCOORD_1`);
       atlas = undefined;
     }
 
     const swap = (base: Material): Material => {
       if (!baked && !ex.prop) return base;
-      const key = `${base.uuid}|${atlas ?? (baked ? '?' : '')}|${ex.prop ?? ''}`;
+      const key = `${base.uuid}|${atlas ?? (baked ? "?" : "")}|${ex.prop ?? ""}`;
       let m = cache.get(key);
       if (!m) {
         m = base.clone();
@@ -216,7 +224,7 @@ export function prepareRoom(root: Object3D, opts: PrepareOptions): PreparedRoom 
   const pickables: Mesh[] = [];
   const occluders: Mesh[] = [];
   root.traverse((o) => {
-    const own = typeof o.userData?.prop === 'string' ? (o.userData.prop as string) : null;
+    const own = typeof o.userData?.prop === "string" ? (o.userData.prop as string) : null;
     if (own && resolvePropId(o.parent) !== own) {
       const entry = props.get(own) ?? { nodes: [], meshes: [] };
       entry.nodes.push(o);
@@ -267,7 +275,7 @@ function mergeable(mesh: Mesh): boolean {
     !Array.isArray(mesh.material) &&
     mesh.visible &&
     Object.keys(mesh.geometry.morphAttributes).length === 0 &&
-    !!mesh.geometry.getAttribute('position')
+    !!mesh.geometry.getAttribute("position")
   );
 }
 
@@ -295,8 +303,8 @@ function signature(geo: BufferGeometry): string {
   const attrs = Object.keys(geo.attributes)
     .sort()
     .map((k) => `${k}${geo.getAttribute(k).itemSize}`)
-    .join(',');
-  return `${attrs}|${geo.index ? 'i' : 'n'}`;
+    .join(",");
+  return `${attrs}|${geo.index ? "i" : "n"}`;
 }
 
 function mergeStatic(root: Object3D, meshes: Mesh[]): number {
@@ -359,7 +367,7 @@ function mergeStatic(root: Object3D, meshes: Mesh[]): number {
 
 export function disposeMaterial(material: Material): void {
   for (const value of Object.values(material)) {
-    if (value && typeof value === 'object' && (value as Texture).isTexture) disposeTexture(value as Texture);
+    if (value && typeof value === "object" && (value as Texture).isTexture) disposeTexture(value as Texture);
   }
   material.dispose();
 }
@@ -371,7 +379,7 @@ export function releaseBitmaps(root: Object3D): void {
     if (!mesh.material) return;
     for (const m of materialsOf(mesh)) {
       for (const value of Object.values(m)) {
-        if (value && typeof value === 'object' && (value as Texture).isTexture) closeBitmap(value as Texture);
+        if (value && typeof value === "object" && (value as Texture).isTexture) closeBitmap(value as Texture);
       }
     }
   });

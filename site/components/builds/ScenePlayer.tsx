@@ -23,7 +23,11 @@ type Props = {
 export default function ScenePlayer({ scene, fps = 30, at, playing = true, className, style }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const [pressable] = useState(() => {
-    try { return Boolean(scene.create().press); } catch { return false; }
+    try {
+      return Boolean(scene.create().press);
+    } catch {
+      return false;
+    }
   });
 
   useEffect(() => {
@@ -53,12 +57,17 @@ function play(host: HTMLElement, scene: Scene, fps: number, at: number | undefin
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
   const coarse = window.matchMedia("(pointer: coarse)");
   let cw = 0;
-  let begun = false, seen = false, gone = false;
-  let raf = 0, last = 0, owed = 0;
+  let begun = false,
+    seen = false,
+    gone = false;
+  let raf = 0,
+    last = 0,
+    owed = 0;
 
   /* ─── Drawing ─── */
   const measure = () => {
-    const w = host.clientWidth, h = host.clientHeight;
+    const w = host.clientWidth,
+      h = host.clientHeight;
     if (!w || !h) return;
     const dpr = Math.min(coarse.matches ? 1.5 : 2, window.devicePixelRatio || 1);
     const room = Math.min(w / COLS, h / (ROWS * 2)) * dpr;
@@ -126,9 +135,15 @@ function play(host: HTMLElement, scene: Scene, fps: number, at: number | undefin
     player.skip(1.2);
     if (player.alive) paint();
   };
-  const onPoint = (e: PointerEvent) => { player.input.pointer = cell(e); };
-  const onLeave = () => { player.input.pointer = null; };
-  const onUp = (e: PointerEvent) => { if (e.pointerType === "touch") onLeave(); };
+  const onPoint = (e: PointerEvent) => {
+    player.input.pointer = cell(e);
+  };
+  const onLeave = () => {
+    player.input.pointer = null;
+  };
+  const onUp = (e: PointerEvent) => {
+    if (e.pointerType === "touch") onLeave();
+  };
   const onClick = (e: MouseEvent) => {
     const c = e.detail === 0 ? { x: COLS / 2, y: ROWS / 2 } : cell(e);
     press(c.x, c.y);
@@ -154,7 +169,10 @@ function play(host: HTMLElement, scene: Scene, fps: number, at: number | undefin
   reduced.addEventListener("change", update, { signal });
   const offPause = onPause(update);
 
-  const io = new IntersectionObserver((list) => { seen = list[list.length - 1].isIntersecting; update(); });
+  const io = new IntersectionObserver((list) => {
+    seen = list[list.length - 1].isIntersecting;
+    update();
+  });
   const ro = new ResizeObserver(measure);
   const load = document.fonts.load(`500 16px ${MONO_FAMILY}`).catch(() => []);
   void load.then(() => {

@@ -1,11 +1,11 @@
-import { Color, type Mesh, type MeshBasicMaterial } from 'three';
-import { breath } from '../_shared/motion';
-import { findPart, makeGlow, type Glow } from '../_shared/parts';
-import { isAbortError } from '../../engine/net';
-import { defineProp, type PropModule } from '../types';
+import { Color, type Mesh, type MeshBasicMaterial } from "three";
+import { breath } from "../_shared/motion";
+import { findPart, makeGlow, type Glow } from "../_shared/parts";
+import { isAbortError } from "../../engine/net";
+import { defineProp, type PropModule } from "../types";
 
 export default defineProp({
-  ids: ['lamp'],
+  ids: ["lamp"],
   create(ctx): PropModule {
     let glow: Glow | null = null;
     let shown = -1;
@@ -16,10 +16,10 @@ export default defineProp({
 
     return {
       mount() {
-        const bulb = findPart(ctx, 'lamp__bulb') as Mesh | null;
+        const bulb = findPart(ctx, "lamp__bulb") as Mesh | null;
         if (bulb) glow = makeGlow(bulb);
-        else console.warn('[room] lamp: missing part lamp__bulb');
-        const skin = findPart(ctx, 'lamp__glow') as Mesh | null;
+        else console.warn("[room] lamp: missing part lamp__bulb");
+        const skin = findPart(ctx, "lamp__glow") as Mesh | null;
         const material = skin?.isMesh && !Array.isArray(skin.material) ? (skin.material as MeshBasicMaterial) : null;
         if (material?.color) shade = { material, base: material.color.clone() };
       },
@@ -39,10 +39,10 @@ export default defineProp({
         // a switch or a preload cut short (the room unmounted, a newer switch) rejects with an
         // AbortError: that is not a failure
         const quiet = (err: unknown) => {
-          if (!isAbortError(err)) console.warn('[room] lamp: light state failed', err);
+          if (!isAbortError(err)) console.warn("[room] lamp: light state failed", err);
         };
-        if (e.type === 'enter') ctx.preloadLightState('off').catch(quiet);
-        if (e.type === 'click') ctx.setLightState(ctx.lightState().state === 'on' ? 'off' : 'on').catch(quiet);
+        if (e.type === "enter") ctx.preloadLightState("off").catch(quiet);
+        if (e.type === "click") ctx.setLightState(ctx.lightState().state === "on" ? "off" : "on").catch(quiet);
       },
       focus() {},
       blur() {},

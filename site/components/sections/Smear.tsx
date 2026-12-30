@@ -329,8 +329,21 @@ export const Smear = forwardRef<SmearHandle, Props>(function Smear({ src, alt, c
   }, [src]);
 
   return (
-    <div ref={rootRef} className={className} style={{ position: "relative", width: "100%", aspectRatio: "1 / 1", overflow: "hidden" }}>
-      <Image ref={imgRef} src={src} alt={alt} fill sizes="(min-width: 900px) 40vw, 76vw" loading="eager" style={{ objectFit: "cover" }} onError={() => fail.current()} />
+    <div
+      ref={rootRef}
+      className={className}
+      style={{ position: "relative", width: "100%", aspectRatio: "1 / 1", overflow: "hidden" }}
+    >
+      <Image
+        ref={imgRef}
+        src={src}
+        alt={alt}
+        fill
+        sizes="(min-width: 900px) 40vw, 76vw"
+        loading="eager"
+        style={{ objectFit: "cover" }}
+        onError={() => fail.current()}
+      />
     </div>
   );
 });

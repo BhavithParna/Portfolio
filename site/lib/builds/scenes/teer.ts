@@ -3,14 +3,21 @@
    builds-research-a.md): Z = Rmedium + electrode C + (Rbarrier || Ccell). */
 import type { Scene } from "../ascii";
 
-const F0 = 1, F1 = 5;                       // log10 Hz
-const HOLD = 12;                            // seconds before it changes by itself
-const SWEEP = 14;                           // seconds for the marker to go up and back
+const F0 = 1,
+  F1 = 5; // log10 Hz
+const HOLD = 12; // seconds before it changes by itself
+const SWEEP = 14; // seconds for the marker to go up and back
 
-const X0 = 13, W = 29;                      // shared by the electrodes and the plot
-const TOP = 2, CELL_Y = 4, MEMBRANE_Y = 7, BOTTOM = 9;
-const PY = 12, PH = 7;
-const CELLS = 5, PITCH = 6;
+const X0 = 13,
+  W = 29; // shared by the electrodes and the plot
+const TOP = 2,
+  CELL_Y = 4,
+  MEMBRANE_Y = 7,
+  BOTTOM = 9;
+const PY = 12,
+  PH = 7;
+const CELLS = 5,
+  PITCH = 6;
 // A cell as it settles: gone, small, whole.
 const CELL = [
   ["     ", "     ", "     "],
@@ -36,14 +43,17 @@ export const scene: Scene = {
   still: 4.2,
   create() {
     let cells = true;
-    let level = 1;                          // 1 = full layer, 0 = saline
+    let level = 1; // 1 = full layer, 0 = saline
     let held = 0;
-    let at = 0;                             // the marker, 0..1 along the curve
+    let at = 0; // the marker, 0..1 along the curve
     let started = false;
 
     const step = (dt: number) => {
       held += dt;
-      if (held > HOLD) { cells = !cells; held = 0; }
+      if (held > HOLD) {
+        cells = !cells;
+        held = 0;
+      }
       const by = dt / 2.2;
       level = cells ? Math.min(1, level + by) : Math.max(0, level - by);
     };
@@ -80,9 +90,11 @@ export const scene: Scene = {
 
         const barrier = level === 0 ? 0 : 1500 ** level;
         const row = (i: number) =>
-          PY + (1 - clamp01((Math.log10(magnitude(F0 + (i / (W - 1)) * (F1 - F0), barrier)) - 1.9) / 1.4)) * (PH - 0.01);
+          PY +
+          (1 - clamp01((Math.log10(magnitude(F0 + (i / (W - 1)) * (F1 - F0), barrier)) - 1.9) / 1.4)) * (PH - 0.01);
         for (let i = 0; i < W; i++) {
-          const y = row(i), r = Math.floor(y);
+          const y = row(i),
+            r = Math.floor(y);
           g.put(X0 + i, r, row(i + 1) - y > 0.42 ? "\\" : LEVEL[Math.min(4, Math.floor((y - r) * 5))]);
         }
         const m = Math.round(at * (W - 1));

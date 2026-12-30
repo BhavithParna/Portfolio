@@ -1,4 +1,15 @@
-import { BoxGeometry, CanvasTexture, DoubleSide, Mesh, MeshBasicMaterial, PlaneGeometry, Raycaster, Vector3, type Material, type Object3D } from 'three';
+import {
+  BoxGeometry,
+  CanvasTexture,
+  DoubleSide,
+  Mesh,
+  MeshBasicMaterial,
+  PlaneGeometry,
+  Raycaster,
+  Vector3,
+  type Material,
+  type Object3D,
+} from "three";
 
 /**
  * What the tape changes in the room itself (engine/scare.ts): two shadows stand in the strip of light
@@ -39,14 +50,14 @@ export class DoorGap {
     /** Any point inside the room (the TV): which side of the door is in. */
     inside: Vector3,
   ) {
-    this.glow = (root.getObjectByName('door__gap_glow') as Mesh | undefined) ?? null;
+    this.glow = (root.getObjectByName("door__gap_glow") as Mesh | undefined) ?? null;
     const m = this.glow?.material as (Material & { emissiveIntensity?: number }) | undefined;
     // its own level, remembered on the mesh the first time (a later tape may find it already out)
     if (this.glow && m) this.glow.userData.horrorGlow ??= m.emissiveIntensity ?? 1;
     this.base = this.glow && m ? { intensity: this.glow.userData.horrorGlow as number } : null;
-    this.seal = (root.getObjectByName('horror:door-seal') as Mesh | undefined) ?? null;
+    this.seal = (root.getObjectByName("horror:door-seal") as Mesh | undefined) ?? null;
     const g = this.glow;
-    if (!g || typeof document === 'undefined') return;
+    if (!g || typeof document === "undefined") return;
     g.geometry.computeBoundingBox();
     const box = g.geometry.boundingBox!.clone().applyMatrix4(g.matrixWorld);
     const size = box.getSize(new Vector3());
@@ -58,35 +69,54 @@ export class DoorGap {
     this.out.set(alongX ? 0 : 1, 0, alongX ? 1 : 0);
     if (this.out.dot(_d.copy(inside).sub(centre)) < 0) this.out.negate();
     // the face of the door leaf, found by looking back at it from the room just above the floor
-    const from = _d.copy(centre).addScaledVector(this.out, 1).setY(box.min.y + 0.03);
+    const from = _d
+      .copy(centre)
+      .addScaledVector(this.out, 1)
+      .setY(box.min.y + 0.03);
     const ray = new Raycaster(from, this.out.clone().negate(), 0, 1.2);
-    const hit = ray.intersectObject(root, true).find((h) => !h.object.name.startsWith('horror:'));
+    const hit = ray.intersectObject(root, true).find((h) => !h.object.name.startsWith("horror:"));
     this.foot.copy(hit ? hit.point : centre).setY(box.min.y);
     this.foot.addScaledVector(this.out, 0.004);
     // the two cards: upright in the gap, and flat on the floor in front of it
     const yaw = Math.atan2(this.out.x, this.out.z);
     this.gapCanvas = makeCanvas(256, 32);
     this.floorCanvas = makeCanvas(256, 32);
-    for (const [cv, upright] of [[this.gapCanvas, true], [this.floorCanvas, false]] as const) {
+    for (const [cv, upright] of [
+      [this.gapCanvas, true],
+      [this.floorCanvas, false],
+    ] as const) {
       const tex = new CanvasTexture(cv);
-      const mat = new MeshBasicMaterial({ color: 0x000000, alphaMap: tex, transparent: true, opacity: 0, depthWrite: false, side: DoubleSide });
+      const mat = new MeshBasicMaterial({
+        color: 0x000000,
+        alphaMap: tex,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        side: DoubleSide,
+      });
       // the floor card sits on the floor: lift it a hair and let it win the depth test
       mat.polygonOffset = true;
       mat.polygonOffsetFactor = -2;
       const deep = SPILL;
       const card = new Mesh(new PlaneGeometry(FEET_SPAN, upright ? FEET_GAP : deep), mat);
-      card.name = 'horror:feet';
+      card.name = "horror:feet";
       card.raycast = () => undefined;
       card.visible = false;
       if (upright) {
         card.rotation.set(0, yaw, 0);
         // over the lit band the eye reads as the gap (it stands a little proud of the leaf)
-        card.position.copy(this.foot).addScaledVector(this.out, BAND).setY(this.foot.y + FEET_GAP / 2);
+        card.position
+          .copy(this.foot)
+          .addScaledVector(this.out, BAND)
+          .setY(this.foot.y + FEET_GAP / 2);
       } else {
         // flat, its top edge (v = 1) against the door, reaching SPILL into the room
-        card.rotation.set(-Math.PI / 2, 0, 0, 'XYZ');
+        card.rotation.set(-Math.PI / 2, 0, 0, "XYZ");
         card.rotateOnWorldAxis(_up, yaw);
-        card.position.copy(this.foot).addScaledVector(this.out, deep / 2).setY(this.foot.y + SILL);
+        card.position
+          .copy(this.foot)
+          .addScaledVector(this.out, deep / 2)
+          .setY(this.foot.y + SILL);
       }
       card.updateMatrixWorld(true);
       root.add(card);
@@ -118,12 +148,15 @@ export class DoorGap {
       { x: 0.06 + 0.028 * shift, w: 0.085 - 0.01 * shift },
     ];
     const px = (m: number) => (m / FEET_SPAN + 0.5) * w;
-    for (const [cv, floor] of [[this.gapCanvas, false], [this.floorCanvas, true]] as const) {
-      const g = cv?.getContext('2d');
+    for (const [cv, floor] of [
+      [this.gapCanvas, false],
+      [this.floorCanvas, true],
+    ] as const) {
+      const g = cv?.getContext("2d");
       if (!cv || !g) continue;
       g.clearRect(0, 0, w, h);
       g.filter = `blur(${floor ? 6 : 3}px)`;
-      g.fillStyle = '#fff';
+      g.fillStyle = "#fff";
       for (const f of feet) {
         const x0 = px(f.x - f.w / 2);
         const x1 = px(f.x + f.w / 2);
@@ -135,16 +168,16 @@ export class DoorGap {
         } else g.roundRect(x0, 4, x1 - x0, h - 4, 8);
         g.fill();
       }
-      g.filter = 'none';
+      g.filter = "none";
       if (floor) {
         // fade out into the room
-        g.globalCompositeOperation = 'destination-in';
+        g.globalCompositeOperation = "destination-in";
         const grad = g.createLinearGradient(0, 0, 0, h);
-        grad.addColorStop(0, 'rgba(255,255,255,1)');
-        grad.addColorStop(1, 'rgba(255,255,255,0)');
+        grad.addColorStop(0, "rgba(255,255,255,1)");
+        grad.addColorStop(1, "rgba(255,255,255,0)");
         g.fillStyle = grad;
         g.fillRect(0, 0, w, h);
-        g.globalCompositeOperation = 'source-over';
+        g.globalCompositeOperation = "source-over";
       }
     }
     for (const t of this.textures) t.needsUpdate = true;
@@ -158,13 +191,19 @@ export class DoorGap {
     if (m.emissiveIntensity !== undefined) m.emissiveIntensity = this.base.intensity * k;
     g.visible = k > 0.01;
     if (k < 0.999 && !this.seal) {
-      const s = new Mesh(new BoxGeometry(1, 1, 1), new MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0, depthWrite: false }));
-      s.name = 'horror:door-seal';
+      const s = new Mesh(
+        new BoxGeometry(1, 1, 1),
+        new MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0, depthWrite: false }),
+      );
+      s.name = "horror:door-seal";
       s.raycast = () => undefined;
       const alongX = this.along.x !== 0;
       s.scale.set(alongX ? this.width : SEAL_DEEP, GAP, alongX ? SEAL_DEEP : this.width);
       // deep enough to cover the warm line on the floor just in front of the gap too
-      s.position.copy(this.foot).addScaledVector(this.out, SEAL_DEEP / 2 - 0.002).setY(this.foot.y + GAP / 2);
+      s.position
+        .copy(this.foot)
+        .addScaledVector(this.out, SEAL_DEEP / 2 - 0.002)
+        .setY(this.foot.y + GAP / 2);
       s.updateMatrixWorld(true);
       this.root.add(s);
       this.seal = s;
@@ -189,7 +228,7 @@ export class DoorGap {
 }
 
 function makeCanvas(w: number, h: number): HTMLCanvasElement {
-  const c = document.createElement('canvas');
+  const c = document.createElement("canvas");
   c.width = w;
   c.height = h;
   return c;

@@ -19,16 +19,26 @@ import {
   type Object3D,
   type Scene,
   type ShaderMaterial,
-} from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { fileAtlas, normalizeBakeManifest, type LightMaps } from '../../engine/lightmap';
-import { prepareRoom } from '../../engine/loader';
-import { fetchBytes, fetchJSON, isAbortError, mimeFromUrl } from '../../engine/net';
-import { resolvePropId, type HoverFx } from '../../engine/picking';
-import { loadSkinDef, skinBase } from '../index';
-import { namesMatch, selectorMatches } from '../select';
-import type { ColorInput, LightPool, Painter, PostGrade, SkinContext, SkinDef, SkinObject, SkinScreen, SurfaceRule } from '../types';
+} from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+import { fileAtlas, normalizeBakeManifest, type LightMaps } from "../../engine/lightmap";
+import { prepareRoom } from "../../engine/loader";
+import { fetchBytes, fetchJSON, isAbortError, mimeFromUrl } from "../../engine/net";
+import { resolvePropId, type HoverFx } from "../../engine/picking";
+import { loadSkinDef, skinBase } from "../index";
+import { namesMatch, selectorMatches } from "../select";
+import type {
+  ColorInput,
+  LightPool,
+  Painter,
+  PostGrade,
+  SkinContext,
+  SkinDef,
+  SkinObject,
+  SkinScreen,
+  SurfaceRule,
+} from "../types";
 import {
   DEFAULT_SHAPE,
   easeWave,
@@ -40,7 +50,7 @@ import {
   type FrontRange,
   type Vec3,
   type WaveShape,
-} from '../wave';
+} from "../wave";
 import {
   GLINTS_PER_SET,
   PARTICLES_PER_SKIN,
@@ -54,8 +64,21 @@ import {
   type GlintInst,
   type ParticleInst,
   type Rgb,
-} from './fx';
-import { createShared, neutralSlot, newRecord, overlayUniforms, patchMaterial, patchable, screenUniforms, whiteTexture, writeSlot, type MatRecord, type SkinShared, type SlotParams } from './materials';
+} from "./fx";
+import {
+  createShared,
+  neutralSlot,
+  newRecord,
+  overlayUniforms,
+  patchMaterial,
+  patchable,
+  screenUniforms,
+  whiteTexture,
+  writeSlot,
+  type MatRecord,
+  type SkinShared,
+  type SlotParams,
+} from "./materials";
 
 /**
  * The skin runtime: loads skins, patches the room's materials (once, the first time any skin is
@@ -68,7 +91,9 @@ import { createShared, neutralSlot, newRecord, overlayUniforms, patchMaterial, p
 
 export interface PostUniforms {
   uSkinPost: { value: number };
-  uSkinPostA: { value: { x: number; y: number; z: number; w: number; set(x: number, y: number, z: number, w: number): unknown } };
+  uSkinPostA: {
+    value: { x: number; y: number; z: number; w: number; set(x: number, y: number, z: number, w: number): unknown };
+  };
   uSkinPostLift: { value: Vector3 };
   uSkinPostGamma: { value: Vector3 };
   uSkinPostGain: { value: Vector3 };
@@ -122,9 +147,24 @@ export interface SkinController {
   /** Per frame. Returns true while anything moves. */
   update(nowMs: number, dt: number): boolean;
   readonly animating: boolean;
-  state(): { want: string | null; under: string | null; over: string | null; coverage: number; running: boolean; frozen: number | null; loading: string | null };
+  state(): {
+    want: string | null;
+    under: string | null;
+    over: string | null;
+    coverage: number;
+    running: boolean;
+    frozen: number | null;
+    loading: string | null;
+  };
   /** Every addressable group (material) with what draws with it. */
-  groups(): Array<{ material: string; meshes: string[]; props: string[]; atlases: string[]; interactive: boolean; lightMapped: boolean }>;
+  groups(): Array<{
+    material: string;
+    meshes: string[];
+    props: string[];
+    atlases: string[];
+    interactive: boolean;
+    lightMapped: boolean;
+  }>;
   dispose(): void;
 }
 
@@ -133,7 +173,7 @@ export interface SkinController {
 const tmpColor = new Color();
 /** rgb() into an existing array (per-frame use). */
 export function rgbInto(out: Rgb, c: ColorInput): Rgb {
-  if (typeof c === 'string') {
+  if (typeof c === "string") {
     tmpColor.set(c);
     out[0] = tmpColor.r;
     out[1] = tmpColor.g;
@@ -147,7 +187,7 @@ export function rgbInto(out: Rgb, c: ColorInput): Rgb {
 }
 export function rgb(c: ColorInput | undefined, fallback: Rgb = [1, 1, 1]): Rgb {
   if (c === undefined) return fallback;
-  if (typeof c === 'string') {
+  if (typeof c === "string") {
     tmpColor.set(c);
     return [tmpColor.r, tmpColor.g, tmpColor.b];
   }
@@ -168,13 +208,13 @@ interface ResolvedWave extends WaveShape {
   bandTintAmount: number;
 }
 
-function resolveWave(w: SkinDef['wave'] | undefined, over?: SkinDef['recede']): ResolvedWave {
+function resolveWave(w: SkinDef["wave"] | undefined, over?: SkinDef["recede"]): ResolvedWave {
   const s = { ...w, ...over };
   const band = s.band;
   return {
     seconds: s.seconds ?? DEFAULT_SHAPE.seconds,
     ease: s.ease ?? DEFAULT_SHAPE.ease,
-    direction: (over as { direction?: 'in' | 'out' } | undefined)?.direction ?? 'out',
+    direction: (over as { direction?: "in" | "out" } | undefined)?.direction ?? "out",
     edge: s.edge ?? DEFAULT_SHAPE.edge,
     noiseAmp: s.noiseAmp ?? DEFAULT_SHAPE.noiseAmp,
     noiseScale: s.noiseScale ?? DEFAULT_SHAPE.noiseScale,
@@ -189,7 +229,7 @@ function resolveWave(w: SkinDef['wave'] | undefined, over?: SkinDef['recede']): 
     rimWidth: s.rimWidth ?? 0.018,
     ringIntensity: s.ringIntensity ?? 0.5,
     refraction: s.refraction ?? 5,
-    bandLookNew: (band?.look ?? 'new') === 'new',
+    bandLookNew: (band?.look ?? "new") === "new",
     bandDesat: band?.desaturate ?? 0,
     bandDarken: band?.darken ?? 0,
     bandGloss: band?.gloss ?? 0,
@@ -202,18 +242,18 @@ function resolveWave(w: SkinDef['wave'] | undefined, over?: SkinDef['recede']): 
 function recedeOf(def: SkinDef): ResolvedWave {
   const base = def.wave ?? {};
   const r = def.recede ?? {};
-  return resolveWave({ ...base, seconds: (base.seconds ?? DEFAULT_SHAPE.seconds) / 1.3 }, { direction: 'in', ...r });
+  return resolveWave({ ...base, seconds: (base.seconds ?? DEFAULT_SHAPE.seconds) / 1.3 }, { direction: "in", ...r });
 }
 
 const FAST: ResolvedWave = {
-  ...resolveWave({ seconds: 1.1, ease: 'linear', rimIntensity: 0.3, rings: 0, noiseAmp: 0.1 }, { direction: 'in' }),
+  ...resolveWave({ seconds: 1.1, ease: "linear", rimIntensity: 0.3, rings: 0, noiseAmp: 0.1 }, { direction: "in" }),
 };
 
 // --- looks ---------------------------------------------------------------------------------------
 
 interface Item {
   root: Object3D;
-  reveal: 'wave' | 'rise' | 'scale' | 'fade';
+  reveal: "wave" | "rise" | "scale" | "fade";
   seconds: number;
   delay: number;
   settle: number;
@@ -287,9 +327,18 @@ interface Look {
   stops: StopInst[];
   moves: MoveInst[];
   group: Group;
-  light: { amb: [number, number, number, number]; lamp: [number, number, number, number]; gainOn: number; gainOff: number };
+  light: {
+    amb: [number, number, number, number];
+    lamp: [number, number, number, number];
+    gainOn: number;
+    gainOff: number;
+  };
   env: [number, number, number, number];
-  grade: { g0: [number, number, number, number]; sh: [number, number, number, number]; hi: [number, number, number, number] };
+  grade: {
+    g0: [number, number, number, number];
+    sh: [number, number, number, number];
+    hi: [number, number, number, number];
+  };
   post: PostVals | null;
   ctx: SkinContext & { time: number };
   animated: boolean;
@@ -355,7 +404,16 @@ function postVals(p: PostGrade | undefined): PostVals | null {
   };
 }
 
-const NEUTRAL_POST: PostVals = { lift: [0, 0, 0], gamma: [1, 1, 1], gain: [1, 1, 1], saturation: 1, contrast: 0, vignette: 0, grain: 0, curve: IDENTITY_CURVE };
+const NEUTRAL_POST: PostVals = {
+  lift: [0, 0, 0],
+  gamma: [1, 1, 1],
+  gain: [1, 1, 1],
+  saturation: 1,
+  contrast: 0,
+  vignette: 0,
+  grain: 0,
+  curve: IDENTITY_CURVE,
+};
 
 /** Each network fetch of a skin (its code, a texture, a model) gets this long. Compiling is not timed. */
 const LOAD_TIMEOUT_MS = 15000;
@@ -382,10 +440,10 @@ function boxOf(b: readonly [Vec3, Vec3]): [number, number, number, number, numbe
 }
 
 function makeCanvas(w: number, h: number): { canvas: HTMLCanvasElement; g: CanvasRenderingContext2D } {
-  const canvas = document.createElement('canvas');
+  const canvas = document.createElement("canvas");
   canvas.width = w;
   canvas.height = h;
-  return { canvas, g: canvas.getContext('2d')! };
+  return { canvas, g: canvas.getContext("2d")! };
 }
 
 // --- the controller --------------------------------------------------------------------------------
@@ -412,7 +470,7 @@ export function createSkinController(deps: SkinDeps): SkinController {
     to: Look | null;
     w: ResolvedWave;
     range: FrontRange;
-    dir: 'out' | 'in';
+    dir: "out" | "in";
     start: number;
     fastFrom: number;
     fastStart: number;
@@ -454,14 +512,20 @@ export function createSkinController(deps: SkinDeps): SkinController {
       }
     });
     // the sky: its wave position is clamped into the window, so the view changes as the front passes the glass
-    const sky = records.find((r) => r.name === 'sky_backdrop');
+    const sky = records.find((r) => r.name === "sky_backdrop");
     if (sky && deps.windowBox && !deps.windowBox.isEmpty()) {
       const b = deps.windowBox;
       sky.u.uSkClamp.value[0]!.set(b.min.x, b.min.y, b.min.z, 1);
       sky.u.uSkClamp.value[1]!.set(b.max.x, b.max.y, b.max.z, 0);
     }
     const s = deps.roomBox;
-    maxD = maxDistance([s.min.x, s.min.y, s.min.z], [s.max.x, s.max.y, s.max.z], src, DEFAULT_SHAPE.climb, DEFAULT_SHAPE.drop);
+    maxD = maxDistance(
+      [s.min.x, s.min.y, s.min.z],
+      [s.max.x, s.max.y, s.max.z],
+      src,
+      DEFAULT_SHAPE.climb,
+      DEFAULT_SHAPE.drop,
+    );
   }
 
   /** First skin ever asked for: patch every room material and compile (once per room). */
@@ -487,13 +551,16 @@ export function createSkinController(deps: SkinDeps): SkinController {
   function textureLoader(look: { base: string; textures: Map<string, Promise<Texture>> }, data = false, flip = true) {
     return (url: string): Promise<Texture> => {
       const full = /^(https?:)?\//.test(url) ? url : `${look.base}${url}`;
-      const key = `${data ? 'd' : 'c'}${flip ? '' : 'n'}:${full}`;
+      const key = `${data ? "d" : "c"}${flip ? "" : "n"}:${full}`;
       let p = look.textures.get(key);
       if (!p) {
         p = (async () => {
           const got = await timed(fetchBytes(full, {}), full);
           if (!got) throw new Error(`missing ${full}`);
-          const bitmap = await createImageBitmap(new Blob([got.buffer], { type: mimeFromUrl(full) }), { imageOrientation: flip ? 'flipY' : 'from-image', colorSpaceConversion: data ? 'none' : 'default' });
+          const bitmap = await createImageBitmap(new Blob([got.buffer], { type: mimeFromUrl(full) }), {
+            imageOrientation: flip ? "flipY" : "from-image",
+            colorSpaceConversion: data ? "none" : "default",
+          });
           const tex = new Texture(bitmap);
           tex.flipY = false;
           tex.wrapS = tex.wrapT = RepeatWrapping;
@@ -517,18 +584,24 @@ export function createSkinController(deps: SkinDeps): SkinController {
     const color = textureLoader(look);
     const data = textureLoader(look, true);
     // the window's view is a rule on the sky backdrop
-    const sky = records.find((r) => r.name === 'sky_backdrop');
+    const sky = records.find((r) => r.name === "sky_backdrop");
     if (def.window?.sky && sky) {
       let tex: Texture | null = null;
       const s = def.window.sky;
-      if ('url' in s) tex = await textureLoader(look, false, false)(s.url);
+      if ("url" in s) tex = await textureLoader(look, false, false)(s.url);
       else {
-        const w = 'draw' in s ? (s.width ?? 1024) : 4;
-        const h = 'draw' in s ? (s.height ?? 1024) : 256;
+        const w = "draw" in s ? (s.width ?? 1024) : 4;
+        const h = "draw" in s ? (s.height ?? 1024) : 256;
         const { canvas, g } = makeCanvas(w, h);
-        if ('gradient' in s) {
+        if ("gradient" in s) {
           const grad = g.createLinearGradient(0, 0, 0, h);
-          for (const [at, c] of s.gradient) grad.addColorStop(Math.min(1, Math.max(0, at)), typeof c === 'string' ? c : `rgb(${c.map((x) => Math.round(Math.pow(Math.min(1, x), 1 / 2.2) * 255)).join(',')})`);
+          for (const [at, c] of s.gradient)
+            grad.addColorStop(
+              Math.min(1, Math.max(0, at)),
+              typeof c === "string"
+                ? c
+                : `rgb(${c.map((x) => Math.round(Math.pow(Math.min(1, x), 1 / 2.2) * 255)).join(",")})`,
+            );
           g.fillStyle = grad;
           g.fillRect(0, 0, w, h);
         } else s.draw(g, w, h, { time: 0, dt: 0, coverage: 0, source: null, reducedMotion: deps.reducedMotion });
@@ -541,7 +614,7 @@ export function createSkinController(deps: SkinDeps): SkinController {
       const strength = (sky.material as MeshBasicMaterial).color?.r ?? 1;
       const k = def.window.intensity ?? strength;
       look.skyTex = tex;
-      rules.unshift({ match: { material: 'sky_backdrop' }, tint: [k, k, k] });
+      rules.unshift({ match: { material: "sky_backdrop" }, tint: [k, k, k] });
       // texture assigned below (a Texture, not a URL)
       look.slots.set(sky, { ...neutralSlot(), map: tex, tex: [1, 1, 1, 0] });
     }
@@ -563,7 +636,7 @@ export function createSkinController(deps: SkinDeps): SkinController {
             continue;
           }
           const scale = t.scale ?? 1;
-          const uv = t.projection === 'uv0';
+          const uv = t.projection === "uv0";
           p.tex = [uv ? scale : 1 / Math.max(1e-3, scale), t.amount ?? 1, uv ? 1 : 0, t.emissive ?? 0];
           p.texOpt = [t.roughnessInAlpha ? 1 : 0, t.normalStrength ?? 1, p.normal ? 1 : 0, 0];
         }
@@ -583,7 +656,9 @@ export function createSkinController(deps: SkinDeps): SkinController {
       for (const rec of records) {
         if (!selectorMatches(h.match, rec)) continue;
         if (rec.interactive && !h.box) {
-          console.warn(`[skin] ${look.id}: "${rec.name}" is interactive; it cannot be hidden (use a box clear of the object)`);
+          console.warn(
+            `[skin] ${look.id}: "${rec.name}" is interactive; it cannot be hidden (use a box clear of the object)`,
+          );
           continue;
         }
         const p = look.slots.get(rec) ?? neutralSlot();
@@ -595,11 +670,11 @@ export function createSkinController(deps: SkinDeps): SkinController {
 
   async function loadObject(look: Look, o: SkinObject): Promise<Item | null> {
     const url = /^(https?:)?\//.test(o.url) ? o.url : `${look.base}${o.url}`;
-    const got = await timed(fetchBytes(url, { accept: 'model/gltf-binary' }), url);
+    const got = await timed(fetchBytes(url, { accept: "model/gltf-binary" }), url);
     if (!got) throw new Error(`missing ${url}`);
     const loader = new GLTFLoader();
     loader.setMeshoptDecoder(MeshoptDecoder);
-    const dir = url.slice(0, url.lastIndexOf('/') + 1);
+    const dir = url.slice(0, url.lastIndexOf("/") + 1);
     const gltf = await loader.parseAsync(got.buffer, dir);
     const root = gltf.scene;
     // skin objects are never interactive: no prop or screen tags reach the room
@@ -616,17 +691,17 @@ export function createSkinController(deps: SkinDeps): SkinController {
     if (o.lightmaps) {
       const murl = /^(https?:)?\//.test(o.lightmaps) ? o.lightmaps : `${look.base}${o.lightmaps}`;
       const manifest = await timed(fetchJSON(murl, new AbortController().signal), murl);
-      const mdir = murl.slice(0, murl.lastIndexOf('/') + 1);
+      const mdir = murl.slice(0, murl.lastIndexOf("/") + 1);
       for (const a of normalizeBakeManifest(manifest)) {
         if (deps.lightMaps.has(a.id)) continue;
         deps.lightMaps.add(fileAtlas(a, mdir));
       }
-      await timed(deps.lightMaps.loadState('on'), `${murl} light maps`);
-      if (deps.isOffLoaded()) await timed(deps.lightMaps.loadState('off'), `${murl} light maps`);
+      await timed(deps.lightMaps.loadState("on"), `${murl} light maps`);
+      if (deps.isOffLoaded()) await timed(deps.lightMaps.loadState("off"), `${murl} light maps`);
     }
     if (o.position) root.position.set(...o.position);
     if (o.rotation) root.rotation.copy(new Euler(o.rotation[0] * DEG, o.rotation[1] * DEG, o.rotation[2] * DEG));
-    if (typeof o.scale === 'number') root.scale.setScalar(o.scale);
+    if (typeof o.scale === "number") root.scale.setScalar(o.scale);
     else if (o.scale) root.scale.set(...o.scale);
     root.updateMatrixWorld(true);
     prepareRoom(root, { lightMaps: deps.lightMaps, hover: deps.hover, merge: false });
@@ -636,24 +711,27 @@ export function createSkinController(deps: SkinDeps): SkinController {
       if (!mesh.isMesh || o.unlit !== undefined) return;
       for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
         const lm = m as Material & { lightMap?: Texture | null };
-        if ('lightMap' in lm && !lm.lightMap) deps.lightMaps.attachPlain(m);
+        if ("lightMap" in lm && !lm.lightMap) deps.lightMaps.attachPlain(m);
       }
     });
     const mats: MatRecord[] = [];
-    const reveal = o.reveal ?? 'wave';
+    const reveal = o.reveal ?? "wave";
     root.traverse((n) => {
       const mesh = n as Mesh;
       if (!mesh.isMesh) return;
       n.userData.skinOwned = 1;
       if (o.unlit !== undefined) {
         const old = mesh.material as Material & { color?: Color; map?: Texture | null };
-        const m = new MeshBasicMaterial({ color: (old.color ?? new Color(1, 1, 1)).clone().multiplyScalar(o.unlit), map: old.map ?? null });
+        const m = new MeshBasicMaterial({
+          color: (old.color ?? new Color(1, 1, 1)).clone().multiplyScalar(o.unlit),
+          map: old.map ?? null,
+        });
         m.name = old.name;
         mesh.material = m;
       }
       for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
         if (!patchable(m)) continue;
-        if (reveal === 'fade') m.transparent = true;
+        if (reveal === "fade") m.transparent = true;
         const rec = newRecord(m, look);
         rec.meshes.push(mesh);
         patchMaterial(rec, shared, false);
@@ -665,7 +743,7 @@ export function createSkinController(deps: SkinDeps): SkinController {
     return {
       root,
       reveal,
-      seconds: o.revealSeconds ?? (reveal === 'wave' ? 0 : 0.6),
+      seconds: o.revealSeconds ?? (reveal === "wave" ? 0 : 0.6),
       delay: o.delay ?? 0,
       settle: o.settle ?? 1,
       dist: waveDistance([c.x, box.min.y, c.z], src, look.wave.climb, look.wave.drop),
@@ -746,7 +824,7 @@ export function createSkinController(deps: SkinDeps): SkinController {
       animated: false,
       inScene: false,
       skyTex: null,
-      ctx: null as unknown as Look['ctx'],
+      ctx: null as unknown as Look["ctx"],
     };
     const loadTex = textureLoader(look);
     look.ctx = {
@@ -762,7 +840,20 @@ export function createSkinController(deps: SkinDeps): SkinController {
             rec.meshes.push(mesh);
             recordOf.set(m, rec);
             patchMaterial(rec, shared, false);
-            look.items.push({ root: mesh, reveal: 'wave', seconds: 0, delay: 0, settle: 1, dist: 0, height: 0, baseY: mesh.position.y, baseScale: mesh.scale.clone(), records: [rec], opacity: [1], emitter: null });
+            look.items.push({
+              root: mesh,
+              reveal: "wave",
+              seconds: 0,
+              delay: 0,
+              settle: 1,
+              dist: 0,
+              height: 0,
+              baseY: mesh.position.y,
+              baseScale: mesh.scale.clone(),
+              records: [rec],
+              opacity: [1],
+              emitter: null,
+            });
           }
         });
       },
@@ -797,7 +888,7 @@ export function createSkinController(deps: SkinDeps): SkinController {
       rec.meshes.push(inst.mesh);
       patchMaterial(rec, shared, false);
       group.add(inst.mesh);
-      const reveal = e.reveal ?? 'fade';
+      const reveal = e.reveal ?? "fade";
       look.items.push({
         root: inst.mesh,
         reveal,
@@ -872,7 +963,7 @@ export function createSkinController(deps: SkinDeps): SkinController {
     for (const odef of def.overlays ?? []) {
       const recs = records.filter((r) => selectorMatches(odef.match, r));
       if (!recs.length) continue;
-      const refract = odef.mode === 'refract';
+      const refract = odef.mode === "refract";
       const t = paintTarget(odef.draw, odef.width ?? 512, odef.height ?? 512, odef.fps ?? 20, refract);
       for (const r of recs) {
         if (!r.overlay) {
@@ -892,7 +983,13 @@ export function createSkinController(deps: SkinDeps): SkinController {
       const meshes = meshesNamed(s.mesh);
       if (!meshes.length) continue;
       for (const m of meshes) hookStop(m);
-      look.stops.push({ meshes, seconds: s.seconds ?? 1, uniform: s.uniform ?? null, dist: distOf(meshes[0]!), factor: 1 });
+      look.stops.push({
+        meshes,
+        seconds: s.seconds ?? 1,
+        uniform: s.uniform ?? null,
+        dist: distOf(meshes[0]!),
+        factor: 1,
+      });
     }
     for (const mv of def.move ?? []) {
       for (const mesh of meshesNamed(mv.mesh)) {
@@ -900,7 +997,13 @@ export function createSkinController(deps: SkinDeps): SkinController {
           console.warn(`[skin] ${id}: "${mesh.name}" is interactive; it cannot be moved`);
           continue;
         }
-        look.moves.push({ mesh, base: mesh.position.clone(), offset: new Vector3(...mv.offset), seconds: mv.seconds ?? 1, dist: distOf(mesh) });
+        look.moves.push({
+          mesh,
+          base: mesh.position.clone(),
+          offset: new Vector3(...mv.offset),
+          seconds: mv.seconds ?? 1,
+          dist: distOf(mesh),
+        });
       }
     }
     if (def.update) look.animated = true;
@@ -929,11 +1032,11 @@ export function createSkinController(deps: SkinDeps): SkinController {
     // the sky behind: plane and world -> uv map from three of its vertices
     let sky: Mesh | null = null;
     deps.root.traverse((o) => {
-      if (!sky && (o as Mesh).isMesh && o.name === 'sky_backdrop') sky = o as Mesh;
+      if (!sky && (o as Mesh).isMesh && o.name === "sky_backdrop") sky = o as Mesh;
     });
     const s = sky as Mesh | null;
-    const pos = s?.geometry.getAttribute('position');
-    const uv = s?.geometry.getAttribute('uv');
+    const pos = s?.geometry.getAttribute("position");
+    const uv = s?.geometry.getAttribute("uv");
     if (!s || !pos || !uv || pos.count < 3) return;
     const P = [0, 1, 2].map((i) => new Vector3().fromBufferAttribute(pos, i).applyMatrix4(s.matrixWorld));
     let k = 2;
@@ -988,7 +1091,7 @@ export function createSkinController(deps: SkinDeps): SkinController {
       const m = mesh.material as ShaderMaterial & { opacity: number };
       const name = stopUniform.get(mesh);
       const u = name ? (m.uniforms?.[name] as { value: number } | undefined) : undefined;
-      if (u && typeof u.value === 'number') {
+      if (u && typeof u.value === "number") {
         // the prop sets it again every frame: scaling it here does not accumulate
         savedU = u;
         savedValue = u.value;
@@ -1039,7 +1142,7 @@ export function createSkinController(deps: SkinDeps): SkinController {
   // --- slots -------------------------------------------------------------------------------------
   function ownerPresent(rec: MatRecord, slotLook: Look | null, it: Item | null): boolean {
     if (!rec.owner) return true;
-    if (it && it.reveal !== 'wave') return true;
+    if (it && it.reveal !== "wave") return true;
     return rec.owner === slotLook;
   }
 
@@ -1090,12 +1193,12 @@ export function createSkinController(deps: SkinDeps): SkinController {
     }
   }
 
-  function setWaveUniforms(w: ResolvedWave, range: FrontRange, dir: 'out' | 'in', xfade: boolean): void {
+  function setWaveUniforms(w: ResolvedWave, range: FrontRange, dir: "out" | "in", xfade: boolean): void {
     const S = shared;
     S.uSkinSrc.value.w = w.climb;
     S.uSkinWave.value.set(S.uSkinWave.value.x, w.edge, w.noiseAmp, w.noiseScale);
     S.uSkinWave2.value.set(S.uSkinWave2.value.x, w.rimWidth, w.rings, w.ringSpacing);
-    S.uSkinWave3.value.set(w.rimIntensity, w.ringIntensity, w.refraction, dir === 'out' ? 1 : -1);
+    S.uSkinWave3.value.set(w.rimIntensity, w.ringIntensity, w.refraction, dir === "out" ? 1 : -1);
     S.uSkinWave4.value.set(w.drop, range.band, w.bandLookNew ? 1 : 0, xfade ? 1 : 0);
     S.uSkinRim.value.setRGB(...w.rim);
     S.uSkinBand.value.set(w.bandDesat, w.bandDarken, w.bandGloss, w.bandTintAmount);
@@ -1115,7 +1218,8 @@ export function createSkinController(deps: SkinDeps): SkinController {
       deps.scene.remove(l.group);
       l.inScene = false;
     }
-    for (const s of l.screens) for (const r of s.records) if (r.screen && r.screen.uSkScr.value === s.tex) r.screen.uSkScrOn.value = 0;
+    for (const s of l.screens)
+      for (const r of s.records) if (r.screen && r.screen.uSkScr.value === s.tex) r.screen.uSkScrOn.value = 0;
     for (const s of l.stops)
       for (const m of s.meshes) {
         stopFactor.set(m, 1);
@@ -1131,7 +1235,7 @@ export function createSkinController(deps: SkinDeps): SkinController {
     if (suspended && !to) w = FAST;
     else if (to) w = to.wave;
     else w = from ? from.recede : FAST;
-    const dir: 'out' | 'in' = !to && w.direction === 'in' ? 'in' : 'out';
+    const dir: "out" | "in" = !to && w.direction === "in" ? "in" : "out";
     // the wave's length for this wave's climb
     const s = deps.roomBox;
     maxD = maxDistance([s.min.x, s.min.y, s.min.z], [s.max.x, s.max.y, s.max.z], src, w.climb, w.drop);
@@ -1139,7 +1243,7 @@ export function createSkinController(deps: SkinDeps): SkinController {
     const xfade = deps.reducedMotion && !deps.forceWave;
     run = { to, w, range, dir, start: performance.now(), fastFrom: -1, fastStart: 0, xfade, c: instant ? 1 : 0 };
     if (instant) run.start = -1e9;
-    if (xfade) run.w = { ...w, seconds: 1, ease: 'inOut' };
+    if (xfade) run.w = { ...w, seconds: 1, ease: "inOut" };
     writeLookSlot(1, to);
     setWaveUniforms(run.w, range, dir, xfade);
     shared.uSkinOn.value = 1;
@@ -1227,16 +1331,27 @@ export function createSkinController(deps: SkinDeps): SkinController {
       for (let i = 0; i < l.pools.length && n < 8; i++) {
         const d = l.pools[i]!.def;
         const k = d.intensity ?? 1;
-        const follow = (d.follow ?? 'wave') === 'wave' ? 1 : 0;
+        const follow = (d.follow ?? "wave") === "wave" ? 1 : 0;
         let w = 1;
         if (!follow && run) {
-          const passed = revealAt(waveDistance(d.at, src, run.w.climb, run.w.drop), shared.uSkinWave.value.x, run.dir, run.range.speed, d.fadeSeconds ?? 0.8);
+          const passed = revealAt(
+            waveDistance(d.at, src, run.w.climb, run.w.drop),
+            shared.uSkinWave.value.x,
+            run.dir,
+            run.range.speed,
+            d.fadeSeconds ?? 0.8,
+          );
           w = slot === 1 ? passed : 1 - passed;
         }
         const r = d.radius;
         rgbInto(poolColor, d.color);
-        S.uSkinPoolP.value[n]!.set(d.at[0], d.at[1], d.at[2], (d.mode === 'tint' ? 1 : 0) + 2 * follow + 4 * slot);
-        S.uSkinPoolR.value[n]!.set(typeof r === 'number' ? r : r[0], typeof r === 'number' ? r : r[1], typeof r === 'number' ? r : r[2], d.softness ?? 0.2);
+        S.uSkinPoolP.value[n]!.set(d.at[0], d.at[1], d.at[2], (d.mode === "tint" ? 1 : 0) + 2 * follow + 4 * slot);
+        S.uSkinPoolR.value[n]!.set(
+          typeof r === "number" ? r : r[0],
+          typeof r === "number" ? r : r[1],
+          typeof r === "number" ? r : r[2],
+          d.softness ?? 0.2,
+        );
         S.uSkinPoolC.value[n]!.set(poolColor[0] * k, poolColor[1] * k, poolColor[2] * k, w);
         n += 1;
       }
@@ -1256,17 +1371,40 @@ export function createSkinController(deps: SkinDeps): SkinController {
     }
     const t = run ? c : 0;
     P.uSkinPost.value = 1;
-    P.uSkinPostA.value.set(lerp(a.saturation, b.saturation, t), lerp(a.contrast, b.contrast, t), lerp(a.vignette, b.vignette, t), lerp(a.grain, b.grain, t));
-    P.uSkinPostLift.value.set(lerp(a.lift[0], b.lift[0], t), lerp(a.lift[1], b.lift[1], t), lerp(a.lift[2], b.lift[2], t));
-    P.uSkinPostGamma.value.set(lerp(a.gamma[0], b.gamma[0], t), lerp(a.gamma[1], b.gamma[1], t), lerp(a.gamma[2], b.gamma[2], t));
-    P.uSkinPostGain.value.set(lerp(a.gain[0], b.gain[0], t), lerp(a.gain[1], b.gain[1], t), lerp(a.gain[2], b.gain[2], t));
+    P.uSkinPostA.value.set(
+      lerp(a.saturation, b.saturation, t),
+      lerp(a.contrast, b.contrast, t),
+      lerp(a.vignette, b.vignette, t),
+      lerp(a.grain, b.grain, t),
+    );
+    P.uSkinPostLift.value.set(
+      lerp(a.lift[0], b.lift[0], t),
+      lerp(a.lift[1], b.lift[1], t),
+      lerp(a.lift[2], b.lift[2], t),
+    );
+    P.uSkinPostGamma.value.set(
+      lerp(a.gamma[0], b.gamma[0], t),
+      lerp(a.gamma[1], b.gamma[1], t),
+      lerp(a.gamma[2], b.gamma[2], t),
+    );
+    P.uSkinPostGain.value.set(
+      lerp(a.gain[0], b.gain[0], t),
+      lerp(a.gain[1], b.gain[1], t),
+      lerp(a.gain[2], b.gain[2], t),
+    );
     const d = P.curveData;
     for (let i = 0; i < d.length; i++) d[i] = Math.round(lerp(a.curve[i]!, b.curve[i]!, t));
     P.curveTex.needsUpdate = true;
   }
 
   /** One info object for every painter call (no allocation per frame). */
-  const paintInfo = { time: 0, dt: 0, coverage: 0, source: null as CanvasImageSource | null, reducedMotion: deps.reducedMotion };
+  const paintInfo = {
+    time: 0,
+    dt: 0,
+    coverage: 0,
+    source: null as CanvasImageSource | null,
+    reducedMotion: deps.reducedMotion,
+  };
   function paint(t: PaintTarget, look: Look, coverage: number, dt: number, source: CanvasImageSource | null): void {
     const now = look.ctx.time;
     if (t.drawn && (t.fps <= 0 || now - t.last < 1 / t.fps)) return;
@@ -1301,7 +1439,7 @@ export function createSkinController(deps: SkinDeps): SkinController {
     const r = run;
     for (const it of l.items) {
       if (it.emitter?.billboard) it.root.quaternion.copy(deps.camera.quaternion);
-      if (it.reveal === 'wave') {
+      if (it.reveal === "wave") {
         if (it.emitter) {
           const e = it.emitter;
           const f = e.def.flicker ? flicker(l.ctx.time, e.def.flicker.amount, e.def.flicker.speed ?? 1.2, e.seed) : 1;
@@ -1312,13 +1450,15 @@ export function createSkinController(deps: SkinDeps): SkinController {
       const p = revealFor(slot, it.dist, it.seconds, it.delay, front);
       const e = p * p * (3 - 2 * p);
       it.root.visible = p > 0.001;
-      if (it.reveal === 'rise') it.root.position.y = it.baseY - (1 - e) * it.height;
-      else if (it.reveal === 'scale') it.root.scale.copy(it.baseScale).multiplyScalar(Math.max(0.001, e));
+      if (it.reveal === "rise") it.root.position.y = it.baseY - (1 - e) * it.height;
+      else if (it.reveal === "scale") it.root.scale.copy(it.baseScale).multiplyScalar(Math.max(0.001, e));
       if (it.settle !== 1) it.root.scale.copy(it.baseScale).multiplyScalar(it.settle + (1 - it.settle) * e);
-      if (it.reveal === 'fade') {
+      if (it.reveal === "fade") {
         if (it.emitter) {
           const em = it.emitter;
-          const f = em.def.flicker ? flicker(l.ctx.time, em.def.flicker.amount, em.def.flicker.speed ?? 1.2, em.seed) : 1;
+          const f = em.def.flicker
+            ? flicker(l.ctx.time, em.def.flicker.amount, em.def.flicker.speed ?? 1.2, em.seed)
+            : 1;
           em.material.color.copy(em.base).multiplyScalar(f * e);
           em.material.opacity = e;
         } else
@@ -1346,8 +1486,7 @@ export function createSkinController(deps: SkinDeps): SkinController {
           rec.screen!.uSkScr.value = s.tex;
           rec.screen!.uSkScrOn.value = 1;
         }
-      } else
-        for (const rec of s.records) if (rec.screen!.uSkScr.value === s.tex) rec.screen!.uSkScrOn.value = 0;
+      } else for (const rec of s.records) if (rec.screen!.uSkScr.value === s.tex) rec.screen!.uSkScrOn.value = 0;
     }
     for (const o of l.overlays) paint(o, l, coverage, dt, null);
     for (const s of l.stops) {
@@ -1452,7 +1591,14 @@ export function createSkinController(deps: SkinDeps): SkinController {
       if (!records.length) collect();
       return records
         .filter((r) => !r.owner)
-        .map((r) => ({ material: r.name, meshes: [...r.meshNames].sort(), props: [...r.props].sort(), atlases: [...r.atlases].sort(), interactive: r.interactive, lightMapped: r.lightMapped }))
+        .map((r) => ({
+          material: r.name,
+          meshes: [...r.meshNames].sort(),
+          props: [...r.props].sort(),
+          atlases: [...r.atlases].sort(),
+          interactive: r.interactive,
+          lightMapped: r.lightMapped,
+        }))
         .sort((a, b) => a.material.localeCompare(b.material));
     },
     dispose() {
@@ -1471,7 +1617,7 @@ export function createSkinController(deps: SkinDeps): SkinController {
   };
 }
 
-function inverseEase(c: number, ease: WaveShape['ease']): number {
+function inverseEase(c: number, ease: WaveShape["ease"]): number {
   // numeric inverse (bisection): easeWave is monotonic
   let lo = 0;
   let hi = 1;
@@ -1482,4 +1628,3 @@ function inverseEase(c: number, ease: WaveShape['ease']): number {
   }
   return (lo + hi) / 2;
 }
-

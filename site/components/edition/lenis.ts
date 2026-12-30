@@ -50,7 +50,12 @@ export function scrollToTarget(target: string | HTMLElement | number, opts: { of
     lenis.scrollTo(target, { offset: opts.offset ?? 0, duration: 1.4, easing: travelEase });
     return;
   }
-  const el = typeof target === "string" ? document.querySelector<HTMLElement>(target) : typeof target === "number" ? null : target;
+  const el =
+    typeof target === "string"
+      ? document.querySelector<HTMLElement>(target)
+      : typeof target === "number"
+        ? null
+        : target;
   const y = el ? el.getBoundingClientRect().top + window.scrollY + (opts.offset ?? 0) : (target as number);
   window.scrollTo({ top: y, behavior: prefersReducedMotion() ? "auto" : "smooth" });
 }

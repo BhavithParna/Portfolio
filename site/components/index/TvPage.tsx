@@ -1,7 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent,
+} from "react";
 import ScreamGate, { nextLevel } from "@/components/ScreamGate";
 import type { Room } from "@/components/LiminalSpace";
 import { channels, PROJECT_COUNT, type Channel } from "./channels";
@@ -20,31 +28,60 @@ const TAPE = "/room/video/tv-horror";
 
 const calm = () => (matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth") as ScrollBehavior;
 
-type Layout = { phone: boolean; w: number; h: number; room: Cam; guide: Cam; canvasH: number; vars: CSSProperties; remote: CSSProperties };
+type Layout = {
+  phone: boolean;
+  w: number;
+  h: number;
+  room: Cam;
+  guide: Cam;
+  canvasH: number;
+  vars: CSSProperties;
+  remote: CSSProperties;
+};
 
 function layout(w: number, h: number): Layout {
   const [tl, , br, bl] = GEO.glass;
   const phone = w < 900 || w / h < 1.05;
-  const gx = (bl[0] + br[0]) / 2, gy = (tl[1] + br[1]) / 2;
+  const gx = (bl[0] + br[0]) / 2,
+    gy = (tl[1] + br[1]) / 2;
   if (phone) {
     const s = Math.min(w, 760) / 932;
     const y = (w <= 760 ? 88 : 76) - GEO.top * s;
     const rw = Math.min(w - 6, 430);
     const room = { s, x: w / 2 - ((GEO.left + GEO.right) / 2) * s, y };
-    return { phone, w, h, room, guide: room, canvasH: Math.round(GEO.bottom * s + y + 62), vars: {}, remote: { width: rw, height: rw * PHONE.h / PHONE.w } };
+    return {
+      phone,
+      w,
+      h,
+      room,
+      guide: room,
+      canvasH: Math.round(GEO.bottom * s + y + 62),
+      vars: {},
+      remote: { width: rw, height: (rw * PHONE.h) / PHONE.w },
+    };
   }
   const s = Math.min(w / 1600, h / 1000);
-  const text = Math.min(470, 455 * s + 10), gap = 74 * s;
+  const text = Math.min(470, 455 * s + 10),
+    gap = 74 * s;
   const all = (GEO.right - GEO.left) * s + gap + text;
   const room = { s, x: (w - all) / 2 - GEO.left * s, y: Math.max(0, (h - 1000 * s) * 0.35) };
   const S = Math.max(w / ((br[0] - bl[0]) * 0.9), h / ((br[1] - tl[1]) * 0.9));
   const guide = { s: S, x: w / 2 - gx * S, y: h / 2 - gy * S };
   // the remote is held in the lower right, under the words, its grip off the bottom of the screen
-  const rw = 526 * s, rh = rw * DESK.h / DESK.w, seen = 362 * s;
-  const remote = { left: room.x + GEO.right * s + gap + text / 2 - rw / 2, top: h - seen - DESK.top * rh, width: rw, height: rh };
+  const rw = 526 * s,
+    rh = (rw * DESK.h) / DESK.w,
+    seen = 362 * s;
+  const remote = {
+    left: room.x + GEO.right * s + gap + text / 2 - rw / 2,
+    top: h - seen - DESK.top * rh,
+    width: rw,
+    height: rh,
+  };
   const vars = {
-    "--tx": `${room.x + GEO.right * s + gap}px`, "--tw": `${text}px`,
-    "--ty": `${room.y + GEO.glass[0][1] * s}px`, "--tb": `${seen + 14}px`,
+    "--tx": `${room.x + GEO.right * s + gap}px`,
+    "--tw": `${text}px`,
+    "--ty": `${room.y + GEO.glass[0][1] * s}px`,
+    "--tb": `${seen + 14}px`,
   } as CSSProperties;
   return { phone, w, h, room, guide, canvasH: h, vars, remote };
 }
@@ -62,7 +99,9 @@ export default function Channels() {
   const [away, setAway] = useState<{ mode: "liminal"; room: Room } | null>(null);
   const tapes = useTapes();
   const view = useRef<RemoteView | null>(null);
-  const onView = useCallback((v: RemoteView | null) => { view.current = v; }, []);
+  const onView = useCallback((v: RemoteView | null) => {
+    view.current = v;
+  }, []);
   const canvas = useRef<HTMLCanvasElement>(null);
   const guide = useRef<HTMLDivElement>(null);
   const tv = useRef<Television | null>(null);
@@ -70,12 +109,15 @@ export default function Channels() {
   const live = useRef({ at: 0, open: false, away: false, lay: null as Layout | null });
   const ch = channels[at];
 
-  useEffect(() => { live.current.away = !!away; }, [away]);
+  useEffect(() => {
+    live.current.away = !!away;
+  }, [away]);
 
   // ── the set ──
   useEffect(() => {
     const el = canvas.current!;
-    let gone = false, set: Television | null = null;
+    let gone = false,
+      set: Television | null = null;
     const measure = () => {
       const l = layout(document.documentElement.clientWidth, window.innerHeight);
       const old = live.current.lay;
@@ -92,16 +134,22 @@ export default function Channels() {
       if (gone) return;
       try {
         set = new Television(el, window.innerWidth < 900, () => setLit(true));
-      } catch { setFlat(true); setLit(true); return; }
+      } catch {
+        setFlat(true);
+        setLit(true);
+        return;
+      }
       tv.current = set;
       set.onLight = (c) => view.current?.light(c);
       set.onCam = (cam, dim) => {
-        const g = guide.current, l = live.current.lay;
+        const g = guide.current,
+          l = live.current.lay;
         if (!g || !l || l.phone) return;
         // the guide is painted on the glass: same camera, same move
         const k = cam.s / l.guide.s;
         const show = Math.max(0, dim * 1.6 - 0.6);
-        g.style.transform = k > 0.9999 ? "none" : `translate(${cam.x - l.guide.x * k}px,${cam.y - l.guide.y * k}px) scale(${k})`;
+        g.style.transform =
+          k > 0.9999 ? "none" : `translate(${cam.x - l.guide.x * k}px,${cam.y - l.guide.y * k}px) scale(${k})`;
         g.style.opacity = String(show);
         g.style.visibility = show > 0 ? "visible" : "hidden";
       };
@@ -115,26 +163,37 @@ export default function Channels() {
       set.warm([channels[(first + 1) % N], channels[(first + N - 1) % N]]);
     });
     window.addEventListener("resize", measure);
-    return () => { gone = true; window.removeEventListener("resize", measure); set?.destroy(); tv.current = null; };
+    return () => {
+      gone = true;
+      window.removeEventListener("resize", measure);
+      set?.destroy();
+      tv.current = null;
+    };
   }, []);
 
   const quiet = useCallback(() => {
-    if (video.current) { video.current.pause(); tv.current?.stop(); }
+    if (video.current) {
+      video.current.pause();
+      tv.current?.stop();
+    }
     setRolling(false);
   }, []);
 
   const { stop: stopTape } = tapes;
-  const tune = useCallback((i: number, dir: number) => {
-    const to = (i + N) % N;
-    if (to === live.current.at) return;
-    quiet();
-    stopTape();
-    live.current.at = to;
-    setAt(to);
-    tv.current?.tune(channels[to], to, dir);
-    tv.current?.warm([channels[(to + 1) % N], channels[(to + N - 1) % N]]);
-    history.replaceState(null, "", `#${channels[to].slug}`);
-  }, [quiet, stopTape]);
+  const tune = useCallback(
+    (i: number, dir: number) => {
+      const to = (i + N) % N;
+      if (to === live.current.at) return;
+      quiet();
+      stopTape();
+      live.current.at = to;
+      setAt(to);
+      tv.current?.tune(channels[to], to, dir);
+      tv.current?.warm([channels[(to + 1) % N], channels[(to + N - 1) % N]]);
+      history.replaceState(null, "", `#${channels[to].slug}`);
+    },
+    [quiet, stopTape],
+  );
   const step = useCallback((d: number) => tune(live.current.at + d, d), [tune]);
 
   const show = useCallback((on: boolean) => {
@@ -166,7 +225,9 @@ export default function Channels() {
       e.preventDefault();
       step(d);
     };
-    let sum = 0, last = 0, free = 0;
+    let sum = 0,
+      last = 0,
+      free = 0;
     const wheel = (e: globalThis.WheelEvent) => {
       const l = live.current;
       if (l.lay?.phone || l.away || l.open || e.ctrlKey) return;
@@ -185,12 +246,19 @@ export default function Channels() {
     };
     const hash = () => {
       const i = fromHash();
-      if (i >= 0) { show(false); tune(i, i > live.current.at ? 1 : -1); }
+      if (i >= 0) {
+        show(false);
+        tune(i, i > live.current.at ? 1 : -1);
+      }
     };
     addEventListener("hashchange", hash);
     addEventListener("keydown", key);
     addEventListener("wheel", wheel, { passive: false });
-    return () => { removeEventListener("hashchange", hash); removeEventListener("keydown", key); removeEventListener("wheel", wheel); };
+    return () => {
+      removeEventListener("hashchange", hash);
+      removeEventListener("keydown", key);
+      removeEventListener("wheel", wheel);
+    };
   }, [show, step, tune]);
 
   useLayoutEffect(() => {
@@ -208,7 +276,9 @@ export default function Channels() {
 
   // ── what each channel does ──
   const song = tapes.on?.song;
-  useEffect(() => { if (ch.kind === "music") tv.current?.retitle(song); }, [song, ch]);
+  useEffect(() => {
+    if (ch.kind === "music") tv.current?.retitle(song);
+  }, [song, ch]);
 
   const roll = () => {
     if (rolling) return quiet();
@@ -223,7 +293,10 @@ export default function Channels() {
 
   // ── the remote ──
   const typing = useRef({ text: "", timer: 0 });
-  useEffect(() => { const t = typing.current; return () => clearTimeout(t.timer); }, []);
+  useEffect(() => {
+    const t = typing.current;
+    return () => clearTimeout(t.timer);
+  }, []);
   const top = (then: () => void) => {
     // on a phone the set may be scrolled away: bring it back before it changes
     if (!live.current.lay?.phone || scrollY < 120) return then();
@@ -248,7 +321,10 @@ export default function Channels() {
   const press = (key: string) => {
     if (/^\d$/.test(key)) return digit(key);
     clearTimeout(typing.current.timer);
-    if (typing.current.text) { typing.current.text = ""; tv.current?.typed(null); }
+    if (typing.current.text) {
+      typing.current.text = "";
+      tv.current?.typed(null);
+    }
     if (key === "up") return top(() => step(1));
     if (key === "down") return top(() => step(-1));
     if (key === "play") return ch.kind === "music" ? tapes.toggle() : roll();
@@ -263,12 +339,15 @@ export default function Channels() {
 
   // ── swipe on the glass, turn on the dial ──
   const grab = useRef<{ x: number; y: number } | null>(null);
-  const down = (e: PointerEvent) => { grab.current = { x: e.clientX, y: e.clientY }; };
+  const down = (e: PointerEvent) => {
+    grab.current = { x: e.clientX, y: e.clientY };
+  };
   const up = (e: PointerEvent) => {
     const g = grab.current;
     grab.current = null;
     if (!g) return;
-    const dx = e.clientX - g.x, dy = e.clientY - g.y;
+    const dx = e.clientX - g.x,
+      dy = e.clientY - g.y;
     if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy) * 1.3) step(dx < 0 ? 1 : -1);
   };
   const turn = useRef<{ a: number; sum: number } | null>(null);
@@ -278,32 +357,68 @@ export default function Channels() {
   };
   const turned = useRef(false);
 
-  const spot = (x: number, y: number, w: number, h: number): CSSProperties | undefined => lay ? {
-    left: lay.room.x + x * lay.room.s, top: lay.room.y + y * lay.room.s, width: w * lay.room.s, height: h * lay.room.s,
-  } : undefined;
+  const spot = (x: number, y: number, w: number, h: number): CSSProperties | undefined =>
+    lay
+      ? {
+          left: lay.room.x + x * lay.room.s,
+          top: lay.room.y + y * lay.room.s,
+          width: w * lay.room.s,
+          height: h * lay.room.s,
+        }
+      : undefined;
   const k = GEO.knob;
 
   return (
-    <div className={`tv${lay?.phone ? " is-phone" : ""}${open ? " is-open" : ""}${lit ? " is-lit" : ""}${past ? " is-past" : ""}`} style={lay?.vars}>
+    <div
+      className={`tv${lay?.phone ? " is-phone" : ""}${open ? " is-open" : ""}${lit ? " is-lit" : ""}${past ? " is-past" : ""}`}
+      style={lay?.vars}
+    >
       <h1 className="tv-hide">Index</h1>
       <div className="tv-set" style={lay ? { height: lay.canvasH } : undefined}>
-        <canvas ref={canvas} className="tv-canvas" aria-hidden onPointerDown={down} onPointerUp={up} onPointerCancel={() => { grab.current = null; }} />
+        <canvas
+          ref={canvas}
+          className="tv-canvas"
+          aria-hidden
+          onPointerDown={down}
+          onPointerUp={up}
+          onPointerCancel={() => {
+            grab.current = null;
+          }}
+        />
         {flat && <FlatSet ch={ch} style={spot(300, 195, 568, 432)} />}
         <button
-          type="button" className="tv-dial" aria-label="Next channel" tabIndex={open ? -1 : 0}
+          type="button"
+          className="tv-dial"
+          aria-label="Next channel"
+          tabIndex={open ? -1 : 0}
           style={spot(k[0] - 72, k[1] - 72, 144, 144)}
-          onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); turn.current = { a: angle(e), sum: 0 }; turned.current = false; }}
+          onPointerDown={(e) => {
+            e.currentTarget.setPointerCapture(e.pointerId);
+            turn.current = { a: angle(e), sum: 0 };
+            turned.current = false;
+          }}
           onPointerMove={(e) => {
             const t = turn.current;
             if (!t) return;
             const a = angle(e);
             t.sum += Math.atan2(Math.sin(a - t.a), Math.cos(a - t.a));
             t.a = a;
-            if (Math.abs(t.sum) > 0.42) { step(t.sum > 0 ? 1 : -1); t.sum = 0; turned.current = true; }
+            if (Math.abs(t.sum) > 0.42) {
+              step(t.sum > 0 ? 1 : -1);
+              t.sum = 0;
+              turned.current = true;
+            }
           }}
-          onPointerUp={() => { turn.current = null; }}
-          onPointerCancel={() => { turn.current = null; }}
-          onClick={() => { if (!turned.current) step(1); turned.current = false; }}
+          onPointerUp={() => {
+            turn.current = null;
+          }}
+          onPointerCancel={() => {
+            turn.current = null;
+          }}
+          onClick={() => {
+            if (!turned.current) step(1);
+            turned.current = false;
+          }}
         />
       </div>
 
@@ -311,40 +426,91 @@ export default function Channels() {
         <div className="tv-text" key={ch.slug} data-scrolls>
           <h2 className="tv-hide">{ch.title}</h2>
           {ch.lead && <p className="tv-lead">{ch.lead}</p>}
-          {ch.kind === "project" && ch.body?.map((b) => <p key={b} className="tv-body">{b}</p>)}
+          {ch.kind === "project" &&
+            ch.body?.map((b) => (
+              <p key={b} className="tv-body">
+                {b}
+              </p>
+            ))}
           {ch.award && <p className="tv-award">{ch.award}</p>}
           {ch.kind === "music" && (
             <div className="tv-tapes">
               {tapes.tapes.map((t, i) => {
                 const on = tapes.on?.tape === i;
                 return (
-                  <button key={t.name} type="button" className="tv-act" aria-pressed={on} onClick={() => (on ? tapes.stop() : void tapes.play(i))}>
-                    <Mark on={on} />{t.name}
+                  <button
+                    key={t.name}
+                    type="button"
+                    className="tv-act"
+                    aria-pressed={on}
+                    onClick={() => (on ? tapes.stop() : void tapes.play(i))}
+                  >
+                    <Mark on={on} />
+                    {t.name}
                   </button>
                 );
               })}
             </div>
           )}
-          {ch.kind === "horror" && <button type="button" className="tv-act" aria-pressed={rolling} onClick={roll}><Mark on={rolling} />{rolling ? "Stop the tape" : "Play the tape"}</button>}
-          {ch.kind === "luca" && <Link className="tv-act" href="/luca">See all his photos</Link>}
-          {ch.kind === "stare" && <Link className="tv-act" href="/stare">Full screen</Link>}
-          {(ch.kind === "backrooms" || ch.kind === "scrambled") && <button type="button" className="tv-act" onClick={enter}>Open</button>}
+          {ch.kind === "horror" && (
+            <button type="button" className="tv-act" aria-pressed={rolling} onClick={roll}>
+              <Mark on={rolling} />
+              {rolling ? "Stop the tape" : "Play the tape"}
+            </button>
+          )}
+          {ch.kind === "luca" && (
+            <Link className="tv-act" href="/luca">
+              See all his photos
+            </Link>
+          )}
+          {ch.kind === "stare" && (
+            <Link className="tv-act" href="/stare">
+              Full screen
+            </Link>
+          )}
+          {(ch.kind === "backrooms" || ch.kind === "scrambled") && (
+            <button type="button" className="tv-act" onClick={enter}>
+              Open
+            </button>
+          )}
         </div>
       </section>
 
-      <div ref={guide} className="tv-guide" inert={!open && !lay?.phone} role={lay?.phone ? undefined : "dialog"} aria-label="All channels"
-        onClick={(e) => { if (!(e.target as Element).closest("button")) show(false); }}>
+      <div
+        ref={guide}
+        className="tv-guide"
+        inert={!open && !lay?.phone}
+        role={lay?.phone ? undefined : "dialog"}
+        aria-label="All channels"
+        onClick={(e) => {
+          if (!(e.target as Element).closest("button")) show(false);
+        }}
+      >
         <div className="tv-guide-in">
           <ul className="tv-grid is-work" aria-label="Projects">
-            {channels.slice(0, PROJECT_COUNT).map((c, i) => <Tile key={c.slug} c={c} big={!i} on={i === at} pick={() => pick(i)} />)}
+            {channels.slice(0, PROJECT_COUNT).map((c, i) => (
+              <Tile key={c.slug} c={c} big={!i} on={i === at} pick={() => pick(i)} />
+            ))}
           </ul>
           <ul className="tv-grid is-life" aria-label="Personal">
-            {channels.slice(PROJECT_COUNT).map((c, i) => <Tile key={c.slug} c={c} on={i + PROJECT_COUNT === at} pick={() => pick(i + PROJECT_COUNT)} />)}
+            {channels.slice(PROJECT_COUNT).map((c, i) => (
+              <Tile key={c.slug} c={c} on={i + PROJECT_COUNT === at} pick={() => pick(i + PROJECT_COUNT)} />
+            ))}
           </ul>
         </div>
       </div>
 
-      {lay && <Remote key={lay.phone ? "phone" : "desk"} phone={lay.phone} style={lay.remote} hidden={open || !!away} play={playKey} press={press} onView={onView} />}
+      {lay && (
+        <Remote
+          key={lay.phone ? "phone" : "desk"}
+          phone={lay.phone}
+          style={lay.remote}
+          hidden={open || !!away}
+          play={playKey}
+          press={press}
+          onView={onView}
+        />
+      )}
 
       {away && <ScreamGate mode={away.mode} room={away.room} back="Back" onClose={() => setAway(null)} />}
     </div>
@@ -355,8 +521,17 @@ function Tile({ c, big, on, pick }: { c: Channel; big?: boolean; on: boolean; pi
   return (
     <li>
       <button type="button" className="tv-tile" aria-current={on || undefined} onClick={pick}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <span className="tv-shot"><img src={(big && c.pics[0]?.src) || c.thumb} alt="" width={560} height={420} loading="lazy" decoding="async" /></span>
+        <span className="tv-shot">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={(big && c.pics[0]?.src) || c.thumb}
+            alt=""
+            width={560}
+            height={420}
+            loading="lazy"
+            decoding="async"
+          />
+        </span>
         <span className="tv-name">{c.title}</span>
       </button>
     </li>
@@ -376,6 +551,10 @@ function FlatSet({ ch, style }: { ch: Channel; style?: CSSProperties }) {
 
 const Mark = ({ on }: { on: boolean }) => (
   <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden>
-    {on ? <path d="M4 3h4v14H4zM12 3h4v14h-4z" fill="currentColor" /> : <path d="M4 2.5v15L17 10z" fill="currentColor" />}
+    {on ? (
+      <path d="M4 3h4v14H4zM12 3h4v14h-4z" fill="currentColor" />
+    ) : (
+      <path d="M4 2.5v15L17 10z" fill="currentColor" />
+    )}
   </svg>
 );

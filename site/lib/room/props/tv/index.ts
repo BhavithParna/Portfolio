@@ -8,14 +8,14 @@ import {
   type Mesh,
   type MeshBasicMaterial,
   type Texture,
-} from 'three';
-import { defineProp, type PropContext, type PropModule } from '../types';
-import { crtUniforms, fitFor, patchCrt } from './crt';
+} from "three";
+import { defineProp, type PropContext, type PropModule } from "../types";
+import { crtUniforms, fitFor, patchCrt } from "./crt";
 
 /**
  * The TV (direction 2). Idle it plays a tape: a 40 s found-footage VHS loop of an empty office
  * corridor on a security camera, made with HyperFrames from public-domain and CC0 footage
- * (room-src/video/tv-horror/, licences in plan/LICENSES.md). The video is muted, loops, and is
+ * (room-src/video/tv-horror/, licences in docs/LICENSES.md). The video is muted, loops, and is
  * fetched only once the screen has been drawn and the browser is idle; it pauses while the
  * screen is off camera, the room is not drawing, or the tab is hidden. Until it can play (or if it
  * cannot load, or under reduced motion) the screen shows the tape's poster frame under snow.
@@ -26,10 +26,10 @@ import { crtUniforms, fitFor, patchCrt } from './crt';
  */
 const VIDEO = {
   sources: [
-    { src: '/room/video/tv-horror.mp4', type: 'video/mp4' },
-    { src: '/room/video/tv-horror.webm', type: 'video/webm' },
+    { src: "/room/video/tv-horror.mp4", type: "video/mp4" },
+    { src: "/room/video/tv-horror.webm", type: "video/webm" },
   ],
-  poster: '/room/video/tv-horror-poster.jpg',
+  poster: "/room/video/tv-horror-poster.jpg",
   aspect: 4 / 3,
   /** The screen counts as seen for this long after it was last drawn (ms). */
   seenFor: 600,
@@ -54,10 +54,10 @@ function hash01(n: number, salt = 0): number {
 }
 
 function makeNoise(w: number, h: number, seed: number): HTMLCanvasElement {
-  const c = document.createElement('canvas');
+  const c = document.createElement("canvas");
   c.width = w;
   c.height = h;
-  const g = c.getContext('2d')!;
+  const g = c.getContext("2d")!;
   const img = g.createImageData(w, h);
   for (let i = 0; i < w * h; i++) {
     const v = Math.floor(hash01(i, seed) * 256);
@@ -74,8 +74,8 @@ function makeNoise(w: number, h: number, seed: number): HTMLCanvasElement {
 function screenAspect(meshes: readonly Mesh[]): number {
   const mesh = meshes[0];
   if (!mesh) return VIDEO.aspect;
-  const pos = mesh.geometry.getAttribute('position');
-  const nrm = mesh.geometry.getAttribute('normal');
+  const pos = mesh.geometry.getAttribute("position");
+  const nrm = mesh.geometry.getAttribute("normal");
   if (!pos || !nrm) return VIDEO.aspect;
   mesh.updateWorldMatrix(true, false);
   const n = new Vector3().fromBufferAttribute(nrm, 0).transformDirection(mesh.matrixWorld);
@@ -89,7 +89,7 @@ function screenAspect(meshes: readonly Mesh[]): number {
   let y0 = Infinity;
   let y1 = -Infinity;
   for (const m of meshes) {
-    const a = m.geometry.getAttribute('position');
+    const a = m.geometry.getAttribute("position");
     if (!a) continue;
     m.updateWorldMatrix(true, false);
     for (let i = 0; i < a.count; i++) {
@@ -108,7 +108,7 @@ function screenAspect(meshes: readonly Mesh[]): number {
 }
 
 export default defineProp({
-  ids: ['tv'],
+  ids: ["tv"],
   create(ctx: PropContext): PropModule {
     let canvas: HTMLCanvasElement | null = null;
     let g: CanvasRenderingContext2D | null = null;
@@ -150,7 +150,7 @@ export default defineProp({
       if (!g) return;
       if (poster?.complete && poster.naturalWidth) g.drawImage(poster, 0, 0, W, H);
       else {
-        g.fillStyle = '#0d0e10';
+        g.fillStyle = "#0d0e10";
         g.fillRect(0, 0, W, H);
       }
       snow(ctx.reducedMotion ? 0.06 : 0.1);
@@ -159,7 +159,7 @@ export default defineProp({
     // under the tape's own screen (lib/room/horror/screen.ts) while it runs: black, faint snow
     const drawScare = () => {
       if (!g) return;
-      g.fillStyle = '#000';
+      g.fillStyle = "#000";
       g.fillRect(0, 0, W, H);
       snow(0.05);
     };
@@ -206,18 +206,18 @@ export default defineProp({
 
     const startLoad = () => {
       if (video || videoFailed || ctx.reducedMotion) return;
-      const v = document.createElement('video');
+      const v = document.createElement("video");
       v.muted = true;
       v.defaultMuted = true;
       v.loop = true;
       v.playsInline = true;
-      v.setAttribute('playsinline', '');
-      v.setAttribute('muted', '');
-      v.crossOrigin = 'anonymous';
-      v.preload = 'auto';
+      v.setAttribute("playsinline", "");
+      v.setAttribute("muted", "");
+      v.crossOrigin = "anonymous";
+      v.preload = "auto";
       v.disablePictureInPicture = true;
       for (const s of VIDEO.sources) {
-        const el = document.createElement('source');
+        const el = document.createElement("source");
         el.src = s.src;
         el.type = s.type;
         v.appendChild(el);
@@ -226,14 +226,14 @@ export default defineProp({
         if (videoFailed) return;
         videoFailed = true;
         videoReady = false;
-        console.warn('[room] tv: the tape did not load; showing its poster');
+        console.warn("[room] tv: the tape did not load; showing its poster");
         syncMap();
       };
       // a <source> that fails fires on the source; the last one failing means no tape
-      v.lastElementChild?.addEventListener('error', fail, { signal: abort.signal });
-      v.addEventListener('error', fail, { signal: abort.signal });
+      v.lastElementChild?.addEventListener("error", fail, { signal: abort.signal });
+      v.addEventListener("error", fail, { signal: abort.signal });
       v.addEventListener(
-        'canplay',
+        "canplay",
         () => {
           if (videoFailed || videoReady) return;
           const tex = new VideoTexture(v);
@@ -264,30 +264,30 @@ export default defineProp({
 
     return {
       mount() {
-        if (!ctx.screens.includes('tv')) {
+        if (!ctx.screens.includes("tv")) {
           console.warn('[room] tv: no "tv" screen mesh');
           return;
         }
-        canvas = document.createElement('canvas');
+        canvas = document.createElement("canvas");
         canvas.width = W;
         canvas.height = H;
-        g = canvas.getContext('2d');
+        g = canvas.getContext("2d");
         noise = makeNoise(W / 2 + 60, H / 2 + 30, 11);
         canvasTex = new CanvasTexture(canvas);
         canvasTex.colorSpace = SRGBColorSpace;
         canvasTex.minFilter = LinearFilter;
         canvasTex.generateMipmaps = false;
         poster = new Image();
-        poster.decoding = 'async';
-        poster.addEventListener('load', () => renderCanvas(), { signal: abort.signal });
+        poster.decoding = "async";
+        poster.addEventListener("load", () => renderCanvas(), { signal: abort.signal });
         poster.src = VIDEO.poster;
         renderCanvas();
-        unregister = ctx.registerScreen('tv', canvasTex, { intensity: INTENSITY });
+        unregister = ctx.registerScreen("tv", canvasTex, { intensity: INTENSITY });
 
         // the material the engine made for this screen: CRT patch, and swapped maps from here on
         screenMeshes = ctx.meshes.filter((m) => {
           const mat = m.material as Material | Material[];
-          return !Array.isArray(mat) && mat.name === 'screen:tv';
+          return !Array.isArray(mat) && mat.name === "screen:tv";
         });
         material = (screenMeshes[0]?.material as MeshBasicMaterial | undefined) ?? null;
         if (material) {
@@ -303,7 +303,7 @@ export default defineProp({
           restoreHooks.push(() => (m.onBeforeRender = prev));
         }
 
-        document.addEventListener('visibilitychange', syncPlayback, { signal: abort.signal });
+        document.addEventListener("visibilitychange", syncPlayback, { signal: abort.signal });
         // the room can stop drawing without telling props (route change, held loop): pause then
         watchdog = window.setInterval(syncPlayback, 1000);
       },
@@ -323,7 +323,7 @@ export default defineProp({
         if (showing() === canvasTex && elapsed - lastDraw >= 1 / FPS) renderCanvas();
       },
       pointer(e) {
-        if (e.type === 'click') ctx.scare?.toggle();
+        if (e.type === "click") ctx.scare?.toggle();
       },
       focus() {},
       blur() {},
@@ -339,8 +339,8 @@ export default defineProp({
         unregister = null;
         if (video) {
           video.pause();
-          video.removeAttribute('src');
-          for (const s of [...video.querySelectorAll('source')]) s.remove();
+          video.removeAttribute("src");
+          for (const s of [...video.querySelectorAll("source")]) s.remove();
           video.load();
         }
         video = null;

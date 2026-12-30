@@ -1,42 +1,45 @@
 /** Site-wide facts shared by the room's sheets. Mirrors the portfolio's Contact section. */
 
-export const OWNER = 'Bhavith Parna';
+export const OWNER = "Bhavith Parna";
 
 export const CONTACT = [
-  { label: 'Email', value: 'bhavithparna6@gmail.com', href: 'mailto:bhavithparna6@gmail.com' },
-  { label: 'GitHub', value: '@BhavithParna', href: 'https://github.com/BhavithParna' },
-  { label: 'LinkedIn', value: 'in/bhavith-parna', href: 'https://www.linkedin.com/in/bhavith-parna-2920b0178/' },
+  { label: "Email", value: "bhavithparna6@gmail.com", href: "mailto:bhavithparna6@gmail.com" },
+  { label: "GitHub", value: "@BhavithParna", href: "https://github.com/BhavithParna" },
+  { label: "LinkedIn", value: "in/bhavith-parna", href: "https://www.linkedin.com/in/bhavith-parna-2920b0178/" },
 ] as const;
 
-export const SKY_CREDIT = { author: 'Ivan Levy', href: 'https://unsplash.com/@ilevyv', source: 'Unsplash' } as const;
+export const SKY_CREDIT = { author: "Ivan Levy", href: "https://unsplash.com/@ilevyv", source: "Unsplash" } as const;
 /** CC BY 4.0: the sleeping dog scan ("Rocco Sleeping" by jtressle) must be credited wherever the room is shown. */
-export const DOG_CREDIT = { author: 'jtressle', href: 'https://sketchfab.com/3d-models/rocco-sleeping-aa1b62997735447099132d491ea90aeb', licence: 'CC BY 4.0' } as const;
+export const DOG_CREDIT = {
+  author: "jtressle",
+  href: "https://sketchfab.com/3d-models/rocco-sleeping-aa1b62997735447099132d491ea90aeb",
+  licence: "CC BY 4.0",
+} as const;
 
 /**
  * The portfolio's home page. The room and the portfolio are one Next app now, so every link out of
  * the room is a same-origin path and the window hands over with a client-side navigation
  * (components/room/RoomApp.tsx), not a page load.
  */
-export const PORTFOLIO_URL = '/home';
+export const PORTFOLIO_URL = "/home";
 
 /** A page of the portfolio by its path from the origin (`/luca`). */
 export function portfolioPage(path: string): string {
-  return `/${path.replace(/^\/+/, '')}`;
+  return `/${path.replace(/^\/+/, "")}`;
 }
 
 /** A project's entry in the build log. The one place that route is spelled. */
 export function projectUrl(slug: string): string {
-  return `${portfolioPage('builds')}#${encodeURIComponent(slug)}`;
+  return `${portfolioPage("builds")}#${encodeURIComponent(slug)}`;
 }
 
 /** About copy, taken verbatim from the portfolio's About section. */
 export const ABOUT = {
-  lead:
-    'I’m Bhavith, a fourth-year biomedical engineering student in Hyderabad. I build things that sit between people and machines: a drone you steer with brain signals, a rehab game for kids with cerebral palsy.',
+  lead: "I’m Bhavith, a fourth-year biomedical engineering student in Hyderabad. I build things that sit between people and machines: a drone you steer with brain signals, a rehab game for kids with cerebral palsy.",
   facts: [
-    ['Studies', 'B.Tech, Biomedical Engineering, B.V. Raju Institute of Technology'],
-    ['Class of', '2027'],
-    ['Based', 'Hyderabad, Telangana'],
-    ['Status', 'Open to opportunities'],
+    ["Studies", "B.Tech, Biomedical Engineering, B.V. Raju Institute of Technology"],
+    ["Class of", "2027"],
+    ["Based", "Hyderabad, Telangana"],
+    ["Status", "Open to opportunities"],
   ],
 } as const;

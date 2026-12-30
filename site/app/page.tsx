@@ -18,7 +18,15 @@ export default function RoomPage() {
       </picture>
       <h1 className="sr-only">Bhavith Parna, the room</h1>
       <noscript>
-        <p style={{ position: "absolute", left: 28, bottom: 30, color: "#f4ecd8", fontFamily: "var(--font-mono, monospace)" }}>
+        <p
+          style={{
+            position: "absolute",
+            left: 28,
+            bottom: 30,
+            color: "#f4ecd8",
+            fontFamily: "var(--font-mono, monospace)",
+          }}
+        >
           The room needs JavaScript. <Link href="/home">Read the portfolio</Link>
         </p>
       </noscript>
