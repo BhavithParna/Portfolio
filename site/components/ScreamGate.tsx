@@ -80,7 +80,11 @@ function roll(forced?: Room): Scene {
   return { room, seed: Math.floor(Math.random() * 1e9), level: `LEVEL ${L.level} · ${L.name.toUpperCase()}`, line: L.line };
 }
 
-export default function ScreamGate({ mode, href, room, onClose }: { mode: "scream" | "liminal"; href?: string; room?: Room; onClose: () => void }) {
+export default function ScreamGate({ mode, href, room, back, onClose }: {
+  mode: "scream" | "liminal"; href?: string; room?: Room; onClose: () => void;
+  /** the last line of a level, where it was not reached from the Library */
+  back?: string;
+}) {
   // Portal to <body>: the stage lives inside a z-index:1 wrapper, and the
   // dock sits above that, so the overlay has to escape the stacking context.
   const [host, setHost] = useState<HTMLElement | null>(null);
@@ -89,7 +93,7 @@ export default function ScreamGate({ mode, href, room, onClose }: { mode: "screa
     return () => cancelAnimationFrame(id);
   }, []);
   if (!host) return null;
-  return createPortal(mode === "scream" ? <Scream href={href} onClose={onClose} /> : <Liminal room={room} onClose={onClose} />, host);
+  return createPortal(mode === "scream" ? <Scream href={href} onClose={onClose} /> : <Liminal room={room} back={back} onClose={onClose} />, host);
 }
 
 /* ── the one-time scare ── */
@@ -183,7 +187,7 @@ function Scream({ href, onClose }: { href?: string; onClose: () => void }) {
 }
 
 /* ── every trip after that ── */
-function Liminal({ room, onClose }: { room?: Room; onClose: () => void }) {
+function Liminal({ room, back, onClose }: { room?: Room; back?: string; onClose: () => void }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const scene = useMemo(() => roll(room), []);
   const [leaving, setLeaving] = useState(false);
@@ -214,7 +218,7 @@ function Liminal({ room, onClose }: { room?: Room; onClose: () => void }) {
   }, []);
 
   return (
-    <div className="sg" data-room={scene.room} data-leaving={leaving} onClick={finish} role="dialog" aria-label="You have left the library">
+    <div className="sg" data-room={scene.room} data-leaving={leaving} onClick={finish} role="dialog" aria-label={back ? "The Backrooms" : "You have left the library"}>
       <LiminalSpace room={scene.room} seed={scene.seed} />
       <div className="sg-grain" />
       <div className="sg-vignette" />
@@ -223,7 +227,7 @@ function Liminal({ room, onClose }: { room?: Room; onClose: () => void }) {
         <span className="sg-404-eyebrow">{scene.level}</span>
         <span className="sg-404-code" data-text="ERROR 404">ERROR 404</span>
         <span className="sg-404-msg">{scene.line}</span>
-        <span className="sg-404-count">finding your way back to the shelf…</span>
+        <span className="sg-404-count">{back ?? "finding your way back to the shelf…"}</span>
       </div>
 
       <span className="sg-skip">

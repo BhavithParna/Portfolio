@@ -1,137 +1,208 @@
-/* /builds: the build log, in the Night Edition. Tokens come from edition.css;
-   the fallbacks are the same values so the page stands alone. */
+/* /builds, in the Night Edition. Tokens come from edition.css.
+   The type is drawn by components/builds/stage.ts, which places itself from
+   --mh-h and .bl-top's side padding, and sets --foot (the picture's lower edge)
+   on phones. */
 .bl-page {
-  --navy: var(--ed-navy, #0b1a2e);
-  --navy2: var(--ed-navy-2, #0f2240);
-  --cream: var(--ed-cream, #f1e9dc);
-  --ember: var(--ed-ember, #d9773f);
-  --rule: rgba(241, 233, 220, 0.2);
-  --gutter: clamp(1.25rem, 5vw, 5rem);
-  --datew: 9.5rem;
-  min-height: 100vh;
-  background: linear-gradient(var(--navy), var(--navy2));
-  color: var(--cream);
-  font-family: var(--ed-body, var(--font-newsreader), Georgia, serif);
-  font-size: clamp(1.0625rem, 1vw + 0.8rem, 1.1875rem);
-  line-height: 1.6;
-  padding: calc(var(--mh-h, 56px) + clamp(2.5rem, 6vw, 5.5rem)) var(--gutter) 8rem;
-}
-
-.bl-head { max-width: 70rem; margin: 0 auto clamp(3rem, 8vw, 6rem); }
-.bl-title {
-  font-family: var(--ed-display, var(--font-playfair), serif);
-  font-weight: 700;
-  font-size: clamp(4rem, 14vw, 11rem);
-  line-height: 0.95;
-  letter-spacing: -0.015em;
-  margin: 0;
-}
-
-.bl-spine { list-style: none; margin: 0 auto; padding: 0; max-width: 70rem; }
-
-.bl-entry {
-  position: relative;
-  display: grid;
-  grid-template-columns: var(--datew) 1fr;
-  column-gap: clamp(2rem, 4vw, 3.5rem);
-  padding-bottom: clamp(4rem, 8vw, 6.5rem);
-  scroll-margin-top: 6rem;
-}
-/* the spine: one hairline down the gap between date and entry */
-.bl-entry::before {
-  content: "";
-  position: absolute;
-  top: 0.9rem; bottom: -0.9rem;
-  left: calc(var(--datew) + clamp(1rem, 2vw, 1.75rem));
-  width: 1px;
-  background: var(--rule);
-}
-.bl-entry:last-child::before { bottom: auto; height: 3rem; background: linear-gradient(var(--rule), transparent); }
-.bl-dot {
-  position: absolute;
-  top: 0.55rem;
-  left: calc(var(--datew) + clamp(1rem, 2vw, 1.75rem) - 4px);
-  width: 9px; height: 9px;
-  border-radius: 50%;
-  background: var(--navy);
-  border: 1px solid var(--ember);
-}
-.bl-entry:target .bl-dot { background: var(--ember); }
-
-.bl-when {
-  font-family: var(--ed-mono, var(--font-geist-mono), monospace);
-  font-size: 0.78rem;
+  /* the same edges as the running head */
+  --side: var(--ed-gutter);
+  background: var(--ed-navy);
+  color: var(--ed-cream);
+  font-family: var(--ed-body);
+  font-size: clamp(1.25rem, 1.02vw, 1.65rem);
   line-height: 1.5;
-  letter-spacing: 0.02em;
-  padding-top: 0.45rem;
-  text-align: right;
 }
-.bl-date { display: block; color: var(--cream); }
-.bl-ctx { display: block; color: rgba(241, 233, 220, 0.55); }
+.bl-flow { position: relative; }
 
-.bl-body { min-width: 0; padding-left: clamp(0.5rem, 1.5vw, 1.25rem); }
+/* one screen that stays while the page goes by */
+.bl-run { position: relative; padding-bottom: 4svh; }
+.bl-rail { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.bl-stage { position: sticky; top: 0; height: 100svh; }
+.bl-type { position: absolute; inset: 0; width: 100%; height: 100svh; }
+.bl-cover { display: none; }
+.bl-live {
+  position: absolute;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.bl-live[hidden] { display: none; }
+.bl-live:focus-visible, .bl-tile-title:focus-visible, .bl-pause:focus-visible {
+  outline: 2px solid var(--ed-ember);
+  outline-offset: 6px;
+}
+
+.bl-top {
+  height: 100svh;
+  padding: 0 var(--side) 9svh;
+  display: flex;
+  align-items: flex-end;
+}
+.bl-title {
+  font-family: var(--ed-display);
+  font-weight: 500;
+  font-size: clamp(6rem, 25vw, 27rem);
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+  margin-left: -0.03em;
+}
+/* in pieces, on the canvas (stage.ts) */
+.bl-title[data-apart] .ed-echo-fill { opacity: 0; }
+.bl-title[data-apart] .ed-echo-layer { filter: opacity(var(--outline)); }
+
+/* ─── An entry ────────────────────────────────────────────────── */
+.bl-list { list-style: none; }
+.bl-entry {
+  min-height: 92svh;
+  margin-top: calc(var(--gap) * 50svh);
+  scroll-margin-top: 4svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  /* --pad: stage.ts centres the words and the picture as one pair */
+  padding-left: var(--pad, var(--side));
+}
+.bl-words { position: relative; width: 34vw; }
+.bl-when { font-size: 0.95em; line-height: 1.4; }
+.bl-date { color: #e5834a; margin-right: 0.5em; }
 .bl-name {
-  font-family: var(--ed-display, var(--font-playfair), serif);
-  font-weight: 700;
-  font-size: clamp(1.9rem, 3.6vw, 3rem);
+  font-family: var(--ed-display);
+  font-weight: 500;
+  font-size: clamp(2.25rem, 3.3vw, 5rem);
   line-height: 1.08;
-  margin: 0 0 0.9rem;
+  letter-spacing: -0.01em;
+  margin-top: 0.9rem;
+  margin-bottom: 1.6rem;
   text-wrap: balance;
 }
-.bl-what { margin: 0; max-width: 38em; font-size: 1.12em; }
+/* room for descenders inside each line's mask */
+.bl-name .ed-reveal-line { padding-bottom: 0.18em; }
+.bl-name .ed-reveal-line-mask { margin-bottom: -0.18em; }
+.bl-whole { white-space: nowrap; }
+.bl-point { max-width: 27em; }
+.bl-point + .bl-point { margin-top: 0.85rem; }
 
-.bl-detail { margin-top: 2rem; display: grid; gap: 2rem; }
-.bl-detail.has-photo { grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr); align-items: start; }
-.bl-text { display: grid; gap: 1.5rem; max-width: 36em; align-content: start; }
-.bl-row p { margin: 0; }
-.bl-k {
-  margin: 0 0 0.25rem;
-  font-family: var(--ed-mono, var(--font-geist-mono), monospace);
-  font-weight: 400;
-  font-size: 0.78rem;
-  letter-spacing: 0.02em;
-  color: var(--ember);
+/* ─── All nine ────────────────────────────────────────────────── */
+.bl-all {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(3rem, 7svh, 5rem) clamp(2.5rem, 5vw, 6rem);
+  margin-top: 16svh;
+  padding: 0 var(--side) 16svh;
 }
-.bl-num { display: flex; align-items: baseline; gap: 1rem; border-top: 1px solid var(--rule); padding-top: 1rem; }
-.bl-fig {
-  font-family: var(--ed-display, var(--font-playfair), serif);
-  font-size: clamp(2.75rem, 5vw, 4rem);
-  line-height: 1;
-  color: var(--ember);
+/* it is still being made, on the canvas (stage.ts): one takes over from the other in the same frame */
+.bl-tile[data-out] { pointer-events: none; }
+.bl-tile[data-out] .bl-tile-art { opacity: 0; }
+.bl-tile-art { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.bl-tile-title {
+  display: block;
+  margin-top: 0.75rem;
+  color: inherit;
+  font-size: 1.125rem;
+  line-height: 1.3;
+  text-wrap: balance;
+  text-decoration: underline transparent;
+  text-underline-offset: 0.2em;
+  transition: text-decoration-color 0.2s;
+  /* its words rise into it once the picture is there; room for descenders */
+  overflow: clip;
+  padding-bottom: 0.2em;
 }
-.bl-figk { font-family: var(--ed-mono, var(--font-geist-mono), monospace); font-size: 0.78rem; line-height: 1.4; }
+.bl-tile-title > span { display: block; transition: translate 0.9s var(--ed-ease-out); }
+.bl-tile[data-out] .bl-tile-title > span { translate: 0 130%; transition: translate 0.3s ease-in; }
+.bl-tile:hover .bl-tile-title, .bl-tile-title:focus-visible { text-decoration-color: currentColor; }
 
-.bl-photo { margin: 0; width: min(100%, 26rem); }
-.bl-photo.tall { width: min(100%, 17rem); }
-.bl-photo img { display: block; width: 100%; height: 100%; object-fit: cover; border: 1px solid var(--rule); }
+/* ─── Pause ───────────────────────────────────────────────────── */
+.bl-foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  height: 0;
+  pointer-events: none;
+}
+.bl-pause {
+  position: absolute;
+  right: var(--side);
+  bottom: 0.75rem;
+  padding: 0.6rem 0;
+  border: 0;
+  background: none;
+  color: var(--ed-cream);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  font-size: 0.9375rem;
+  line-height: 1.3;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.bl-pause:hover { text-decoration: underline; text-underline-offset: 0.25em; }
 
-/* scroll-in for the pieces Reveal doesn't handle */
-@media (prefers-reduced-motion: no-preference) {
-  [data-fade] { transition: opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1), transform 0.9s cubic-bezier(0.16, 1, 0.3, 1); }
-  [data-fade="wait"] { opacity: 0; transform: translateY(18px); }
-  [data-fade="in"] { opacity: 1; transform: none; }
+/* ─── One column: the picture stays, the words pass under it ──── */
+@media (max-width: 1000px) {
+  .bl-page { --side: clamp(1.25rem, 5vw, 3rem); font-size: 1.1875rem; }
+  .bl-flow { --foot: calc(var(--mh-h) + min(100vw * 44 / 56, 30svh)); }
+  .bl-run { padding-bottom: 0; }
+  .bl-stage { height: var(--foot); }
+  /* page-coloured, so words fade out as they reach the picture */
+  .bl-cover {
+    display: block;
+    height: calc(var(--foot) + 1.5rem);
+    background: linear-gradient(var(--ed-navy) calc(100% - 1.5rem), transparent);
+    opacity: 0;
+    transition: opacity 0.35s;
+  }
+  .bl-flow[data-held] .bl-cover { opacity: 1; }
+  /* the same behind the running head, where no picture covers the page */
+  .bl-flow::before {
+    content: "";
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 2;
+    height: calc(var(--mh-h) + env(safe-area-inset-top, 0px) + 1rem);
+    background: linear-gradient(var(--ed-navy) calc(100% - 1rem), transparent);
+    pointer-events: none;
+  }
+  .bl-top { padding-bottom: 14svh; }
+  .bl-title { font-size: 31vw; }
+  .bl-entry {
+    min-height: 0;
+    justify-content: flex-start;
+    margin-top: 0;
+    /* below: clear of the next title's edge */
+    padding: 0 var(--side) 2.25rem;
+    scroll-margin-top: calc(var(--foot) + 1.5rem);
+  }
+  .bl-words { width: auto; max-width: 38rem; }
+  /* the space after an entry belongs to it, so its title can wait there */
+  .bl-flow[data-live] .bl-words::after { content: ""; display: block; height: calc(18svh + var(--after) * 30svh); }
+  /* date and title wait under the picture while their text goes by behind them */
+  .bl-flow[data-live] .bl-head {
+    position: sticky;
+    top: var(--foot);
+    z-index: 1;
+    margin: -1.5rem calc(var(--side) * -1) 0;
+    padding: 1.5rem var(--side) 1rem;
+    background: linear-gradient(var(--ed-navy) calc(100% - 1rem), transparent);
+  }
+  .bl-flow[data-live] .bl-name { margin-bottom: 0; }
+  .bl-when { font-size: 1.125rem; }
+  .bl-name { font-size: clamp(2rem, 8.4vw, 3rem); margin-top: 0.5rem; margin-bottom: 1rem; }
+  .bl-all {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2.25rem 1.5rem;
+    margin-top: 12svh;
+    padding-bottom: 7rem;
+  }
+  .bl-tile-title { font-size: 1.0625rem; }
 }
 
-@media (max-width: 760px) {
-  .bl-page { --datew: 0px; }
-  .bl-entry { display: block; padding-left: 1.5rem; }
-  .bl-entry::before { left: 4px; }
-  .bl-dot { left: 0; }
-  .bl-when { text-align: left; padding: 0 0 0.6rem; }
-  .bl-date, .bl-ctx { display: inline; }
-  .bl-date::after { content: " · "; color: var(--rule); }
-  .bl-body { padding-left: 0; }
-  .bl-detail.has-photo { grid-template-columns: 1fr; }
+/* ─── Reduced motion: each entry beside its own finished still ── */
+@media (prefers-reduced-motion: reduce) {
+  .bl-top { height: 78svh; }
+  .bl-entry { min-height: 0; margin-top: calc(18svh + var(--gap) * 30svh); scroll-margin-top: calc(var(--mh-h) + 6svh); }
+  .bl-entry .bl-art { width: 100%; margin-top: 2rem; }
 }
-
-/* placeholder until the owner supplies the build log */
-.bl-soon {
-  max-width: 70rem;
-  margin: 3rem auto 0;
-  font-family: var(--ed-display, var(--font-playfair), serif);
-  font-style: italic;
-  font-size: clamp(1.6rem, 3.2vw, 2.6rem);
-  line-height: 1.2;
-  color: var(--cream);
-  text-align: left;
+@media (prefers-reduced-motion: reduce) and (min-width: 1001px) {
+  .bl-entry { flex-direction: row; align-items: center; justify-content: space-between; padding-right: var(--side); }
+  .bl-entry .bl-art { width: min((100vw - var(--side) * 2) * 0.42, 71svh); margin-top: 0; }
+  .bl-entry:first-child { margin-top: 30svh; }
 }

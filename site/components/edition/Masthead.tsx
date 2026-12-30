@@ -12,7 +12,7 @@ import { sectionAtReadingLine, useDocked, type HomeSection } from "./dock";
     left    the name, small, in Playfair (on /home it fades in once the hero
             name has gone into the clouds)
     centre  "Night edition" and tonight's real moon phase, in mono
-    right   About, Library, Builds, Contact, The room
+    right   About, Index, Builds, Contact, The room
   A hairline rule underneath; a night scrim fades in behind it once the page
   has scrolled under it. On /home the section links glide (Lenis); from any
   other page they go to /home#section.
@@ -23,7 +23,7 @@ const HOME = "/home";
 type Item = { label: string; section?: HomeSection; href: string };
 const LINKS: Item[] = [
   { label: "About", section: "about", href: `${HOME}#about` },
-  { label: "Library", href: "/library" },
+  { label: "Index", href: "/index" },
   { label: "Builds", href: "/builds" },
   { label: "Contact", section: "contact", href: `${HOME}#contact` },
   { label: "The room", href: "/" },

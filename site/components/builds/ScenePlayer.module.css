@@ -1,0 +1,13 @@
+/* :where keeps these at zero weight, so a page's own class on the picture wins */
+:where(.scene) {
+  display: block;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 56 / 44;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+:where(.scene[tabindex]) { cursor: pointer; }
+:where(.scene):focus-visible { outline: 2px solid var(--ed-ember); outline-offset: 6px; }
+.scene > canvas { position: absolute; display: block; }

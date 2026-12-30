@@ -13,7 +13,7 @@ import { clearArrivalFromRoom, peekArrivalFromRoom } from "@/lib/roomHandoff";
   (Lenis + ScrollTrigger, no nested scroll containers):
   the cover (Hero) sinks through the clouds into About, then Contact.
   The running header is the root layout's masthead; the grain belongs to
-  this page. The Library has its own page (/library).
+  this page. The Index has its own page (/index).
 */
 export default function Home() {
   // Arrived through the room's window (a client-side navigation): the camera has just flown into
