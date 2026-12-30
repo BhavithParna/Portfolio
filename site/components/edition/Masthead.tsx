@@ -23,7 +23,7 @@ const HOME = "/home";
 type Item = { label: string; section?: HomeSection; href: string };
 const LINKS: Item[] = [
   { label: "About", section: "about", href: `${HOME}#about` },
-  { label: "Index", href: "/index" },
+  { label: "Index", href: "/channels" },
   { label: "Builds", href: "/builds" },
   { label: "Contact", section: "contact", href: `${HOME}#contact` },
   { label: "The room", href: "/" },

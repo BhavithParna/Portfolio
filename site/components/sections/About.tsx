@@ -481,7 +481,7 @@ export default function About() {
           <span className="ab-mask"><span className="ab-mask-in">The work is in</span></span>{" "}
           <span className="ab-mask">
             <span className="ab-mask-in">
-              <Link href="/index" className="ab-link">
+              <Link href="/channels" className="ab-link">
                 the Index<span className="ab-rule" aria-hidden="true" />
               </Link>
               .

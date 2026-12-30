@@ -6,7 +6,7 @@ Older history: `site/CONTEXT.md` (long change log), `plan/` (specs and reviews).
 ## Layout
 - `site/` Next.js 16 app (read `site/AGENTS.md`: check `node_modules/next/dist/docs/` before coding). Netlify base; deploys from `main`.
 - 3D room at `/`, code in `site/components/room`, `site/lib/room`; assets in top-level `public/room` (copied into `site/public/room` on dev start).
-- Pages: `/home`, `/index`, `/library` (works, no longer linked), `/builds`, `/luca`.
+- Pages: `/home`, `/channels` (the Index), `/library` (works, no longer linked), `/builds`, `/luca`.
 - Working branch `r3f-room`.
 - Commands (in `site/`): `npm run dev`, `npm run typecheck`, `npm test`, `npm run build`.
 
@@ -64,6 +64,7 @@ Older history: `site/CONTEXT.md` (long change log), `plan/` (specs and reviews).
 - 2026-12-30: About sky prototype finished by its agent at `/about-lab/sky` (uncommitted; live About untouched). One pinned scroll scene, 10 screens long, over Blender-rendered clouds: moon moves and relights, portrait sinks into cloud, the six About objects pass, gather, camera rises to the Index link. Copy from the current About. Laptop and monitor screens show INVENTED abstract shapes. Agent's own caveats: slowest 5% of frames over 50 ms desktop / 33 ms phone size on a loaded Mac; portrait hair edge jagged; busiest stage on phones is "more than one thing"; no real phone, Safari or Firefox. Owner has not seen it. Orchestrator looked at 5 of its screenshots (desktop name, BCIs, "at once"; phone name, "at once"): clouds, moon and objects hold up; faults seen: the portrait cut-out has a hard jagged hair edge and covers part of the moon on the first screen, and on the phone the gathered objects overlap the moon and each other.
 - 2026-12-30: Owner REJECTED the About sky prototype: "horrible looking". Removed from the site and moved to `.work/archive/about-lab-sky/` (gitignored). Do not revive the clouds-and-moon pinned scene with cut-out portrait and floating 3D objects for About. The room prototype's unfinished files were deleted at his request (not archived); `/about-lab` no longer exists. About is still "bland" to him; no direction chosen.
 - 2026-12-30: Builds, the Index TV, the nav rename and this log committed on `r3f-room` and pushed to `main` at the owner's request (live on Netlify). Typecheck and `npm run build` passed first. Entries above that say "uncommitted" are from before this. The invented Index pictures and the "Open" items below shipped as they are.
+- 2026-12-30: Live Index was empty (masthead only). Cause: a route folder named `index` is served as `/` in a production build (dev serves it correctly), so `/index` returned the room's splash page. Page moved to `site/app/channels/` (address `/channels`, nav label still "Index"); `/index` redirects there (`next.config.ts`). Checked with `npm run build` + `next start`, then pushed to `main`. RULE: never name a route `index`; check new routes with a production build, not only dev. `site/components/index/` and `site/public/images/index/` keep their names. Layout line above still lists `/index`: read it as `/channels`.
 
 ## Running agents
 Write an entry here when a background agent is launched (id, task, start time); remove it when its result is reviewed.

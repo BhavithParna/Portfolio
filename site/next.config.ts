@@ -48,6 +48,8 @@ const nextConfig: NextConfig = {
   // the old Workshop (/projects) is gone: its links land on the build log, at the project's entry
   async redirects() {
     return [
+      // a route named "index" is served as "/" in a production build, so the Index lives at /channels
+      { source: "/index", destination: "/channels", permanent: false },
       { source: "/projects", destination: "/builds", permanent: true },
       { source: "/projects/:slug", destination: "/builds#:slug", permanent: true },
     ];
