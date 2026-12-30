@@ -8,7 +8,7 @@
 
 **Tech Stack:** Next.js 16.2.5 (read `site/node_modules/next/dist/docs/` first, per `site/AGENTS.md`), React 19, GSAP 3.15 (ScrollTrigger, SplitText, `@gsap/react`), Lenis, `ogl` 1.0, Node test runner (`npm test` in `site/`), `playwright-core` from `.work/tools/` for screenshots.
 
-**Spec:** `plan/2026-12-10-about-design.md`. Design guidance for every task: `~/.claude/plugins/marketplaces/claude-plugins-official/plugins/frontend-design/skills/frontend-design/SKILL.md`, and `plan/reviews/about-skill-rules.md` if it exists.
+**Spec:** `docs/2026-12-10-about-design.md`. Design guidance for every task: `~/.claude/plugins/marketplaces/claude-plugins-official/plugins/frontend-design/skills/frontend-design/SKILL.md`, and `docs/reviews/about-skill-rules.md` if it exists.
 
 ## Global Constraints
 

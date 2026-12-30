@@ -1,6 +1,6 @@
 """Where everything goes: the single source for positions (room-src/README.md).
 
-Units metres, Blender axes (plan/contract.md): origin on the floor at the inner corner of the
+Units metres, Blender axes (docs/contract.md): origin on the floor at the inner corner of the
 back (window) wall, plane y = 0, and the left (bench) wall, plane x = 0. +Y into the room, +Z up.
 
 Every prop and furniture piece is built in LOCAL space (base centre at the origin on z = 0,
@@ -9,8 +9,8 @@ here by lib.prop.place(objs, at, yaw, tilt, roll). `yaw` (degrees, about +Z) tur
 front -Y to world (sin yaw, -cos yaw): yaw 180 faces +Y (into the room, e.g. on the back wall),
 yaw 90 faces +X (on the left wall, toward the window side of the room).
 
-Sources: plan/room-spec.md sections 2-4, the greybox agent's recorded nudges
-(.work/greybox/run_meta.json) and plan/reviews/gate-a.md. Changes from the spec are listed in
+Sources: docs/room-spec.md sections 2-4, the greybox agent's recorded nudges
+(.work/greybox/run_meta.json) and docs/reviews/gate-a.md. Changes from the spec are listed in
 NUDGES with the reason.
 """
 from __future__ import annotations

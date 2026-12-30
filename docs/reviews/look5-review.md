@@ -1,7 +1,7 @@
 # Look 5 review: independent art direction and QA, 2026-11-18
 
 Reviewer: independent (did not build this). Read-only, except this file.
-Inputs: every PNG in `.work/shots/look5/` (home_on, home_on_ui, home_on_full, home_on_pre, home_on_again, home_off, home_off_full, home_1440, 4 zones, 26 props, 5 timer states, 5 LCD textures), `report.json`, `plan/reviews/look4-review.md`, `plan/room-spec.md`.
+Inputs: every PNG in `.work/shots/look5/` (home_on, home_on_ui, home_on_full, home_on_pre, home_on_again, home_off, home_off_full, home_1440, 4 zones, 26 props, 5 timer states, 5 LCD textures), `report.json`, `docs/reviews/look4-review.md`, `docs/room-spec.md`.
 Coordinates are pixels in the 2000x1125 frames (home_1440 uses its own 1440x900 space). Luminance (L) is the Rec.709 mean on a 0 to 255 scale, measured on the PNGs. These are software-renderer captures, so frame rate and fade smoothness are not judged.
 
 ## 1. Verdict

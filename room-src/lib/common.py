@@ -1,6 +1,6 @@
 """Scene, geometry and tagging helpers for room-src scripts (Blender 5.2.2, run headless).
 
-Conventions (plan/contract.md):
+Conventions (docs/contract.md):
   * Metres, Blender Z-up. Room origin = floor level at the inner corner of the back (window)
     wall and the left wall. +X along the back wall, +Y into the room, +Z up.
   * Every helper bakes rotation and size into the mesh, so objects come out with

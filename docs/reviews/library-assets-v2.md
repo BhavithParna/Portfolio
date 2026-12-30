@@ -1,6 +1,6 @@
 # Library assets, version 2 (2026-12-11)
 
-Models: `site/public/models/library/v2/`. Textures: `site/public/textures/library/`. Stills of each: `.work/shots/library-assets/`. Licences: `plan/LICENSES.md`. All axes glTF, Y up. Load with GLTFLoader + MeshoptDecoder.
+Models: `site/public/models/library/v2/`. Textures: `site/public/textures/library/`. Stills of each: `.work/shots/library-assets/`. Licences: `docs/LICENSES.md`. All axes glTF, Y up. Load with GLTFLoader + MeshoptDecoder.
 
 | File | What | Size (m) | Notes |
 |---|---|---|---|

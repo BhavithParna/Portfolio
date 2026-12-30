@@ -1,10 +1,25 @@
+# dependencies and build output
 node_modules/
 dist/
+
+# local scratch: renders, backups, tools, rejected prototypes
 .work/
+.superpowers/
+
+# Blender working files and bake output
 *.blend
 *.blend1
 room-src/out/
 __pycache__/
-.env*.local
+
+# secrets
+.env*
+!.env.example
+
 # third-party reference screenshots (kept local)
-plan/reference/
+docs/reference/
+
+# OS and editor
+.DS_Store
+.idea/
+.vscode/

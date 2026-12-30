@@ -10,7 +10,7 @@ Ported from the approved greybox (room-src/greybox.py, class MB) and extended.
     b.cyl(G.paint("#1b1b1d", "metal"), (0, 0, 0.12), 0.01, 0.04)
     ob = b.finish("speaker", bevel=0.003)
 
-Conventions (plan/contract.md + room-src/README.md):
+Conventions (docs/contract.md + room-src/README.md):
   * metres, Blender Z-up; a prop is built in LOCAL space, base centre at the origin resting on
     z = 0, front toward local -Y; wall-mounted props have their back on the y = 0 plane.
   * paint colours: '#rrggbb' is sRGB (converted to linear), a 3-tuple is linear.
@@ -454,7 +454,7 @@ def screen_quad(name, w, h, mat, *, at=(0, 0, 0), rot_deg=(0, 0, 0)):
     """A single display quad of w x h facing local -Y (before rot), centred at `at`.
     UV0 spans 0..1 over the display with Blender v = 0 at the TOP edge, so that after the glTF
     exporter's v flip the file (and three.js) has v = 1 at the top: '+V up' for the engine's
-    canvas textures (plan/contract.md, screen ids)."""
+    canvas textures (docs/contract.md, screen ids)."""
     name = C._new_name(name)
     me = bpy.data.meshes.new(name)
     hw, hh = w / 2, h / 2

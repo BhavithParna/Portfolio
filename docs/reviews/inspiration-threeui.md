@@ -11,7 +11,7 @@ Research only. Nothing in the repo was changed. This is a **menu for the owner t
   - **Pro:** paid ($299 lifetime, or yearly). It is delivered by an authenticated CLI. Under the terms (updated 2026-09-24), you may use it in unlimited personal and commercial projects while you hold the entitlement. You may not redistribute the source or make it extractable. Pro pages show a video or live preview only.
   - The browse grid does not mark tiers clearly. A component is Community only if its folder is in `src/shaders/` of the GitHub repo. For example, **3D Paper and Ashen Press are Pro**, while Bookshelf, Woven Cloth, Temple Night, Sketchbook, CRT, Text Path Studies and Condensation are Community.
 - **How the components are built (this matters for us):** most "ready renderers" are **sandboxed iframes running a complete HTML document with their own bundled three.js** (r128, r149, r165, r181 depending on the piece), often 1 to 5 MB each. They cannot live inside our engine's single scene, and dropping one in would ship a second three.js runtime. **So even the MIT ones are only useful to us as technique.** We would read the shader or approach and rewrite it in our engine or pages. They are not drop-in.
-- **Our licence rule:** `plan/LICENSES.md` says "Only CC0 or the owner's own material ships unless the owner approves otherwise". Shipping any MIT code (ThreeUI Community, Codrops, drei) therefore needs his OK plus the copyright notice. One more gap: we already ship React Bits code (`Ferrofluid`, `Balatro`), which is MIT + Commons Clause (fine for a site), but it is **not recorded in LICENSES.md**.
+- **Our licence rule:** `docs/LICENSES.md` says "Only CC0 or the owner's own material ships unless the owner approves otherwise". Shipping any MIT code (ThreeUI Community, Codrops, drei) therefore needs his OK plus the copyright notice. One more gap: we already ship React Bits code (`Ferrofluid`, `Balatro`), which is MIT + Commons Clause (fine for a site), but it is **not recorded in LICENSES.md**.
 
 ## 2. What we already have (so the menu does not repeat it)
 
@@ -65,5 +65,5 @@ Licence key: **as-is** = the code can be used (with notice) · **technique** = r
 
 ## 5. Housekeeping found along the way (not ideas, just facts)
 
-- Add React Bits (MIT + Commons Clause, David Haz) to `plan/LICENSES.md` for `Ferrofluid.tsx` and `Balatro.tsx`. Their file headers say they came from React Bits. Check where `LiminalSpace.tsx` came from; its header does not say.
+- Add React Bits (MIT + Commons Clause, David Haz) to `docs/LICENSES.md` for `Ferrofluid.tsx` and `Balatro.tsx`. Their file headers say they came from React Bits. Check where `LiminalSpace.tsx` came from; its header does not say.
 - `components/LiquidEther.jsx` and `components/FaultyTerminal.tsx` are not imported anywhere.

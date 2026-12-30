@@ -26,7 +26,7 @@ arguments plus `name` and `path`). It runs before lights and the buried-face pas
 with the floor and walls are cleaned the same way. Collision boxes (build.write_collision) pick it
 up when `collide` is true (default for floor-standing pieces).
 
-Licensing is the caller's job: record every third-party file in plan/LICENSES.md.
+Licensing is the caller's job: record every third-party file in docs/LICENSES.md.
 """
 from __future__ import annotations
 

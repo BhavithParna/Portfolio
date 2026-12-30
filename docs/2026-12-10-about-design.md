@@ -67,10 +67,10 @@ While scrolling fast at any point the portrait smears again and the echo on the 
 - Person first, about 60 words: Artem Shcherban (Awwwards site of the day, April 2026), aengel.io.
 - One short line per beat while the subject changes state: joseph-san.com.
 - Masked line reveals: Joffrey Spitzer.
-- Scroll-speed image distortion in WebGL: the Aristide Benoist / Robin Noguier school noted in `plan/reviews/redesign-research.md`.
+- Scroll-speed image distortion in WebGL: the Aristide Benoist / Robin Noguier school noted in `docs/reviews/redesign-research.md`.
 - CSS sticky instead of ScrollTrigger pin on phones: San Rita.
 
-Full notes: `plan/reviews/about-references.md`. That research could read pages but not watch them move, so treat it as direction, and judge the build by looking at it.
+Full notes: `docs/reviews/about-references.md`. That research could read pages but not watch them move, so treat it as direction, and judge the build by looking at it.
 
 ## Constraints
 

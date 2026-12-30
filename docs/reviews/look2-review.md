@@ -1,7 +1,7 @@
 # Look 2 review: independent art direction and QA, 2026-11-18
 
 Reviewer: independent (did not build this). Read-only, except this file.
-Inputs: `.work/shots/look2/` (home_on, home_off, home_on_ui, home_1440, 4 zones, 26 props, 4 timer states, report.json), `plan/plan.md` section 3, `plan/reviews/gate-a.md`, `plan/reference/` (quality bar only).
+Inputs: `.work/shots/look2/` (home_on, home_off, home_on_ui, home_1440, 4 zones, 26 props, 4 timer states, report.json), `docs/plan.md` section 3, `docs/reviews/gate-a.md`, `docs/reference/` (quality bar only).
 Coordinates are pixels in the 2000x1125 frames (home_1440 in its own 1440x900 space). Luminance numbers are Rec.709 means (0 to 255) measured on the PNGs.
 
 ## Quality-bar gap against the reference, in one paragraph

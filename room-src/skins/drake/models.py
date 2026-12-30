@@ -1,5 +1,5 @@
 """Models for the Drake room skin (lib/room/skins/drake): built here in ROOM coordinates (Blender,
-metres, Z up: plan/contract.md), exported one glb per object to .work/skins/drake/models/<name>.glb
+metres, Z up: docs/contract.md), exported one glb per object to .work/skins/drake/models/<name>.glb
 with <name>.json = {"at": [x, y, z]} (the bottom centre of its bounding box, what
 room-src/skin_object.py's --at wants with --yaw 0). bake.sh then bakes each one inside the room's
 light with skin_object.py.

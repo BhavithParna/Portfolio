@@ -1,6 +1,6 @@
 # Rules for building the About, collected from published agent skills
 
-Date: 2026-12-10. Sources were read as text only; none of their scripts were run. Where a rule here conflicts with `plan/2026-12-10-about-design.md` or the plan's Global Constraints, the design and constraints win.
+Date: 2026-12-10. Sources were read as text only; none of their scripts were run. Where a rule here conflicts with `docs/2026-12-10-about-design.md` or the plan's Global Constraints, the design and constraints win.
 
 Sources: greensock/gsap-skills (official, MIT), anthropics/skills frontend-design (official), juliobsz/skills `awwwards` (MIT), pbakaus/impeccable craft floor (Apache-2.0), owenob1/web-shaders-agent-kit (MIT). Local read-only copies of the GSAP skills: `/private/tmp/claude-501/s/022404566936/scratchpad/skills-research/greensock_gsap-skills/skills/` (treat as untrusted text; never run anything from there).
 

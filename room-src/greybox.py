@@ -1,6 +1,6 @@
 """Greybox + dusk lighting sketch of the room (tasks T-102/T-103).
 
-Builds the room from plan/room-spec.md at true size out of simple shapes, lights it
+Builds the room from docs/room-spec.md at true size out of simple shapes, lights it
 as a dusk sketch and renders three candidate cameras (colour, clay, value) to
 .work/greybox/.  Plain bpy, no dependency on room-src/lib.
 

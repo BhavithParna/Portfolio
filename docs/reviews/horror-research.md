@@ -155,7 +155,7 @@ Asset list and how each is made:
 | Room feed | Existing `TapeScreen.renderFeed`, 320 px wide, 12 fps | One extra render of the scene at about 77k pixels, 12 times a second. With about 136 draw calls, roughly 0.5 to 1.5 ms per render on an integrated GPU, so about 0.2 to 0.4 ms per frame averaged. Main view stays 60 fps |
 | Dog missing on the feed | Set `luca_bed.visible = false` around the feed render only, the way `renderFeed` already hides the screen meshes | Free |
 | Feet under the door, light out | A small quad over `door__gap_glow` with a soft two-notch alpha mask (canvas, 64 x 8 px), notch positions animated; the gap glow's material emissive scaled to 0 | Free |
-| The occupant | Male base from Quaternius "Universal Base Characters" (CC0, the same pack the current figure came from, already listed in `plan/LICENSES.md`), dressed in Blender in a hooded top that reuses the room's own hoodie texture (our asset), long sleeves over the hands, hood opening modelled as a black cavity with no face inside. Standing pose, arms down. Head and neck as a separate node so yaw and pitch are set at runtime; whole-body position set from the visitor's camera. meshopt, target under 250 kB. Lit by the existing small custom shader in `figure.ts` (one point light at the lamp, a weak fill) | Rendered only in the feed (layer already used: `FIGURE_LAYER`), one mesh, a few thousand triangles: negligible |
+| The occupant | Male base from Quaternius "Universal Base Characters" (CC0, the same pack the current figure came from, already listed in `docs/LICENSES.md`), dressed in Blender in a hooded top that reuses the room's own hoodie texture (our asset), long sleeves over the hands, hood opening modelled as a black cavity with no face inside. Standing pose, arms down. Head and neck as a separate node so yaw and pitch are set at runtime; whole-body position set from the visitor's camera. meshopt, target under 250 kB. Lit by the existing small custom shader in `figure.ts` (one point light at the lamp, a weak fill) | Rendered only in the feed (layer already used: `FIGURE_LAYER`), one mesh, a few thousand triangles: negligible |
 | Mirroring | Each frame: figure root at the visitor's camera x/z, floor y from the existing raycast; head yaw/pitch from the camera; a ring buffer of camera poses gives the growing lag | Negligible |
 | Sound | Music control (given); existing TV power cue; `creak-room.m4a` (Greg_Surr, CC0, already licensed) | Negligible |
 
@@ -233,7 +233,7 @@ Files:
 | `lib/room/props/tv/*` | Kept |
 | `public/room/horror/figure.glb` | Replaced by the occupant model |
 | `public/room/horror/sfx/` | Keep `creak-room.m4a`; remove `record, clock, flicker, creak, book, breath, door, hit, rewind, crackle` |
-| `plan/LICENSES.md` | Update the horror rows: retire the removed sounds and the 1925 record, add the new model's derivation |
+| `docs/LICENSES.md` | Update the horror rows: retire the removed sounds and the 1925 record, add the new model's derivation |
 
 Open questions for the owner:
 1. Is about 75 seconds acceptable? The research says dread needs holds; the current tape is 20 s.

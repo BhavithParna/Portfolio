@@ -13,7 +13,7 @@ Light-map values ("L") are what Cycles bakes as DIFFUSE with Direct+Indirect and
 Color: outgoing radiance per unit albedo, so a surface shows  albedo * L.
 three.js wants irradiance E = pi * L (MeshStandardMaterial divides by pi).
 
-Chosen web encoding, "log2-rgb8" (see plan/reviews/blender-api.md for the test):
+Chosen web encoding, "log2-rgb8" (see docs/reviews/blender-api.md for the test):
     stored  v = round(255 * (log2(L) - lo) / (hi - lo))   per channel, 8-bit, AVIF 4:4:4
     decode  L = exp2(lo + (v / 255) * (hi - lo))           lo/hi per file, in the manifest
 """

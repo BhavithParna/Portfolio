@@ -1,6 +1,6 @@
 """The near side of the room (front wall, right wall, the half nearest the home camera), furnished
 with prepared CC0 Poly Haven models (.work/assets-prepped/<id>/<id>.glb, made by
-tools/prep_near_side.py; licences in plan/LICENSES.md).
+tools/prep_near_side.py; licences in docs/LICENSES.md).
 
     import near_side
     near_side.build()          # in build.build_scene, right after the imported-model hook and

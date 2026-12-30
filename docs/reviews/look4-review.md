@@ -1,7 +1,7 @@
 # Look 4 review: independent art direction and QA, 2026-11-18
 
 Reviewer: independent (did not build this). Read-only, except this file.
-Inputs: `.work/shots/look4/` (home_on, home_on_full, home_on_again, home_off, home_on_ui, home_1440, 4 zones, 26 props, 4 timer states, report.json; there is no `extra/` folder), `plan/plan.md` section 3, `plan/reviews/gate-a.md`, `plan/reviews/look2-review.md`, `plan/room-spec.md` section 1.
+Inputs: `.work/shots/look4/` (home_on, home_on_full, home_on_again, home_off, home_on_ui, home_1440, 4 zones, 26 props, 4 timer states, report.json; there is no `extra/` folder), `docs/plan.md` section 3, `docs/reviews/gate-a.md`, `docs/reviews/look2-review.md`, `docs/room-spec.md` section 1.
 Coordinates are pixels in the 2000x1125 frames (home_1440 uses its own 1440x900 space). Luminance (L) is the Rec.709 mean on a 0 to 255 scale, measured on the PNGs. Sharpness is the mean absolute Laplacian.
 
 ## The pass in one paragraph

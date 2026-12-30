@@ -2,7 +2,7 @@
 order of src/lib/projects.ts, between two steel L bookends on the lower shelf, plus a short
 decorative stack past the right bookend (never between the eleven).
 
-Contract (plan/contract.md, "Project books"). Per book, in Blender axes:
+Contract (docs/contract.md, "Project books"). Per book, in Blender axes:
   book__<slug>                 EMPTY, origin at the bottom centre of the book's footprint, local +Z
                                up the book (the leaning companion carries its lean here), local -Y
                                out of the spine (toward the room), local +X toward the front cover

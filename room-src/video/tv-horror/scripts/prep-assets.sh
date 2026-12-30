@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Downloads the public-domain / CC0 source footage (see ../README.md and plan/LICENSES.md)
+# Downloads the public-domain / CC0 source footage (see ../README.md and docs/LICENSES.md)
 # into sources/ (git-ignored) and cuts the 640x480 H.264 proxies the composition plays
 # into assets/. Re-running is safe; downloads are skipped when present.
 set -euo pipefail

@@ -62,5 +62,5 @@ export HF_CLI_TELEMETRY_DISABLED=1
 ```
 
 `sources/`, `assets/*.mp4|wav`, `out/` and `.hyperframes/` are git-ignored and rebuilt by the
-scripts. Sources and licences: `plan/LICENSES.md` (public-domain US government CCTV and CC0
+scripts. Sources and licences: `docs/LICENSES.md` (public-domain US government CCTV and CC0
 Wikimedia Commons footage; the hum/hiss bed is generated).

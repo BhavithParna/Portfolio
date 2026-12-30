@@ -293,7 +293,7 @@ card's 4 GB.
     `layout.WALL_PRINTS`, each hung a few degrees off true with tape ends), and per project book a
     spine wrap (112 x 640), a cloth swatch and a title page. `python3 -P room-src/lib/prints.py out.jpg`
     writes it for a look.
-  * Project books (`props/books.py`, contract in `plan/contract.md`): eleven separate books, each an
+  * Project books (`props/books.py`, contract in `docs/contract.md`): eleven separate books, each an
     empty at the foot of the book, a body mesh, a hinge empty and a cover mesh, all on the one
     `paper_prints` material. They are tagged `rb_skip` (the buried-face pass neither removes their
     faces nor counts them as cover, so the shelf under them stays whole) and have shadow and

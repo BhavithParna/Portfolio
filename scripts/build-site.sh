@@ -10,9 +10,6 @@
 #   /room/*       the room's models, light maps and textures: public/room/ copied into
 #                 site/public/room/ by `npm run sync:room` (site's prebuild runs it)
 #   /home         the portfolio's home page; /projects, /luca, ... are the portfolio's own routes
-#
-# The old Vite build of the room (root src/, kept as the reference implementation) is not part
-# of the site any more.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

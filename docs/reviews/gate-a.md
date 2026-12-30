@@ -10,7 +10,7 @@ Not nameable: reaction timer (reads as a small radio), rehab controller (a rolle
 ## Lens 2, value
 A and C: lamp pool first, cloud second, monitor third. Holds. Problems: back wall left of the window is near black (14,15,26); a stray patch of lamp light on the rug under the chair reads as a leak; the chair is a large dark mass bottom centre.
 
-## Lens 5, clone test against plan/reference
+## Lens 5, clone test against docs/reference
 Shared with the reference: objects in a baked room; a desk lamp; a window behind a desk; a mug; a plant on the left of a window. Not shared: corner three-quarter view, sky instead of city, flat monitor, no tapes, no CRT, blind instead of curtains. The plant sitting left of the window beside a lamp-lit desk is the closest echo: move the plant and rig to the right half of the sill or onto the upper shelf.
 
 ## Changes ordered

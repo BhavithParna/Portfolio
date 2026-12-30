@@ -1,5 +1,5 @@
 """Cameras: home, one focus frame per manifest prop, zone frames; written to
-public/room/gl/cameras.json (plan/contract.md) in glTF/three coordinates.
+public/room/gl/cameras.json (docs/contract.md) in glTF/three coordinates.
 
 home   gate A change 1: camera A widened to a 28 mm lens (36 mm horizontal sensor) and pulled
        back into the doorway corner so the helmet and the TV are whole. Fixed here.

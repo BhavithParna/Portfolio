@@ -2,7 +2,7 @@
 
 Status: DONE (2026-12-11). Total added weight 7.7 MB (sky 3.36, Moon 1.86, materials 2.46, models 0.04). Nothing under `site/components` or `site/app` was touched; v2 files are unchanged.
 
-Textures: `site/public/textures/space/` (sky, Moon) and `site/public/textures/library/v3/` (materials). Models: `site/public/models/library/v3/`. Stills: `.work/shots/space-assets/`. Licences: `plan/LICENSES.md`. Test viewer: `.work/space-assets/viewer.html` + `shoot.mjs`.
+Textures: `site/public/textures/space/` (sky, Moon) and `site/public/textures/library/v3/` (materials). Models: `site/public/models/library/v3/`. Stills: `.work/shots/space-assets/`. Licences: `docs/LICENSES.md`. Test viewer: `.work/space-assets/viewer.html` + `shoot.mjs`.
 
 ## Sky: the real Milky Way (NASA SVS Deep Star Maps 2020, galactic coordinates)
 

@@ -2,11 +2,11 @@
 
 Both sides build against this. Change it only through the orchestrator.
 
-- Units: metres. Blender is Z-up; glTF export is Y-up (`export_yup=True`). Room origin: floor level at the inner room corner where the window wall (plane y = 0, runs along +X) meets the bench wall (plane x = 0, runs along +Y). +Z up. Seen from the home camera (which sits at +X, +Y looking at the corner) the window wall is on the LEFT of the picture and the bench wall on the RIGHT. `plan/room-spec.md` calls the x = 0 wall the "left wall": that is a name, not a screen side. The engine reads positions only from the glb and `cameras.json`, never hard-codes them.
+- Units: metres. Blender is Z-up; glTF export is Y-up (`export_yup=True`). Room origin: floor level at the inner room corner where the window wall (plane y = 0, runs along +X) meets the bench wall (plane x = 0, runs along +Y). +Z up. Seen from the home camera (which sits at +X, +Y looking at the corner) the window wall is on the LEFT of the picture and the bench wall on the RIGHT. `docs/room-spec.md` calls the x = 0 wall the "left wall": that is a name, not a screen side. The engine reads positions only from the glb and `cameras.json`, never hard-codes them.
 - Geometry: `public/room/gl/room.glb` (static shell, furniture, static props) plus optional `public/room/gl/<prop>.glb` for lazily loaded props. Meshopt-compressed.
 - UVs: `TEXCOORD_0` = material UV (may be unused). `TEXCOORD_1` = light-map UV, non-overlapping, inside one atlas.
 - Node/mesh `extras` (Blender custom properties, exported with `export_extras=True`):
-  - `prop`: string id from `plan/room-spec.md` (e.g. `reaction_timer`). Every mesh that belongs to an inventory object carries it. Picking resolves a hit to its `prop`.
+  - `prop`: string id from `docs/room-spec.md` (e.g. `reaction_timer`). Every mesh that belongs to an inventory object carries it. Picking resolves a hit to its `prop`.
   - `atlas`: string id of the light-map atlas this mesh uses (e.g. `shell`, `desk`). Absent means not light-mapped.
   - `live`: 1 if the mesh is lit live or emissive at runtime (screens, LEDs, glass); the engine gives it its own material by `mat` name.
   - `screen`: string id if the mesh is a display surface the engine draws into (e.g. `monitor`, `tv`, `laptop`, `timer_lcd`). UV0 of that mesh spans 0..1 over the display.

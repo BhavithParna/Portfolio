@@ -1,6 +1,6 @@
 # Room spec v1 (T-101)
 
-Written 2026-11-17 by the orchestrator. Units are metres, Blender axes per `plan/contract.md`:
+Written 2026-11-17 by the orchestrator. Units are metres, Blender axes per `docs/contract.md`:
 origin on the floor at the inner corner where the **back wall** (window wall, runs along +X)
 meets the **left wall** (runs along +Y). +Y comes into the room toward the camera. +Z is up.
 

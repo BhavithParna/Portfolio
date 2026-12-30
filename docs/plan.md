@@ -14,9 +14,9 @@ Read sections 0 to 5 before spawning anything. Sections 6 to 9 are the work. Sec
 2. The owner (Bhavith) has explicitly agreed to subagents on mixed models for this project. That agreement covers this plan only.
 3. Work phase by phase. Each phase ends at a **gate**. Gates A, B and F need the owner's eyes. Do not pass an owner gate on your own judgement.
 4. Keep three files current in `plan/` (create them at kickoff):
-   - `plan/STATE.md`: task ID, status, agent, artifact path, judge result. Update after every task.
-   - `plan/DECISIONS.md`: every decision with date, who decided, and why.
-   - `plan/reviews/`: one file per review or QA pass, unedited findings.
+   - `docs/STATE.md`: task ID, status, agent, artifact path, judge result. Update after every task.
+   - `docs/DECISIONS.md`: every decision with date, who decided, and why.
+   - `docs/reviews/`: one file per review or QA pass, unedited findings.
 5. Every subagent brief uses the template in section 5.4. A brief is the only context a fresh agent has.
 6. The maker never checks their own work. Section 5.3 says who checks what.
 7. If a judge fails three rounds, stop that task and report the failing output to the owner. Never change a judge, a target or the data to make a check pass.
@@ -279,7 +279,7 @@ A reviewer receives the output and the requirement only, never the maker's reaso
 ```
 GOAL: <one sentence: what exists when you are done>
 WHY: <what this unblocks, so you can make sensible small calls>
-READ FIRST: plan/plan.md sections <n>; <exact file paths>
+READ FIRST: docs/plan.md sections <n>; <exact file paths>
 INPUTS: <reference photos, spec, upstream artifacts with paths>
 DO: <the task, narrow>
 DO NOT: <scope fence: files and systems you must not touch>
@@ -299,7 +299,7 @@ Run each at the phase named. Each ends in a specific change or a written reason 
 2. **Lighting: value check.** Convert the home render to greyscale and blur it. The eye must land on the bench first, then the window. Run at gates A and C.
 3. **Performance engineer: budget ledger.** `scripts/room/budget` lists bytes per file against 4.6 on every merge. Anything over budget blocks the merge.
 4. **Editor: the thirty-second test.** Someone who has never seen the site is asked to find a named project and the contact route, timed. Run at gates B and F with a real person, arranged by the owner.
-5. **Skeptic: the clone test.** A fresh-context reviewer is shown the reference captures in `plan/reference/` and ours, and lists every shared idea. Anything on the list beyond "objects in a baked room" is changed. Run at gates A and F.
+5. **Skeptic: the clone test.** A fresh-context reviewer is shown the reference captures in `docs/reference/` and ours, and lists every shared idea. Anything on the list beyond "objects in a baked room" is changed. Run at gates A and F.
 
 ### 5.6 Skills and tools to use
 
@@ -324,7 +324,7 @@ Other resources:
 - **`gltf-transform`** via `npx` for meshopt compression and inspection. Do not add it to `package.json` without the owner's say.
 - **`ffmpeg`** for audio and image conversion; **`avifenc`** or `sharp` via `npx` for AVIF.
 
-Every third-party asset is entered in `plan/LICENSES.md` with source URL, author and licence at the moment it is added. Only CC0 or the owner's own material ships unless the owner approves an attribution licence.
+Every third-party asset is entered in `docs/LICENSES.md` with source URL, author and licence at the moment it is added. Only CC0 or the owner's own material ships unless the owner approves an attribution licence.
 
 ---
 
@@ -374,23 +374,23 @@ Columns: **Model** is the Agent `model` value. **Deps** are task IDs. **Judge** 
 
 | ID | Task | Model | Skills | Deps | Output | Judge |
 |---|---|---|---|---|---|---|
-| T-001 | Create `plan/STATE.md`, `plan/DECISIONS.md`, `plan/LICENSES.md`, `plan/reviews/`; send the kickoff asks K1 to K11 | fable | n/a | n/a | State files | Files exist |
-| T-002 | Baseline: run `npx tsc --noEmit`, `npm run lint`, `npm run build`; record every error unedited. Fix nothing yet | haiku | `run` | K2 | `plan/reviews/baseline.md` | Raw output saved |
+| T-001 | Create `docs/STATE.md`, `docs/DECISIONS.md`, `docs/LICENSES.md`, `docs/reviews/`; send the kickoff asks K1 to K11 | fable | n/a | n/a | State files | Files exist |
+| T-002 | Baseline: run `npx tsc --noEmit`, `npm run lint`, `npm run build`; record every error unedited. Fix nothing yet | haiku | `run` | K2 | `docs/reviews/baseline.md` | Raw output saved |
 | T-003 | Fix the baseline so build is green (the `LiquidEther.tsx` directive order is the known suspect) | sonnet | `vercel:nextjs` | T-002 | Green build | `npm run build` exits 0 |
-| T-004 | Prove the Blender toolchain: a headless script that builds a cube, unwraps UV2, bakes a light map on the GPU, exports a meshopt `.glb`. Record the exact API calls that work on 5.2.2 | opus | n/a | n/a | `room-src/lib/` skeleton, `plan/reviews/blender-api.md` | Script exits 0; `.glb` loads in three |
+| T-004 | Prove the Blender toolchain: a headless script that builds a cube, unwraps UV2, bakes a light map on the GPU, exports a meshopt `.glb`. Record the exact API calls that work on 5.2.2 | opus | n/a | n/a | `room-src/lib/` skeleton, `docs/reviews/blender-api.md` | Script exits 0; `.glb` loads in three |
 | T-005 | Capture harness: Playwright script in the scratchpad that screenshots given routes at 2000×1125 and 1440×900 with fonts routed through curl | haiku | n/a | n/a | `scripts/room/capture.*` | Produces images |
-| T-006 | Capture today's site, every scene and route, as the "before" set and the Pages regression baseline | haiku | n/a | T-003, T-005 | `plan/reference/before/` | Images present |
+| T-006 | Capture today's site, every scene and route, as the "before" set and the Pages regression baseline | haiku | n/a | T-003, T-005 | `docs/reference/before/` | Images present |
 | T-007 | Asset inventory: every owner photo with path, size, subject, and which prop it serves | haiku | n/a | n/a | `room-src/ref/INDEX.md` | Reconciled against `ls` |
-| T-008 | Read the Next 16 docs for dynamic import, client components, static assets and metadata; write the rules the room must follow | sonnet | `vercel:nextjs` | n/a | `plan/reviews/next16-notes.md` | Cites doc file paths |
+| T-008 | Read the Next 16 docs for dynamic import, client components, static assets and metadata; write the rules the room must follow | sonnet | `vercel:nextjs` | n/a | `docs/reviews/next16-notes.md` | Cites doc file paths |
 
 ### Phase 1: Greybox (cheap, fast, owner-facing)
 
 | ID | Task | Model | Skills | Deps | Output | Judge |
 |---|---|---|---|---|---|---|
-| T-101 | Room layout spec: a metric floor plan placing all 25 inventory items, the window, the lamp; three candidate camera positions with lens and reasoning | fable | `visual-critique:critique-composition` | K1 | `plan/room-spec.md` | Reviewed by T-104 |
+| T-101 | Room layout spec: a metric floor plan placing all 25 inventory items, the window, the lamp; three candidate camera positions with lens and reasoning | fable | `visual-critique:critique-composition` | K1 | `docs/room-spec.md` | Reviewed by T-104 |
 | T-102 | Greybox in Blender from the spec: boxes and cylinders at true size, named per the inventory | sonnet | n/a | T-004, T-101 | `room-src/room.py`, greybox `.blend` | `checks.py` sizes pass |
 | T-103 | Lighting sketch: dusk sky through the window, one amber lamp, screen glow; render the three cameras in Cycles at low samples | opus | `visual-critique:critique-color` | T-102 | Three stills, each also as flat grey and as blurred greyscale | GPU lock respected |
-| T-104 | Run lenses 1, 2 and 5 on the three stills with fresh context | fable | `visual-critique:*`, `design-for-ai:exam` | T-103 | `plan/reviews/gate-a.md` | Findings listed per lens |
+| T-104 | Run lenses 1, 2 and 5 on the three stills with fresh context | fable | `visual-critique:*`, `design-for-ai:exam` | T-103 | `docs/reviews/gate-a.md` | Findings listed per lens |
 | T-105 | Apply the findings; render the recommended camera plus one alternative | sonnet | n/a | T-104 | Final greybox stills | n/a |
 
 **Gate A.** Show the owner the recommended still, the alternative, and the grey silhouette version, at 2000×1125. Ask one question: is this the room? If no, loop T-101 to T-105. Do not start phase 2 until yes. Record the answer in `DECISIONS.md`.
@@ -413,7 +413,7 @@ One prop taken all the way through every stage, so every later prop follows a pr
 | T-210 | Loader: Blender still from the home camera, progress display, fade-in over the identical picture, click to enter | sonnet | `interaction-design:loading-states` | T-205 | `public/room/still.avif`, loader code | Still and first frame diff below threshold |
 | T-211 | Bench harness: `?bench=1` records load steps, long frames, draw calls, bytes; a script prints the table in 4.6 | opus | `performance` | T-201 | `scripts/room/bench.*` | Runs and prints numbers |
 | T-212 | Budget ledger script (lens 3) | haiku | n/a | T-205 | `scripts/room/budget.*` | Prints bytes per file |
-| T-213 | Review the slice: `code-review` by a model other than each author; adversarial pass for the StrictMode double-mount, route changes, and tab hide/show | opus | `code-review` | T-201 to T-211 | `plan/reviews/slice.md` | Findings fixed or waived in writing |
+| T-213 | Review the slice: `code-review` by a model other than each author; adversarial pass for the StrictMode double-mount, route changes, and tab hide/show | opus | `code-review` | T-201 to T-211 | `docs/reviews/slice.md` | Findings fixed or waived in writing |
 
 **Gate B.** The owner opens it on the laptop and a phone, and one stranger does the thirty-second test. Report the bench numbers from the owner's GPU. If the feel is wrong, change the slice, not the plan for twenty more props.
 
@@ -468,9 +468,9 @@ Specific notes:
 
 | ID | Task | Model | Skills | Deps | Output | Judge |
 |---|---|---|---|---|---|---|
-| T-501 | Questionnaire per project: the problem, what he built, what was hard, the result, numbers, his role, what he would change | sonnet | n/a | K4 | `plan/content/questions.md` | Covers all 11 slugs |
-| T-502 | Draft write-ups from his answers, in his voice, plain and specific | sonnet | `humanizer` | Owner answers | Drafts in `plan/content/` | Facts reconciled against answers and `lib/projects.ts` |
-| T-503 | Fact and tone check with fresh context; flag anything not traceable to an answer | opus | n/a | T-502 | `plan/reviews/content.md` | No unsupported claim |
+| T-501 | Questionnaire per project: the problem, what he built, what was hard, the result, numbers, his role, what he would change | sonnet | n/a | K4 | `docs/content/questions.md` | Covers all 11 slugs |
+| T-502 | Draft write-ups from his answers, in his voice, plain and specific | sonnet | `humanizer` | Owner answers | Drafts in `docs/content/` | Facts reconciled against answers and `lib/projects.ts` |
+| T-503 | Fact and tone check with fresh context; flag anything not traceable to an answer | opus | n/a | T-502 | `docs/reviews/content.md` | No unsupported claim |
 | T-504 | Wire the approved copy into `lib/projects.ts`, the panels and `/projects/[slug]`; remove the "Looks like I got lazy again" placeholders | sonnet | `vercel:nextjs` | Gate E | Code | Code judge |
 | T-505 | CV: place the PDF, wire object 20 and the existing links | haiku | n/a | K6 | Working download | Link returns 200 |
 
@@ -493,17 +493,17 @@ Motion must be driven by elapsed time. A frame-count animation ran at double spe
 
 | ID | Task | Model | Skills | Deps | Output | Judge |
 |---|---|---|---|---|---|---|
-| T-701 | Performance pass: hill-climb draw calls, bytes and frame time against 4.6; each change pixel-diffed | opus | `performance` | Phase 6 | Changes plus `plan/reviews/perf.md` | Bench on the owner's GPU |
+| T-701 | Performance pass: hill-climb draw calls, bytes and frame time against 4.6; each change pixel-diffed | opus | `performance` | Phase 6 | Changes plus `docs/reviews/perf.md` | Bench on the owner's GPU |
 | T-702 | Texture and geometry packing: AVIF with JPEG fallback, meshopt, atlas trimming, lazy loading of everything not in the home view | opus | n/a | T-701 | Smaller `public/room/` | Budget ledger |
 | T-703 | Quality tiers and the options panel (Full, Auto, Smooth; sound; view switch; credits) | sonnet | `frontend-design` | T-701 | Panel | Code judge |
-| T-704 | Accessibility audit and fixes against 4.5 | sonnet | `accessibility`, `design-systems:accessibility-audit` | Phase 6 | `plan/reviews/a11y.md` | Keyboard-only run completes every task |
+| T-704 | Accessibility audit and fixes against 4.5 | sonnet | `accessibility`, `design-systems:accessibility-audit` | Phase 6 | `docs/reviews/a11y.md` | Keyboard-only run completes every task |
 | T-705 | Capability gate tests: software renderer, no WebGL2, reduced motion, context loss and restore, slow network | opus | n/a | Phase 6 | Tests | Each case lands in the right view |
-| T-706 | QA fleet: four fresh-context agents each try to break one area (navigation and history, rapid object switching, resize and zoom, tab hide and audio) | opus ×2, sonnet ×2 | n/a | Phase 6 | `plan/reviews/qa-*.md` | Every finding fixed or waived in writing |
+| T-706 | QA fleet: four fresh-context agents each try to break one area (navigation and history, rapid object switching, resize and zoom, tab hide and audio) | opus ×2, sonnet ×2 | n/a | Phase 6 | `docs/reviews/qa-*.md` | Every finding fixed or waived in writing |
 | T-707 | Fix round from T-706, then rerun the same four passes | sonnet | n/a | T-706 | Fixes | Reruns clean, three rounds at most |
 | T-708 | Pages view regression: screenshots against T-006; confirm zero room code in the Pages bundle | haiku | n/a | T-707 | Report | Diff clean; bundle check |
 | T-709 | Security pass on new code and query flags | sonnet | `security-review` | T-707 | Report | No findings open |
 | T-710 | Phone: per K8, either polish the still-plus-Pages path or build a portrait camera frame with touch controls and the Auto tier | opus | `ui-design:responsive-audit` | K8, T-701 | Phone experience | Real-device check by the owner |
-| T-711 | Final look review with fresh context against section 3, lenses 2 and 5 | fable | `visual-critique:*`, `design-for-ai:exam` | T-707 | `plan/reviews/gate-f.md` | Findings fixed |
+| T-711 | Final look review with fresh context against section 3, lenses 2 and 5 | fable | `visual-critique:*`, `design-for-ai:exam` | T-707 | `docs/reviews/gate-f.md` | Findings fixed |
 
 **Gate F.** The owner walks the room at 2000×1125 and on a phone; the stranger repeats the thirty-second test; the bench table is filled in with achieved numbers.
 
@@ -540,7 +540,7 @@ These counts are estimates, not a budget. Iteration at gates A and B is the main
 
 ## 10. Reference: how felixrieseberg.com is built
 
-Measured on 2026-11-17 from his shipped scripts and his post "Made by mechanical means" (27 September 2026). Captures: `plan/reference/felix-loading.png`, `felix-room.png`, `felix-room-lean.png`. These are for study, not for copying.
+Measured on 2026-11-17 from his shipped scripts and his post "Made by mechanical means" (27 September 2026). Captures: `docs/reference/felix-loading.png`, `felix-room.png`, `felix-room-lean.png`. These are for study, not for copying.
 
 - **Runtime:** plain three.js 0.169 loaded through an import map. `GLTFLoader`, `OrbitControls`, `EffectComposer` with `UnrealBloomPass`. One 400 KB scene script and a 21 KB boot script on a Ghost blog theme.
 - **Structure:** about 33 prop modules, one folder each: coffee, clock, calculator, pager, floppy, CD player, books, notepad, heater, plant, glasses, pencil, and so on.

@@ -1,7 +1,7 @@
 """Luca's bed on the floor, his lead and collar on a hook on the back wall above it, a rope chew
 toy on the floor. Look pass 11 (owner): Luca himself asleep in it, curled on the cushion: a
 CC BY 4.0 scan of a curly doodle asleep, head on his paws ("Rocco Sleeping" by jtressle; look
-pass 12, cut from its bedding by tools/prep_look12.py --as luca_dog; credit in plan/LICENSES.md
+pass 12, cut from its bedding by tools/prep_look12.py --as luca_dog; credit in docs/LICENSES.md
 and the room footer), re-tinted to his apricot-brown coat, the throw over his rump. The bed is a soft round bolster bed: a plump bolster,
 lower at the front where he steps in and a little uneven all round, a domed cushion with the
 dent where he sleeps, and a striped throw rumpled over the back of it. The lead hangs as a

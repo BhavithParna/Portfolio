@@ -1,4 +1,4 @@
-"""Bake lights (Cycles only; nothing is lit live in the browser, plan/contract.md).
+"""Bake lights (Cycles only; nothing is lit live in the browser, docs/contract.md).
 
 State 'on' = lamp on. State 'off' = the lamp lights removed; the bulb's emission is zeroed by
 its `states` tag.
@@ -152,7 +152,7 @@ LV = dict(
     #    the chair and the rug are left out (near the source; the rug is the brightest floor)
     lf_w=11.0, lf_color="#b3aca4", lf_z=0.35, lf_h=0.6,
     cf_skip=(),            # CF_ONLY names to leave out (tuning)
-    # ---- look pass 6 (plan/reviews/look5-review.md)
+    # ---- look pass 6 (docs/reviews/look5-review.md)
     #  * Luca's night light (BOTH states): a plug-in night light on the side wall beside his bed
     #    (props/dressing.night_light, layout.NIGHT_LIGHT). A small point at the diffuser gives the
     #    halo on the wall, and a soft panel a hand's width off the wall, facing the corner, carries

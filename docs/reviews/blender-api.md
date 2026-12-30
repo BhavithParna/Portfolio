@@ -391,7 +391,7 @@ Negative tests on the first 1024 bake, made before stitching existed (`.work/pro
 At 1024 most cylinder faces (can, mug, stem, rims: 60 samples) are under 2 texels deep and cannot be judged;
 they are still stitched.
 
-## 9. Contract notes (`plan/contract.md`)
+## 9. Contract notes (`docs/contract.md`)
 
 - **Addition:** an extras key `states` ("on", "on,off"...) on lights and emitters: the light states in
   which they are on. The bake uses it; the engine can use it to switch emissive live meshes per state.

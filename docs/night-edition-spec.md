@@ -1,6 +1,6 @@
 # Night Edition: /home redesign spec (owner approved 2026-12-09)
 
-Source research: plan/reviews/redesign-research.md (techniques, timings and sources), plan/reviews/content-and-workshop.md (facts and AI-tells), plan/reviews/library-assets.md (3D models).
+Source research: docs/reviews/redesign-research.md (techniques, timings and sources), docs/reviews/content-and-workshop.md (facts and AI-tells), docs/reviews/library-assets.md (3D models).
 
 ## Hard rules from the owner
 - The room (`/`, `site/lib/room/**`, `site/components/room/**`) is OFF LIMITS. The one exception is `projectUrl()` in `lib/room/site.ts` (Builds agent only).
@@ -40,7 +40,7 @@ Source research: plan/reviews/redesign-research.md (techniques, timings and sour
    - A Newsreader body in a 2-column editorial grid, with short margin notes (small mono) that slide in beside the paragraph they annotate.
    - 2–3 full-bleed real photos (from `site/public/images/`, the real build photos) with thin drawn leader lines and labels pointing at parts.
    - One pull-quote with the echo.
-   - Copy: plain, specific, first person, drawn from facts in lib/projects.ts and plan/content. Show his RANGE. Remove the halftone portrait, the ASCII portrait, the "(noun)" definition, the hobby rows with quips, the word-by-word paragraph and the reel unless reworked to fit.
+   - Copy: plain, specific, first person, drawn from facts in lib/projects.ts and docs/content. Show his RANGE. Remove the halftone portrait, the ASCII portrait, the "(noun)" definition, the hobby rows with quips, the word-by-word paragraph and the reel unless reworked to fit.
    - The CV link: `public/bhavith-parna-cv.pdf` doesn't exist. Hide the link until the file exists; don't ship a dead link.
 3. **Library (Library agent).**
    - A real 3D bookcase rendered with R3F in a canvas that mounts only near the viewport.
@@ -64,7 +64,7 @@ Source research: plan/reviews/redesign-research.md (techniques, timings and sour
    - DockNav, if still used anywhere, swaps Workshop for Builds.
 
 ## Copy
-Claude drafts; the owner edits. Every agent that writes copy also appends it to `plan/content/copy-draft.md` under its section heading, so he can edit it in one place. Plain, specific, no jokes, no em-dash flourishes, no triads.
+Claude drafts; the owner edits. Every agent that writes copy also appends it to `docs/content/copy-draft.md` under its section heading, so he can edit it in one place. Plain, specific, no jokes, no em-dash flourishes, no triads.
 
 ## Verification
 Each agent:
@@ -83,9 +83,9 @@ Dev server: :3000 (already running). Don't restart it unless needed, and don't c
 
 ## File ownership (don't edit files you don't own; ask the coordinator)
 - Shell: `app/home/page.tsx`, `components/sections/Hero.tsx`, `components/edition/**`, `app/layout.tsx` (fonts), `DockNav.tsx` / nav, the home-related parts of `globals.css`, `package.json` (lenis).
-- About/Contact: `components/sections/About.tsx`, `about.css`, `Contact.tsx`, `contact.css`, `plan/content/copy-draft.md` (About and Contact headings).
-- Library: `components/sections/Library.tsx`, `library.css`, `components/library3d/**`, `site/public/models/library/**` (also keep a source copy in root `public/models/library/` if the sync script would wipe it; check `scripts/sync-room.mjs`), a new `room-src/scripts/export_library_book.py`, its `plan/LICENSES.md` rows.
-- Builds: `app/builds/**`, `app/projects/**`, `next.config.ts` (redirects only), `lib/projects.ts`, `projectUrl()` in `lib/room/site.ts`, `components/ProjectPosters.tsx`, the Workshop block in `globals.css`, `plan/content/copy-draft.md` (Builds heading).
+- About/Contact: `components/sections/About.tsx`, `about.css`, `Contact.tsx`, `contact.css`, `docs/content/copy-draft.md` (About and Contact headings).
+- Library: `components/sections/Library.tsx`, `library.css`, `components/library3d/**`, `site/public/models/library/**` (also keep a source copy in root `public/models/library/` if the sync script would wipe it; check `scripts/sync-room.mjs`), a new `room-src/scripts/export_library_book.py`, its `docs/LICENSES.md` rows.
+- Builds: `app/builds/**`, `app/projects/**`, `next.config.ts` (redirects only), `lib/projects.ts`, `projectUrl()` in `lib/room/site.ts`, `components/ProjectPosters.tsx`, the Workshop block in `globals.css`, `docs/content/copy-draft.md` (Builds heading).
 
 ## Reference only: his GitHub range (do NOT put these on the site)
 The owner shared his repo list ONLY to show his range. Do not add these projects, names or links to the website. Use them only as background for the tone of copy that shows breadth:

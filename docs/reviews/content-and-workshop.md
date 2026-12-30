@@ -1,6 +1,6 @@
 # Content inventory, AI-tells audit, Workshop replacement
 
-Research only. Read: app/*, components/*, lib/projects.ts, lib/room/site.ts, manifest.ts, tour.ts, reading/content.ts, plan/KICKOFF, STATE, DECISIONS, plan/content/questions.md. Nothing in the site was edited.
+Research only. Read: app/*, components/*, lib/projects.ts, lib/room/site.ts, manifest.ts, tour.ts, reading/content.ts, docs/KICKOFF, STATE, DECISIONS, docs/content/questions.md. Nothing in the site was edited.
 
 ## 1. Content inventory
 
@@ -31,7 +31,7 @@ Research only. Read: app/*, components/*, lib/projects.ts, lib/room/site.ts, man
 | 10 | emergency-dashboard | Web build 2026 | Same: placeholder. |
 | 11 | brainengine | Classified | Intentionally redacted. |
 
-The 67-question questionnaire (plan/content/questions.md) has every answer blank. K3, K4, K5, K6 are all still open. Practically none of the depth below the summary line exists, which is why every project page is empty.
+The 67-question questionnaire (docs/content/questions.md) has every answer blank. K3, K4, K5, K6 are all still open. Practically none of the depth below the summary line exists, which is why every project page is empty.
 
 ### 1.3 What /projects/[slug] shows today
 app/projects/[slug]/page.tsx renders: back link "All Projects", the title in echo-outline type, and then ONE line chosen from `excuses[]`: "Looks like I got lazy again — come back after a while." / "The write-up is still in the darkroom..." / "I was going to document this. Then I made coffee instead..." / "Under construction — the intern (me) is on an indefinite break." / "The ink hasn't dried on this one yet." Classified gets a CLASSIFIED stamp. A companion gets "Bound with <TeerBench/TEER>". It does NOT show the summary, bullets, tags, dates or photos, even though lib/projects.ts has them. Eleven pages that are apology notes. This is the single worst thing on the site. The room's in-world sheets (reading/content.ts) show the real data (summary, bullets, "Made with ..." tags, photo for 3 projects) and link out "The full page" to these empty pages.
