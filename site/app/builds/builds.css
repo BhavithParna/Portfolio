@@ -1,7 +1,7 @@
 /* /builds, in the Night Edition. Tokens come from edition.css.
    The type is drawn by components/builds/stage.ts, which places itself from
    --mh-h and .bl-top's side padding, and sets --foot (the picture's lower edge)
-   on phones. */
+   in one column. Phones have no pictures: see the end of this file. */
 .bl-page {
   /* the same edges as the running head */
   --side: var(--ed-gutter);
@@ -131,6 +131,14 @@
 .bl-point + .bl-point {
   margin-top: 0.85rem;
 }
+/* a picture's place, until its code is there */
+.bl-wait {
+  aspect-ratio: 56 / 44;
+}
+/* the timeline's line, on phones only */
+.bl-track {
+  display: none;
+}
 
 /* ─── All nine ────────────────────────────────────────────────── */
 .bl-all {
@@ -206,9 +214,9 @@
 }
 
 /* ─── One column: the picture stays, the words pass under it ──── */
-@media (max-width: 1000px) {
+@media (min-width: 761px) and (max-width: 1000px) and (not ((pointer: coarse) and (max-height: 500px))) {
   .bl-page {
-    --side: clamp(1.25rem, 5vw, 3rem);
+    --side: min(5vw, 3rem);
     font-size: 1.1875rem;
   }
   .bl-flow {
@@ -281,7 +289,7 @@
     font-size: 1.125rem;
   }
   .bl-name {
-    font-size: clamp(2rem, 8.4vw, 3rem);
+    font-size: 3rem;
     margin-top: 0.5rem;
     margin-bottom: 1rem;
   }
@@ -324,5 +332,159 @@
   }
   .bl-entry:first-child {
     margin-top: 30svh;
+  }
+}
+
+/* ─── Phones: the words alone, on a line that fills as they are read ───
+   The same query as PHONE in components/builds/Rise.tsx. */
+@media (max-width: 760px), (pointer: coarse) and (max-height: 500px) {
+  .bl-rail,
+  .bl-all,
+  .bl-foot {
+    display: none;
+  }
+  .bl-page {
+    --left: max(var(--ed-gutter), env(safe-area-inset-left, 0px));
+    --right: max(var(--ed-gutter), env(safe-area-inset-right, 0px));
+    /* the mark's size, and how far down the screen the line is filled */
+    --mark: 13px;
+    --read: 60svh;
+    font-size: 1.125rem;
+    line-height: 1.55;
+  }
+  /* words fade out as they reach the running head */
+  .bl-flow::before {
+    content: "";
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 2;
+    height: calc(var(--mh-h) + env(safe-area-inset-top, 0px) + 1rem);
+    background: linear-gradient(var(--ed-navy) calc(100% - 1rem), transparent);
+    pointer-events: none;
+  }
+  .bl-run {
+    padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+  }
+  .bl-top {
+    height: auto;
+    padding: calc(var(--mh-h) + env(safe-area-inset-top, 0px) + 1.75rem) var(--right) 3.25rem var(--left);
+  }
+  .bl-title {
+    font-size: min(32vw, 30svh);
+  }
+  .bl-entry {
+    position: relative;
+    display: block;
+    min-height: 0;
+    margin: 0;
+    /* 1.25rem from line to words, less below 390px so that a date and its context stay on one line */
+    padding: 0 var(--right) 4rem calc(var(--left) + var(--mark) + clamp(0.8rem, 22.5vw - 4.25rem, 1.25rem));
+    scroll-margin-top: calc(var(--mh-h) + env(safe-area-inset-top, 0px) + 2rem);
+  }
+  .bl-entry:last-child {
+    padding-bottom: 0;
+  }
+  .bl-words {
+    width: auto;
+    max-width: 36rem;
+  }
+  .bl-when {
+    font-size: 1.0625rem;
+    line-height: 1.75rem;
+  }
+  .bl-when > span {
+    display: inline-block;
+  }
+  .bl-date {
+    margin-right: 0.3em;
+  }
+  .bl-name {
+    font-size: clamp(1.75rem, 7.7vw, 2.25rem);
+    line-height: 1.12;
+    margin: 0.5rem 0 1rem;
+  }
+
+  /* the line runs from the middle of one date to the middle of the next */
+  .bl-track {
+    display: block;
+    position: absolute;
+    /* the middle of the date's letters */
+    top: calc(0.875rem - 1px);
+    left: var(--left);
+    width: var(--mark);
+    height: 100%;
+  }
+  .bl-line,
+  .bl-mark {
+    position: absolute;
+    overflow: clip;
+    background: #3b4a5f;
+  }
+  .bl-line {
+    top: 0;
+    bottom: 0;
+    left: calc(50% - 1px);
+    width: 2px;
+  }
+  .bl-entry:last-child .bl-line {
+    display: none;
+  }
+  .bl-mark {
+    top: calc(var(--mark) / -2);
+    left: 0;
+    width: var(--mark);
+    height: var(--mark);
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--ed-navy) 4px, #8d949d 4.6px);
+  }
+  /* The ember is a strip from the top of the screen to --read, stuck there and
+     seen only through the line and the marks: the browser's own scrolling
+     moves it, so it keeps up with the finger. */
+  .bl-track > span > span {
+    position: absolute;
+    top: calc(var(--read) * -1);
+    left: 0;
+    right: 0;
+    bottom: 0;
+  }
+  .bl-mark > span {
+    bottom: calc(var(--read) * -1);
+  }
+  .bl-track > span > span > span {
+    position: sticky;
+    top: 0;
+    display: block;
+    height: var(--read);
+    background: var(--ed-ember);
+  }
+}
+/* side by side where there is width for it */
+@media (min-width: 640px) and (max-width: 760px), (min-width: 640px) and (pointer: coarse) and (max-height: 500px) {
+  .bl-page {
+    --read: 75svh;
+  }
+  .bl-words {
+    display: grid;
+    grid-template-columns: 0.9fr 1fr;
+    grid-template-rows: auto auto auto 1fr;
+    column-gap: 2.5rem;
+    max-width: 62rem;
+  }
+  .bl-head {
+    grid-row: 1 / span 4;
+  }
+  .bl-point {
+    grid-column: 2;
+  }
+  .bl-name {
+    font-size: 1.75rem;
+    margin-bottom: 0;
+  }
+}
+/* reduced motion: the line is simply full */
+@media (prefers-reduced-motion: reduce) {
+  .bl-track > span > span > span {
+    position: static;
+    height: 100%;
   }
 }

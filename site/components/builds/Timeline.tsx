@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import {
+  lazy,
+  Suspense,
   useEffect,
   useRef,
   useState,
@@ -13,18 +15,22 @@ import {
   type Ref,
 } from "react";
 import { Echo } from "@/components/edition/Echo";
-import { builds, type BuildEntry } from "@/lib/builds/entries";
+import type { BuildEntry } from "@/lib/builds/entries";
 import { isPaused, onPause, setPaused } from "./player";
-import Rise from "./Rise";
-import ScenePlayer from "./ScenePlayer";
-import { startStage } from "./stage";
-import StillScene from "./StillScene";
+import Rise, { PHONE } from "./Rise";
 
 /*
   The page: words in the ordinary flow, and one picture that stays beside them
   (stage.ts), then all nine as stills. Under reduced motion there is no stage:
-  each entry has its own finished still.
+  each entry has its own finished still. A phone has the words alone, on a line
+  that fills as they are read (builds.css). The server cannot tell a phone, so
+  it sends the wide page and builds.css hides the pictures until React drops them.
 */
+
+type Entry = Pick<BuildEntry, "slug" | "title" | "dates" | "context" | "points">;
+
+const pictures = () => import("./Picture");
+const Picture = lazy(pictures);
 
 const REDUCE = "(prefers-reduced-motion: reduce)";
 const useMedia = (query: string) =>
@@ -43,7 +49,7 @@ const GAPS = [0, 1, 0, 2, 3, 1, 0, 7, 18];
 
 const gap = (i: number) => Math.sqrt((GAPS[i] ?? 0) / 18).toFixed(3);
 
-export default function Timeline() {
+export default function Timeline({ entries }: { entries: Entry[] }) {
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const art = useRef<HTMLDivElement>(null);
@@ -51,24 +57,37 @@ export default function Timeline() {
   const all = useRef<HTMLElement>(null);
   const list = useRef<HTMLOListElement>(null);
   const still = useMedia(REDUCE);
+  const phone = useMedia(PHONE);
+  const live = !still && !phone;
   const paused = useSyncExternalStore(onPause, isPaused, () => false);
 
   useEffect(() => {
-    if (still || !root.current || !canvas.current || !art.current || !top.current || !list.current || !all.current)
+    // a phone's first render is still the server's, the wide one: fetch nothing for it
+    if (window.matchMedia(PHONE).matches) return;
+    if (!live || !root.current || !canvas.current || !art.current || !top.current || !list.current || !all.current)
       return;
-    return startStage(builds, {
+    const parts = {
       root: root.current,
       canvas: canvas.current,
       heading: top.current.querySelector("h1")!,
       entries: Array.from(list.current.children) as HTMLElement[],
       all: all.current,
       art: art.current,
+    };
+    let stop = () => {},
+      gone = false;
+    void pictures().then(({ builds, startStage }) => {
+      if (!gone) stop = startStage(builds, parts);
     });
-  }, [still]);
+    return () => {
+      gone = true;
+      stop();
+    };
+  }, [live]);
 
   return (
-    <div ref={root} className="bl-flow" data-live={still ? undefined : ""}>
-      {!still && (
+    <div ref={root} className="bl-flow" data-live={live ? "" : undefined}>
+      {live && (
         <div className="bl-rail">
           <div className="bl-stage">
             <div className="bl-cover" />
@@ -86,13 +105,14 @@ export default function Timeline() {
         </header>
 
         <ol className="bl-list" ref={list}>
-          {builds.map((b, i) => (
+          {entries.map((b, i) => (
             <li
               key={b.slug}
               id={b.slug}
               className="bl-entry"
               style={{ "--gap": gap(i), "--after": gap(i + 1) } as CSSProperties}
             >
+              <Track />
               <article className="bl-words" data-words="">
                 <header className="bl-head">
                   <Rise as="p" className="bl-when">
@@ -108,15 +128,19 @@ export default function Timeline() {
                   </Rise>
                 ))}
               </article>
-              {still && <StillScene scene={b.scene} />}
+              {still && !phone && (
+                <Suspense fallback={<div className="bl-art bl-wait" />}>
+                  <Picture slug={b.slug} />
+                </Suspense>
+              )}
             </li>
           ))}
         </ol>
       </div>
 
-      <All ref={all} />
+      {!phone && <All ref={all} entries={entries} />}
 
-      {!still && (
+      {live && (
         <div className="bl-foot">
           <button type="button" className="bl-pause" onClick={() => setPaused(!paused)}>
             {paused ? "Play" : "Pause"}
@@ -126,6 +150,22 @@ export default function Timeline() {
     </div>
   );
 }
+
+/** Phones: an entry's mark and the line down to the next. The ember in each stands still on the screen while the page goes by (builds.css). */
+const Track = () => (
+  <span className="bl-track" aria-hidden="true">
+    <span className="bl-line">
+      <span>
+        <span />
+      </span>
+    </span>
+    <span className="bl-mark">
+      <span>
+        <span />
+      </span>
+    </span>
+  </span>
+);
 
 /** A title whose hyphened words stay in one piece. */
 const whole = (title: string) =>
@@ -140,12 +180,12 @@ const whole = (title: string) =>
   );
 
 /** All nine, still. One plays while it is pointed at or its title has the focus, or on a touch screen from one tap to the next. */
-function All({ ref }: { ref: Ref<HTMLElement> }) {
+function All({ ref, entries }: { ref: Ref<HTMLElement>; entries: Entry[] }) {
   const [playing, setPlaying] = useState<string | null>(null);
   const stop = (slug: string) => setPlaying((now) => (now === slug ? null : now));
   return (
     <nav ref={ref} className="bl-all" aria-label="Builds">
-      {builds.map((b) => (
+      {entries.map((b) => (
         <div
           key={b.slug}
           className="bl-tile"
@@ -172,7 +212,7 @@ function All({ ref }: { ref: Ref<HTMLElement> }) {
 }
 
 /** A picture over its title. The title is the link; a mouse can use the picture for it too. */
-function Shot({ build, playing, onTap }: { build: BuildEntry; playing: boolean; onTap: () => void }) {
+function Shot({ build, playing, onTap }: { build: Entry; playing: boolean; onTap: () => void }) {
   const link = useRef<HTMLAnchorElement>(null);
   const click = (e: MouseEvent) => {
     if ((e.nativeEvent as globalThis.PointerEvent).pointerType === "touch") onTap();
@@ -182,7 +222,9 @@ function Shot({ build, playing, onTap }: { build: BuildEntry; playing: boolean; 
     <>
       <div className="bl-tile-art" onClick={click}>
         <div inert>
-          <ScenePlayer scene={build.scene} fps={15} playing={playing} />
+          <Suspense fallback={<div className="bl-wait" />}>
+            <Picture slug={build.slug} playing={playing} />
+          </Suspense>
         </div>
       </div>
       <Link ref={link} href={`#${build.slug}`} className="bl-tile-title">

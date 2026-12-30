@@ -118,6 +118,10 @@ export class Television {
   private fade = 0;
   private big = false;
   private onAt = -1;
+  private held = false;
+  private restUntil = 0;
+  private lastFrame = 0;
+  private odd = false;
   /** called every frame with the camera, so the page can keep its own layer locked to the glass */
   onCam: ((cam: Cam, dim: number) => void) | null = null;
   /** the colour the room is lit with, a few times a second, for things drawn outside this canvas */
@@ -165,6 +169,7 @@ export class Television {
     this.h = h;
     this.dpr = dpr;
     this.fade = fade;
+    this.restUntil = 0;
     const W = Math.round(w * dpr),
       H = Math.round(h * dpr);
     if (this.canvas.width !== W || this.canvas.height !== H) {
@@ -175,6 +180,15 @@ export class Television {
       this.big = big;
       if (this.now) this.title(this.now);
     }
+  }
+
+  /** nothing can be seen of the set: draw nothing until it can */
+  hold(on: boolean) {
+    this.held = on;
+  }
+  /** the page is moving under a finger: leave the GPU to it */
+  scrolled() {
+    this.restUntil = performance.now() + 140;
   }
 
   look(cam: Cam, dim: number, ms: number) {
@@ -308,7 +322,10 @@ export class Television {
   private frame = (n: number) => {
     if (this.dead) return;
     this.raf = requestAnimationFrame(this.frame);
-    if (document.hidden || !this.now) return;
+    const gap = n - this.lastFrame;
+    this.lastFrame = n;
+    if (document.hidden || !this.now || this.held) return;
+    if (n < this.restUntil && this.rest(n, gap)) return;
     const gl = this.gl;
     const cam = this.cam(n),
       dim = this.dim(n);
@@ -410,6 +427,16 @@ export class Television {
     gl.uniform3f(C.u.uKnF, f % 20, (f + 1) % 20, d - f);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
+
+  /** while the page scrolls: a still picture waits where it is, a moving one runs at half the rate */
+  private rest(n: number, gap: number): boolean {
+    const s = this.now;
+    const turning = n - this.tuneAt < TUNE_MS || n - this.dialAt < 420 || n - this.onAt < 900 || !s.ready;
+    if (turning || (s.pics.length > 1 && n - s.since < 1400)) return false;
+    if (s.video || s.ch.kind === "stare" || s.ch.kind === "scrambled") return (this.odd = !this.odd);
+    s.since += gap;
+    return true;
+  }
 
   /** copies the one-pixel mean out through a buffer, so the frame never waits for the GPU */
   private lightAt = 0;

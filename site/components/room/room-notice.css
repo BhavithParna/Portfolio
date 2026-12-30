@@ -1,0 +1,102 @@
+/* "/" on a phone (RoomNotice.tsx): words over the room's still (.room-splash, app/page.tsx) */
+
+.room-notice {
+  position: fixed;
+  inset: 0;
+  z-index: 2; /* above the page wrapper that holds the still */
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: max(1.5rem, env(safe-area-inset-top, 0px)) max(1.5rem, env(safe-area-inset-right, 0px))
+    max(2.25rem, calc(env(safe-area-inset-bottom, 0px) + 1.25rem)) max(1.5rem, env(safe-area-inset-left, 0px));
+  color: var(--ed-cream);
+  background: linear-gradient(
+    to bottom,
+    rgb(11 26 46 / 0) 26%,
+    rgb(11 26 46 / 0.72) 48%,
+    rgb(11 26 46 / 0.94) 66%,
+    var(--ed-navy) 100%
+  );
+}
+
+/* sits at the bottom; if the screen is too short it scrolls instead of being cut off */
+.room-notice-text {
+  margin-top: auto;
+  max-width: 27rem;
+}
+
+.room-notice h1 {
+  margin: 0;
+  font-family: var(--ed-display);
+  font-weight: 700;
+  font-size: clamp(2.05rem, 10.2vw, 2.75rem);
+  line-height: 1.1;
+  letter-spacing: -0.005em;
+  text-wrap: balance;
+  outline: none; /* focused only to be announced; it is not a control */
+}
+
+.room-notice p {
+  margin: 1rem 0 0;
+  font-family: var(--ed-body);
+  font-size: 1.25rem;
+  line-height: 1.45;
+  text-wrap: balance;
+}
+
+.room-notice a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 54px;
+  margin-top: 1.6rem;
+  padding: 0 1.6rem;
+  border-radius: 999px;
+  background: var(--ed-ember);
+  color: var(--ed-navy);
+  font-family: var(--ed-body);
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+.room-notice a:focus-visible {
+  outline: 2px solid var(--ed-cream);
+  outline-offset: 3px;
+}
+
+/* a tall screen sees a narrow slice of the still: the window, the moon and the desk */
+html:has(.room-notice) .room-splash img {
+  object-position: 31% 50%;
+  filter: none;
+}
+
+/* the notice has the page's heading now */
+html:has(.room-notice) .room-splash h1 {
+  display: none;
+}
+
+/* a phone held sideways: words down the left, the room to the right */
+@media (orientation: landscape) {
+  .room-notice {
+    background: linear-gradient(
+      to right,
+      rgb(11 26 46 / 0.96) 0%,
+      rgb(11 26 46 / 0.9) 38%,
+      rgb(11 26 46 / 0.55) 56%,
+      rgb(11 26 46 / 0) 76%
+    );
+  }
+
+  .room-notice-text {
+    margin-block: auto;
+    max-width: min(27rem, 58vw);
+  }
+
+  .room-notice h1 {
+    font-size: clamp(1.9rem, 9vh, 2.75rem);
+  }
+
+  html:has(.room-notice) .room-splash img {
+    object-position: 50% 30%;
+  }
+}

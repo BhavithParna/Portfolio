@@ -55,4 +55,4 @@ npm run dev          # http://localhost:3000
 
 A route folder must never be named `index`: a production build serves it as `/`. Check new pages with `npm run build && npm start`, not only in dev.
 
-Pushing to `main` deploys to Netlify. CI (`.github/workflows/ci.yml`) runs the checks and a build on every push to `main` and on pull requests.
+Pushing to `main` deploys to Netlify. Run `npm run check` and `npm run build` in `site/` first.
